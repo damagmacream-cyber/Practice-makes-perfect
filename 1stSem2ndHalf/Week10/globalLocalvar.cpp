@@ -30,7 +30,7 @@ void printLastNumber(){
     
 }
 
-// void printStars(int 10, int 1);
+void printStars(int = 10, int = 1);
 
 int main ()
 {
@@ -39,8 +39,8 @@ int main ()
     //change global hello -> name
     hello = askUserStr("name");
     printHi();
-    // printStars();
-    // printStars(4, 6);
+    printStars();
+    printStars(4, 6);
 
     printLastNumber();
     printLastNumber();
@@ -49,15 +49,15 @@ int main ()
     return 0;
 }
 
-// void printStars(int row, int col)
-// {
-//     for(int i = 0; i<row; i++)
-//     {
-//         for(int j = 0; j<col; j++)
-//         {
-//             std::cout<<'*';
-//         }
-//         std::cout<<std::endl;
-//     }
-//     std::cout<<std::endl;
-// }
+void printStars(int row, int col)
+{
+    for(int i = 0; i<row; i++)
+    {
+        for(int j = 0; j<col; j++)
+        {
+            std::cout<<'*';
+        }
+        std::cout<<std::endl;
+    }
+    std::cout<<std::endl;
+}
