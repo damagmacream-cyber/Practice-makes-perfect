@@ -1,24 +1,28 @@
-var cookies = 0;
-function cookieclick(number){
-    cookies = cookies + number;                                 //cookie + num
-    document.getElementById("cookies").innerHTML = cookies;     //Update cookies
+var gameData = {
+    cookies:0,
+    cursors:1
+}
+
+function cookieClick(number){
+    gameData.cookies += number;                                 //cookie + num
+    document.getElementById("cookies").innerHTML = gameData.cookies;     //Update cookies
 };
 
-var cursors = 0;
+
 function buyCursor(){
-    var cursorCost = Math.floor(10 * Math.pow(1.1,cursors));    //find cost of cursor
-    if(cookies >= cursorCost){                                  //can afford cursor?
-        cursors = cursors + 1;                                  //cursor + 1
-        cookies = cookies - cursorCost;                         //cookies - cost
-        document.getElementById('cursors').innerHTML = cursors; //update cursors number
-        document.getElementById('cookies').innerHTML = cookies; //updates cookies number
+    var cursorCost = Math.floor(10 * Math.pow(1.1,gameData.cursors));    //find cost of cursor
+    if(gameData.cookies >= cursorCost){                                  //can afford cursor?
+        gameData.cursors = gameData.cursors + 1;                                  //cursor + 1
+        gameData.cookies = gameData.cookies - cursorCost;                         //cookies - cost
+        document.getElementById('cursors').innerHTML = gameData.cursors; //update cursors number
+        document.getElementById('cookies').innerHTML = gameData.cookies; //updates cookies number
     };
-    var nextCost = Math.floor(10 * Math.pow(1.1,cursors));      //calc cost of next currsor
+    var nextCost = Math.floor(10 * Math.pow(1.1,gameData.cursors));      //calc cost of next currsor
     document.getElementById('cursorCost').innerHTML = nextCost; //updates cursor cost for display
 };
 
 
 
-window.setInterval(function() {
-    cookieclick(cursors);
-},1000;
+window.setInterval(function() {  
+    cookieclick(gameData.cursors);
+}, 10);
