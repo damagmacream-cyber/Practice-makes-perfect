@@ -1,10 +1,11 @@
 var gameData = {
     cookies:0,
-    cursors:1
+    cursors:0,
+    multiplier:0
 }
 
 function cookieClick(number){
-    gameData.cookies += number;                                 //cookie + num
+    gameData.cookies += number*Math.pow(2, gameData.multiplier);                                 //cookie + num
     document.getElementById("cookies").innerHTML = gameData.cookies;     //Update cookies
 };
 
@@ -21,8 +22,19 @@ function buyCursor(){
     document.getElementById('cursorCost').innerHTML = nextCost; //updates cursor cost for display
 };
 
+function buyMultiplier(){
+    var multiplierCost = Math.floor(10 * Math.pow(1.1,gameData.multiplier));
+    if(gameData.cookies >= multiplierCost){                                  
+        gameData.multiplier += 1;                        
+        gameData.cookies = gameData.cookies - multiplierCost;                
+        document.getElementById('multiplier').innerHTML = gameData.multiplier; 
+        document.getElementById('cookies').innerHTML = gameData.cookies; 
+    };
+    var nextCost = Math.floor(10 * Math.pow(1.1,gameData.multiplier));     
+    document.getElementById('multiplierCost').innerHTML = multiplierCost;
+}
 
 
 window.setInterval(function() {  
-    cookieclick(gameData.cursors);
-}, 10);
+    cookieClick(gameData.cursors);
+}, 1000);

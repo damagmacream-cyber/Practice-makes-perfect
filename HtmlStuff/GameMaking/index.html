@@ -1,18 +1,23 @@
 <!DOCTYPE html>
-<html lang ="en">
+<html lang="en">
     <head>
+        <meta charset="UTF-8">
+        <title>Cookie Game</title>
         <link rel="stylesheet" type="text/css" href="interface.css" />
-
     </head>
     <body>
-        <button onclick="cookieClick(1)" >Click Me!</button>
+        Cookies: <span id="cookies">0</span>
         <br />
-        <span id="cookies"></span>
+        <button onclick="cookieClick(1)" >Click Me!</button>
         <br />
         <button onclick="buyCursor()">Buy Cursor</button>
         <br />
+        <button onclick="buyMultiplier()">Buy Multiplier</button>
+        <br />
         Cursors: <span id="cursors">0</span><br />
-        Cost: <span id="cursorCost">10</span>
-        <script type="text/javascript" src="main.js"></script>
+        Cursor Cost: <span id="cursorCost">10</span><br />
+        Multiplier: <span id="multiplier">0</span><br />
+        Multiplier Cost: <span id="multiplierCost">10</span>
+        <script src="main.js" charset="utf-8" type="text/javascript"></script>
     </body>
 </html>
