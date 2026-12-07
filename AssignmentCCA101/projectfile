@@ -64,5 +64,39 @@ int main (){
     outfile.open("prediction_report.txt");
     outfile.open("studentnameheresummary.txt")
     infile.open("student.txt");
+    for(int i = 0; i<8; i++){
+        double arraymarks = calcArray(marks[i], i);
+    }
     return 0;
+}
+double calcArray(double mark, int index){
+    double weight;
+    switch(index){
+        case 0:
+            weight = 0.1;
+            break;
+        case 1:
+            weight = 0.08;
+            break;
+        case 2:
+            weight = 0.1;
+            break;
+        case 3:
+            weight = 0.08;
+            break;
+        case 4:
+            weight = 0.08;
+            break;
+        case 5:
+            weight = 0.08;
+            break;
+        case 6:
+            weight = 0.06;
+            break;
+        case 7:
+            weight = 0.5;
+            break;
+    }
+    double markoutput = mark*weight;
+    return markoutput;
 }
