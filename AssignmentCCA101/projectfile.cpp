@@ -1,48 +1,117 @@
+/*
+    Authors:   Amiruddin Bin Mustafa Kamal
+               Awang (i forgot the rest of your name, sry)
+    Objective: Create a program that summarises the given information 
+               into files for the user to read
+    Steps: 
+        1) Read file <- user input, open file, function takes out info
+        2) calc & organise <- func calc data, func organise info,
+        3) print <- func print report, asks user if they want another
+
+*/
 #include <iostream> // HI!
 #include <iomanip>
 #include <cmath>
 #include <fstream>
 
-
-
-void CWPerformanceReportPrint(double , std::string , int );
-void reportSummary();
 void getStudentInfo(std::ifstream &);
-//global variables
+void calcTotalCWMarks();
+void predictionReport();
+void CWPerformanceReportPrint(double , std::string , int );
+void reportPerformanceStatus();
+void reportSummary();
+
+//global variables, because having vectors is too easy
 int CWMarks[7] = {0,0,0,0,0,0,0};
 std::string studentName = "";
 std::string studentID = 0;
+
 int main (){
     //Initialize file objects
     std::ofstream outfile;
     std::ifstream infile;
     //Get the files ready
+    outfile.open("prediction_report.txt");
+    outfile.open("studentnameheresummary.txt")
     infile.open("student.txt");
+
     getStudentInfo(infile);
 
 
-    outfile.open("prediction_report.txt");
-    outfile.open("studentnameheresummary.txt")
+
     
     return 0;
 }
 
+/*
+// brain blast, dont remove
+// the display of the things that dont change be their own functions.
+
+// and the things that do change like student name, id, cw mark
+// have a function that does, 
+
+//global variable(outside of every function)
+std::string studentPredictionString
+
+void makeStudentPrediction()
+{
+    while( getStudentInfo() ) //repeats for all students
+        std::string studentPredictionString += lineStudentInfo() + "\n";
+
+    // after goes through all students
+
+    bigStudentPredictionString = "223001 Nur Aisyah Binti Hassan 45.02 69.96 49.96 37.96 25.96 13.96 1.96 Achieved\n
+                                223002 Muhammad Amir Hakim 39.18 81.64 61.64 49.64 37.64 25.64 13.64 1.64\n
+                                223003 Tan Wei Jian 36.86 86.28 66.28 54.28 42.28 30.28 18.28 6.28\n
+                                223004 Muhammad Daniel Iskandar 46.50 67.00 47.00 35.00 23.00 11.00 Achieved Achieved\n
+                                ..."
+    // we print this bad boy out
+    std::cout<<studentPredictionString
+    // then we close it with the decoration of the report format.
+}
+
+// How to search for a specific id. maybe?
+while(cin<<ID){
+    if(ID = searchID){
+        cin<<name<<allCWMarks;
+        break;
+    }
+}
+    
+// my brain is enlightened today huh
+// good luck trying to understand this lil bro
+
+// also when you code later, make every variable self explanatory
+// or I will change it for you
+*/
 
 void getStudentInfo(std::ifstream &infile)
 {
     std::cin<<studentID<<studentName<<CWMarks[0]<<CWMarks[1]
     <<CWMarks[2]<<CWMarks[3]<<CWMarks[4]<<CWMarks[5];
-
+    calcTotalCWMarks();
 }
-double calcTotalCWMarks()
+void calcTotalCWMarks()
+{   
+    //calc the CWMarks after weigthage
+    //then assign total to CWMark[6] <- represents total CWMarks
+    double CW1 = CWMarks[0]*0.1,
+        CWW2 = CWMarks[1]*0.08,
+        CW3 = CWMarks[2]*0.1,
+        CW4 = CWMarks[3]*0.08,
+        CW5 = CWMarks[4]*0.08,
+        CW6 = CWMarks[5]*0.06;
+    CWMarks[6] = CW1+CW2+CW3+CW4+CW5+CW6;
+}
+void predictionReport()
 {
-    double CWMarks[0]*0.1,
-        CWMarks[1]*0.08,
-        CWMarks[2]*0.1,
-        CWMarks[3]*0.08,
-        CWMarks[4]*0.08,
-        CWMarks[5]*0.06,
-        CWMarks[6]
+    std::cout<<"=========================================================\n";
+    std::cout<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
+    std::cout<<"=========================================================\n";
+    std::cout<<"ID Name CW Mark A A- B+ B B- C+ C\n";
+    std::cout<<"---------------------------------------------------------------------------------------------------\n";
+    printStudentPrediction();
+    std::cout<<"===================================================================================================";
 }
 void CWPerformanceReportPrint(double CWMarks, std::string name, int ID)
 {
