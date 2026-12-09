@@ -1,13 +1,23 @@
 /*
-    Authors:   Amiruddin Bin Mustafa Kamal
+    Authors:   Amiruddin Bin Mustafa Kamal - 26102391
                Awang (i forgot the rest of your name, sry)
     Objective: Create a program that summarises the given information 
                into files for the user to read
     Steps: 
         1) Read file <- user input, open file, function takes out info
         2) calc & organise <- func calc data, func organise info,
-        3) print <- func print report, asks user if they want another
+        3) print <- func print report, asks user if they want another and loops
+    Errors:
+        - Havent gotten that far yet so idk. 
+    Whimsy:
+        - Probably will use ascii art for the remarks on the individual reports
+          seems like a lot of fun
 
+    Some tips for coding here:
+        1) Spilt screen the "infoforass.txt" and "projectfile.cpp" together
+        2) when reviewing my code and you dont understand, 
+           do hand tracing table/comment each step
+        3) Dont be afraid to ask me for help
 */
 #include <iostream> // HI!
 #include <iomanip>

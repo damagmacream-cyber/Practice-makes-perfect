@@ -190,12 +190,6 @@ https://colab.research.google.com/drive/1jgvndp6VRhh7TC4t3tclJXe2UV9PN
 gG1?usp=sharing
 
 
-global
-getfile(int numstudents){
-
-}
-
-
 
 
 
