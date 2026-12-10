@@ -30,6 +30,7 @@ void predictionReport();
 void CWPerformanceReportPrint(double , std::string , int );
 void reportPerformanceStatus();
 void reportSummary();
+void printStudentPrediction();
 
 //global variables, because having vectors is too easy
 int CWMarks[7] = {0,0,0,0,0,0,0};
@@ -42,7 +43,7 @@ int main (){
     std::ifstream infile;
     //Get the files ready
     outfile.open("prediction_report.txt");
-    outfile.open("studentnameheresummary.txt")
+    outfile.open("studentnameheresummary.txt");
     infile.open("student.txt");
 
     getStudentInfo(infile);
@@ -106,7 +107,7 @@ void calcTotalCWMarks()
     //calc the CWMarks after weigthage
     //then assign total to CWMark[6] <- represents total CWMarks
     double CW1 = CWMarks[0]*0.1,
-        CWW2 = CWMarks[1]*0.08,
+        CW2 = CWMarks[1]*0.08,
         CW3 = CWMarks[2]*0.1,
         CW4 = CWMarks[3]*0.08,
         CW5 = CWMarks[4]*0.08,
@@ -123,14 +124,14 @@ void predictionReport()
     printStudentPrediction();
     std::cout<<"===================================================================================================";
 }
-void CWPerformanceReportPrint(double CWMarks, std::string name, int ID)
+void CWPerformanceReportPrint(double CWMarks[], std::string name, int ID)
 {
     //calc to get target grade
     double Agrade = (80-CWMarks[6])*2,
            ANegGrade = (70-CWMarks[6])*2,
            BPlusgrade = (64-CWMarks[6])*2,
            Bgrade = (58-CWMarks[6])*2,
-           BNeggrade = (52-CWMarks[6])*2,1
+           BNeggrade = (52-CWMarks[6])*2,
            CPlusgrade = (46-CWMarks[6])*2,
            Cgrade = (40-CWMarks[6])*2;
     std::cout<<"===================================================================================\n";
@@ -153,16 +154,16 @@ void CWPerformanceReportPrint(double CWMarks, std::string name, int ID)
     std::cout<<"-----------------------------------------------------------------------------------\n";
     std::cout<<"Target Grade\tTarget Overall Mark\tRequired Final Exam Mark\n";
     std::cout<<"-------------------------------------------------------------------\n";
-    std::cout<<"A\t"<<setw()<<80<<setw()<<"\t"<<Agrade<<"\n";
-    std::cout<<"A-\t"<<setw()<<70<<setw()<<"\t"<<ANegGrade<<"\n";
-    std::cout<<"B+\t"<<setw()<<64<<setw()<<"\t"<<BPlusgrade<<"\n";
-    std::cout<<"B\t"<<setw()<<58<<setw()<<"\t"<<Bgrade<<"\n";
-    std::cout<<"B-\t"<<setw()<<52<<setw()<<"\t"<<BNeggrade<<"\n";
-    std::cout<<"C+\t"<<setw()<<46<<setw()<<"\t"<<CPlusgrade<<"\n";
+    std::cout<<"A\t"<<std::setw()<<80<<std::setw()<<"\t"<<Agrade<<"\n";
+    std::cout<<"A-\t"<<std::setw()<<70<<std::setw()<<"\t"<<ANegGrade<<"\n";
+    std::cout<<"B+\t"<<std::setw()<<64<<std::setw()<<"\t"<<BPlusgrade<<"\n";
+    std::cout<<"B\t"<<std::setw()<<58<<std::setw()<<"\t"<<Bgrade<<"\n";
+    std::cout<<"B-\t"<<std::setw()<<52<<std::setw()<<"\t"<<BNeggrade<<"\n";
+    std::cout<<"C+\t"<<std::setw()<<46<<std::setw()<<"\t"<<CPlusgrade<<"\n";
     if(Cgrade<0)
-        std::cout<<"C\t"<<setw()<<40<<setw()<<"\t"<<"ACHIEVED"<<"\n";
+        std::cout<<"C\t"<<std::setw()<<40<<std::setw()<<"\t"<<"ACHIEVED"<<"\n";
     else
-        std::cout<<"C\t"<<setw()<<40<<setw()<<"\t"<<Cgrade<<"\n";
+        std::cout<<"C\t"<<std::setw()<<40<<std::setw()<<"\t"<<Cgrade<<"\n";
     std::cout<<"-----------------------------------------------------------------------------------\n";
 }
 void reportPerformanceStatus(){
