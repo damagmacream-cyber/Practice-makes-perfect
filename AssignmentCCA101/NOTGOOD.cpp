@@ -142,13 +142,13 @@ void predictionReport()
 void CWPerformanceReportPrint(int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], string name, int ID)
 {
     //calc to get target grade
-    double Agrade = (80-cw[6])*2,
-           ANegGrade = (70-cw[6])*2,
-           BPlusgrade = (64-cw[6])*2,
-           Bgrade = (58-cw[6])*2,
-           BNeggrade = (52-cw[6])*2,
-           CPlusgrade = (46-cw[6])*2,
-           Cgrade = (40-cw[6])*2;  
+    double  AGrade = (80-cwTotal)*2,
+            ANegGrade = (70-cwTotal)*2,
+            BPlusGrade = (64-cwTotal)*2,
+            BGrade = (58-cwTotal)*2,
+            BNegGrade = (52-cwTotal)*2,
+            CPlusGrade = (46-cwTotal)*2,
+            CGrade = (40-cwTotal)*2;   
 
     cout<<"===================================================================================\n";
     cout<<"CCA101 STUDENT PERFORMANCE REPORT\n";
@@ -159,30 +159,30 @@ void CWPerformanceReportPrint(int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],
     cout<<"COURSEWORK PERFORMANCE\n";
     cout<<"-----------------------------------------------------------------------------------\n";
     cout<<"CW1 - Test 1                   : "<<cw1[i]<<"\n";
-    cout<<"CW2 - Timed Programming 1      : "<<cw2[1]<<"\n";
-    cout<<"CW3 - Test 2                   : "<<cw3[2]<<"\n";
-    cout<<"CW4 - Timed Programming 2      : "<<cw4[3]<<"\n";
-    cout<<"CW5 - Report-Based Programming : "<<cw5[4]<<"\n";
-    cout<<"CW6 - Weekly Programming       : "<<cw6[5]<<"\n";
-    cout<<"Coursework Contribution (50%)  : "<<cwTotal[6]<<"\n";
+    cout<<"CW2 - Timed Programming 1      : "<<cw2[i]<<"\n";
+    cout<<"CW3 - Test 2                   : "<<cw3[i]<<"\n";
+    cout<<"CW4 - Timed Programming 2      : "<<cw4[i]<<"\n";
+    cout<<"CW5 - Report-Based Programming : "<<cw5[i]<<"\n";
+    cout<<"CW6 - Weekly Programming       : "<<cw6[i]<<"\n";
+    cout<<"Coursework Contribution (50%)  : "<<cwTotal[i]<<"\n";
     cout<<"-----------------------------------------------------------------------------------\n";
     cout<<"FINAL EXAMINATION PREDICTION\n";
     cout<<"-----------------------------------------------------------------------------------\n";
     cout<<"Target Grade\tTarget Overall Mark\tRequired Final Exam Mark\n";
     cout<<"-------------------------------------------------------------------\n";
-    cout<<"A\t"<<setw(1)<<80<<setw(1)<<"\t"<<Agrade<<"\n";
+    cout<<"A\t"<<setw(1)<<80<<setw(1)<<"\t"<<AGrade<<"\n";
     cout<<"A-\t"<<setw(1)<<70<<setw(1)<<"\t"<<ANegGrade<<"\n";
-    cout<<"B+\t"<<setw(1)<<64<<setw(1)<<"\t"<<BPlusgrade<<"\n";
-    cout<<"B\t"<<setw(1)<<58<<setw(1)<<"\t"<<Bgrade<<"\n";
-    cout<<"B-\t"<<setw(1)<<52<<setw(1)<<"\t"<<BNeggrade<<"\n";
-    if(CPlusgrade<0)
+    cout<<"B+\t"<<setw(1)<<64<<setw(1)<<"\t"<<BPlusGrade<<"\n";
+    cout<<"B\t"<<setw(1)<<58<<setw(1)<<"\t"<<BGrade<<"\n";
+    cout<<"B-\t"<<setw(1)<<52<<setw(1)<<"\t"<<BNegGrade<<"\n";
+    if(CPlusGrade<0)
         cout<<"C+\t"<<setw(1)<<46<<setw(1)<<"\t"<<"ACHIEVED"<<"\n";
     else
-        cout<<"C+\t"<<setw(1)<<46<<setw(1)<<"\t"<<CPlusgrade<<"\n";
-    if(Cgrade<0)
+        cout<<"C+\t"<<setw(1)<<46<<setw(1)<<"\t"<<CPlusGrade<<"\n";
+    if(CGrade<0)
         cout<<"C\t"<<setw(1)<<40<<setw(1)<<"\t"<<"ACHIEVED"<<"\n";
     else
-        cout<<"C\t"<<setw(1)<<40<<setw(1)<<"\t"<<Cgrade<<"\n";
+        cout<<"C\t"<<setw(1)<<40<<setw(1)<<"\t"<<CGrade<<"\n";
     cout<<"-----------------------------------------------------------------------------------\n";
 }
 void reportPerformanceStatus(){
@@ -191,7 +191,7 @@ void reportPerformanceStatus(){
     cout<<"Current Standing : "<<standing<<"\n";
     cout<<"Risk Category    : "<<risk<<"\n";
     cout<<"Remarks:\n";
-    if(Cgrade<0)
+    if(CGrade<0)
     {
         cout<<"You are performing well in the coursework component. Securing a pass
 or a grade C is already guaranteed based on your current coursework
@@ -219,16 +219,20 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
          for(int i=0; i<MAX_STUDENT; i++)
         {
        
-         double Agrade = (80-cwTotal)*2,
-           ANegGrade = (70-cwTotal)*2,
-           BPlusgrade = (64-cwTotal)*2,
-           Bgrade = (58-cwTotal)*2,
-           BNeggrade = (52-cwTotal)*2,
-           CPlusgrade = (46-cwTotal)*2,
-           Cgrade = (40-cwTotal)*2;  
+         double AGrade = (80-cwTotal)*2,
+                ANegGrade = (70-cwTotal)*2,
+                BPlusGrade = (64-cwTotal)*2,
+                BGrade = (58-cwTotal)*2,
+                BNegGrade = (52-cwTotal)*2,
+                CPlusGrade = (46-cwTotal)*2,
+                CGrade = (40-cwTotal)*2;  
         
-         outfile<<ID_students[i]<<students_name[i]<<cwTotal<<Agrade<<ANegGrade;
-         outfile<<BPlusgrade<<Bgrade<<BNeggrade<<CPlusgrade;
+         outfile<<ID_students[i]<<students_name[i]<<cwTotal<<AGrade<<ANegGrade;
+         outfile<<BPlusGrade<<BGrade<<BNegGrade;
+            if(CPlusgrade<0)
+                outfile<<"ACHIEVED"<<"\n";
+            else
+                outfile<<CPlusgrade<<"\n";
             if(Cgrade<0)
                 outfile<<"ACHIEVED"<<"\n";
             else
