@@ -105,17 +105,16 @@ while(cin<<ID){
 // or I will change it for you
 */
 
-void getStudentInfo(ifstream &infile)
-{
-    int i = 0;
-    while(infile>>id_students)
+void getStudentInfo(ifstream &infile, int &newMaxStudent)
+{ 
+    newMaxStudent = 0;
+    while(infile>>id_students[newMaxStudent])
     {
         getline(infile, studentName);
-        infile>>cw1[i]>>cw2[i]>>cw3[i]>>cw4[i]>>cw5[i]>>cw6[i];
-        calcTotalCWMarks(cw1,cw2,cw3,cw4,cw5,cw6,cwTotal, i);
-        i++;
+        infile>>cw1[newMaxStudent]>>cw2[newMaxStudent]>>cw3[newMaxStudent]>>cw4[newMaxStudent]>>cw5[newMaxStudent]>>cw6[newMaxStudent];
+        calcTotalCWMarks(cw1,cw2,cw3,cw4,cw5,cw6,cwTotal, newMaxStudent);
+        newMaxStudent++;
     }
-    
     
 }
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], int cwTotal[], int i)
@@ -213,14 +212,14 @@ void reportSummary()
     cout<<"ID Name CW Mark A A- B+ B B- C+ C\n";
     cout<<"---------------------------------------------------------------------------------------------------\n";
 }
-void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[])
+void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], ofstream &outfile)
 {
-
-    for(int i=0; i<MAX_STUDENT; i++)
+    while(outfile)
     {
-       double cwTotal = cw1[i]+cw2[i]+cw3[i]+cw4[i]+cw5[i]+cw6[i];
+         for(int i=0; i<MAX_STUDENT; i++)
+        {
        
-       double Agrade = (80-cwTotal)*2,
+         double Agrade = (80-cwTotal)*2,
            ANegGrade = (70-cwTotal)*2,
            BPlusgrade = (64-cwTotal)*2,
            Bgrade = (58-cwTotal)*2,
@@ -228,11 +227,12 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
            CPlusgrade = (46-cwTotal)*2,
            Cgrade = (40-cwTotal)*2;  
         
-        cout<<setw(1)<<ID_students[i]<<setw(1)<<students_name[i]<<setw(1)<<cwTotal<<setw(1)<<Agrade<<setw(1)<<ANegGrade<<setw(1);
-        cout<<BPlusgrade<<setw(1)<<Bgrade<<setw(1)<<BNeggrade<<setw(1)<<CPlusgrade;
-        if(Cgrade<0)
-            cout<<setw(10)<<"ACHIEVED"<<"\n";
-        else
-            cout<<setw(10)<<Cgrade<<"\n";
-    }
+         outfile<<ID_students[i]<<students_name[i]<<cwTotal<<Agrade<<ANegGrade;
+         outfile<<BPlusgrade<<Bgrade<<BNeggrade<<CPlusgrade;
+            if(Cgrade<0)
+                outfile<<"ACHIEVED"<<"\n";
+            else
+                outfile<<Cgrade<<"\n";
+        }
+    }      
 }
