@@ -38,15 +38,16 @@ const int MAX_STUDENT = 15;
 
 
 int main (){
-    std::string name_students[MAX_STUDENTS];
-    int id_students[MAX_STUDENTS],
+    std::string name_students[MAX_STUDENT];
+    int   id_students[MAX_STUDENT],
           cw_marks_1[MAX_STUDENT],
           cw_marks_2[MAX_STUDENT],
           cw_marks_3[MAX_STUDENT],
           cw_marks_4[MAX_STUDENT],
           cw_marks_5[MAX_STUDENT],
           cw_marks_6[MAX_STUDENT],
-          cw_marks_total[MAX_STUDENT];
+          cw_marks_total[MAX_STUDENT],
+          final_exam[MAX_STUDENT];
     //Initialize file objects
     std::ofstream outfile;
     std::ifstream infile;
@@ -201,4 +202,8 @@ CCA101 FINAL EXAMINATION PREDICTION REPORT\n
 =========================================================\n";
     std::cout<<"ID Name CW Mark A A- B+ B B- C+ C\n";
     std::cout<<"---------------------------------------------------------------------------------------------------\n";
+}
+void printStudentPrediction(int ID_students[], std::string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[])
+{
+
 }
