@@ -24,12 +24,13 @@
 #include <iomanip>
 #include <cmath>
 #include <fstream>
+using namespace std;
 
 void getStudentInfo(std::ifstream &);
 void calcTotalCWMarks();
 void predictionReport();
 void CWPerformanceReportPrint(double , std::string , int );
-void reportPerformanceStatus();
+void reportPerformanceStatus(); //standing, risk
 void reportSummary();
 void printStudentPrediction();
 
@@ -57,8 +58,6 @@ int main (){
     infile.open("student.txt");
 
     getStudentInfo(infile);
-
-
 
     
     return 0;
@@ -108,7 +107,9 @@ while(cin<<ID){
 
 void getStudentInfo(std::ifstream &infile)
 {
-    std::cin>>studentID>>studentName>>CWMarks[0]>>CWMarks[1]
+    infile>>studentID;
+    std::getline(infile, studentName);
+    infile>>CWMarks[0]>>CWMarks[1]
     >>CWMarks[2]>>CWMarks[3]>>CWMarks[4]>>CWMarks[5];
     calcTotalCWMarks();
 }
@@ -143,7 +144,8 @@ void CWPerformanceReportPrint(double CWMarks[], std::string name, int ID)
            Bgrade = (58-CWMarks[6])*2,
            BNeggrade = (52-CWMarks[6])*2,
            CPlusgrade = (46-CWMarks[6])*2,
-           Cgrade = (40-CWMarks[6])*2;
+           Cgrade = (40-CWMarks[6])*2;  
+
     std::cout<<"===================================================================================\n";
     std::cout<<"CCA101 STUDENT PERFORMANCE REPORT\n";
     std::cout<<"===================================================================================\n\n";
@@ -177,7 +179,7 @@ void CWPerformanceReportPrint(double CWMarks[], std::string name, int ID)
     std::cout<<"-----------------------------------------------------------------------------------\n";
 }
 void reportPerformanceStatus(){
-    std::cout<<"PERFORMANCE STATUS\n"
+    std::cout<<"PERFORMANCE STATUS\n";
     std::cout<<"-----------------------------------------------------------------------------------\n";
     std::cout<<"Current Standing : "<<standing<<"\n";
     std::cout<<"Risk Category    : "<<risk<<"\n";
@@ -205,13 +207,24 @@ CCA101 FINAL EXAMINATION PREDICTION REPORT\n
 }
 void printStudentPrediction(int ID_students[], std::string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[])
 {
-    std::cout<<"=========================================================\n";
-    std::cout<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
-    std::cout<<"=========================================================\n";
-    std::cout<<"ID \t Name \t CW Mark \t A \t A- \t B+ \t B \t B- \t C+ \t C\n";
-    std::cout<<"---------------------------------------------------------------------------------------------------\n";
+
     for(int i=0; i<MAX_STUDENT; i++)
     {
-        std::cout<<ID_students[i]<<"\t"<<students_name[i]<<"\t"<<cw1[i]+cw2[i]+cw3[i]+cw4[i]+cw5[i]+cw6[i]<<"\t"<</*calcArray<<*/"\n";
+       double cwTotal = cw1[i]+cw2[i]+cw3[i]+cw4[i]+cw5[i]+cw6[i];
+       
+       double Agrade = (80-cwTotal)*2,
+           ANegGrade = (70-cwTotal)*2,
+           BPlusgrade = (64-cwTotal)*2,
+           Bgrade = (58-cwTotal)*2,
+           BNeggrade = (52-cwTotal)*2,
+           CPlusgrade = (46-cwTotal)*2,
+           Cgrade = (40-cwTotal)*2;  
+        
+        std::cout<<std::setw()<<ID_students[i]<<std::setw()<<students_name[i]<<std::setw()<<cwTotal<<std::setw()<<Agrade<<std::setw()<<ANegGrade<<std::setw();
+        std::cout<<BPlusgrade<<std::setw()<<Bgrade<<std::setw()<<BNeggrade<<std::setw()<<CPlusgrade;
+        if(Cgrade<0)
+            std::cout<<std::setw(10)<<"ACHIEVED"<<"\n";
+        else
+            std::cout<<std::setw(10)<<Cgrade<<"\n";
     }
 }
