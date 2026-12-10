@@ -107,8 +107,8 @@ while(cin<<ID){
 
 void getStudentInfo(std::ifstream &infile)
 {
-    std::cin<<studentID<<studentName<<CWMarks[0]<<CWMarks[1]
-    <<CWMarks[2]<<CWMarks[3]<<CWMarks[4]<<CWMarks[5];
+    std::cin>>studentID>>studentName>>CWMarks[0]>>CWMarks[1]
+    >>CWMarks[2]>>CWMarks[3]>>CWMarks[4]>>CWMarks[5];
     calcTotalCWMarks();
 }
 void calcTotalCWMarks()
