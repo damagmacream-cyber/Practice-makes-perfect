@@ -33,6 +33,7 @@ void CWPerformanceReportPrint(double , string , int );
 void reportPerformanceStatus(); //standing, risk
 void reportSummary();
 void printStudentPrediction();
+void menu();
 
 //global variables, because having vectors is too easy
 const int MAX_STUDENT = 15;
@@ -50,6 +51,9 @@ int main (){
           cwTotal[MAX_STUDENT],
           finalExam[MAX_STUDENT];
     //Initialize file objects
+
+    menu();
+
     ofstream outfile;
     ifstream infile;
     //Get the files ready
@@ -104,6 +108,34 @@ while(cin<<ID){
 // also when you code later, make every variable self explanatory
 // or I will change it for you
 */
+
+void menu()
+{   int choice;
+    
+    cout<<"=========================================================\n";
+    cout<<"1. Generate Prediction Report\n";
+    cout<<"2. Generate Individual Student Performance Report\n";
+    cout<<"=========================================================\n";
+    cout<<"Enter your choice: ";
+    cin>>choice;
+
+    switch(choice)
+    {
+        case 1:
+            predictionReport();
+            break;
+        case 2:
+            CWPerformanceReportPrint();
+            break;
+        case 0:
+            cout<<"Exiting program...\n";
+            break;    
+        default:
+            cout<<"Invalid choice. Please try again.\n";
+            menu();
+            break;
+    }
+}
 
 void getStudentInfo(ifstream &infile, int &newMaxStudent)
 { 
