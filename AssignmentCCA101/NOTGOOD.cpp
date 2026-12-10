@@ -205,5 +205,13 @@ CCA101 FINAL EXAMINATION PREDICTION REPORT\n
 }
 void printStudentPrediction(int ID_students[], std::string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[])
 {
-
+    std::cout<<"=========================================================\n";
+    std::cout<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
+    std::cout<<"=========================================================\n";
+    std::cout<<"ID \t Name \t CW Mark \t A \t A- \t B+ \t B \t B- \t C+ \t C\n";
+    std::cout<<"---------------------------------------------------------------------------------------------------\n";
+    for(int i=0; i<MAX_STUDENT; i++)
+    {
+        std::cout<<ID_students[i]<<"\t"<<students_name[i]<<"\t"<<cw1[i]+cw2[i]+cw3[i]+cw4[i]+cw5[i]+cw6[i]<<"\t"<</*calcArray<<*/"\n";
+    }
 }
