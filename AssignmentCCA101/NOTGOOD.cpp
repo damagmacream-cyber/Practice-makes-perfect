@@ -20,6 +20,7 @@
         3) Dont be afraid to ask me for help
 */
 #include <iostream> // HI!
+#include <string>
 #include <iomanip>
 #include <cmath>
 #include <fstream>
@@ -32,11 +33,19 @@ void reportPerformanceStatus();
 void reportSummary();
 
 //global variables, because having vectors is too easy
-int CWMarks[7] = {0,0,0,0,0,0,0};
-std::string studentName = "";
-std::string studentID = 0;
+const int MAX_STUDENT = 15;
+
 
 int main (){
+    std::string name_students[MAX_STUDENTS];
+    int id_students[MAX_STUDENTS],
+          cw_marks_1[MAX_STUDENT],
+          cw_marks_2[MAX_STUDENT],
+          cw_marks_3[MAX_STUDENT],
+          cw_marks_4[MAX_STUDENT],
+          cw_marks_5[MAX_STUDENT],
+          cw_marks_6[MAX_STUDENT],
+          cw_marks_total[MAX_STUDENT];
     //Initialize file objects
     std::ofstream outfile;
     std::ifstream infile;
