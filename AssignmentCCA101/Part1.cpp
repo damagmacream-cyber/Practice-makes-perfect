@@ -2,7 +2,7 @@
 // also, we will do this part by part, the 1st part done, we move on to second part
 // copy and paste this page and paste it to second part
 // if anything goes wrong, we can easily reset it back by copying this page
-
+// ABOUT: FILE READING ONLY
 #include <iostream>
 #include <fstream>
 #include <string>
