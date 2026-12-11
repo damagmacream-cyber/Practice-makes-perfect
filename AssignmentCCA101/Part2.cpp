@@ -34,27 +34,30 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
 {
     while(outfile)
     {
-         for(int i=0; i<MAX_STUDENT; i++)
+        for(int i=0; i<MAX_STUDENT; i++)
         {
        
-         double AGrade = (80-cwTotal)*2,
+        double  AGrade = (80-cwTotal)*2,
                 ANegGrade = (70-cwTotal)*2,
                 BPlusGrade = (64-cwTotal)*2,
                 BGrade = (58-cwTotal)*2,
                 BNegGrade = (52-cwTotal)*2,
                 CPlusGrade = (46-cwTotal)*2,
                 CGrade = (40-cwTotal)*2;  
-        
+        if(Agrade>100)
+            outfile<<"UNATTAINABLE"<<"\n";
+        else
+            outfile<<CPlusgrade<<"\n";
          outfile<<ID_students[i]<<students_name[i]<<cwTotal<<AGrade<<ANegGrade;
          outfile<<BPlusGrade<<BGrade<<BNegGrade;
-            if(CPlusgrade<0)
-                outfile<<"ACHIEVED"<<"\n";
-            else
-                outfile<<CPlusgrade<<"\n";
-            if(Cgrade<0)
-                outfile<<"ACHIEVED"<<"\n";
-            else
-                outfile<<Cgrade<<"\n";
+        if(CPlusgrade<0)
+            outfile<<"ACHIEVED"<<"\n";
+        else
+            outfile<<CPlusgrade<<"\n";
+        if(Cgrade<0)
+            outfile<<"ACHIEVED"<<"\n";
+        else
+            outfile<<Cgrade<<"\n";
         }
     }      
 }

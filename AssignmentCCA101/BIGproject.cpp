@@ -104,7 +104,7 @@ void predictionReport(int ID_students[], string students_name[], int cw1[],int c
 
 void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], ofstream &outfile)
 {
-         for(int i=0; i<MAX_STUDENT; i++)
+        for(int i=0; i<MAX_STUDENT; i++)
         {
        
          double AGrade = (80-cwTotal)*2,
@@ -115,8 +115,8 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
                 CPlusGrade = (46-cwTotal)*2,
                 CGrade = (40-cwTotal)*2;  
         
-         outfile<<ID_students[i]<<students_name[i]<<cwTotal<<AGrade<<ANegGrade;
-         outfile<<BPlusGrade<<BGrade<<BNegGrade;
+        outfile<<ID_students[i]<<students_name[i]<<cwTotal<<AGrade<<ANegGrade;
+        outfile<<BPlusGrade<<BGrade<<BNegGrade;
             if(CPlusgrade<0)
                 outfile<<"ACHIEVED"<<"\n";
             else
@@ -131,11 +131,7 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
 void checkinFile(ifstream &infile)
 {
     if(!infile)
-    {
         cout << "Error opening file. Please check the file path and try again." << endl;
-    }
     else
-    {
         cout << "File opened and read successfully." << endl;
-    }
 }

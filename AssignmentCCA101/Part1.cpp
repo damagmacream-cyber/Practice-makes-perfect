@@ -3,6 +3,15 @@
 // copy and paste this page and paste it to second part
 // if anything goes wrong, we can easily reset it back by copying this page
 // ABOUT: FILE READING ONLY
+//
+// 
+// 
+//  Part 1 is good
+// 
+// 
+// 
+
+//Amir - ok bro
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -52,21 +61,17 @@ void getStudentInfo(ifstream &infile, int id_students[], string studentName[],
         string fullName = "";
         string word;
 
-        infile >> ws;
-        char nextChar = infile.peek();
-
-            while(nextChar != EOF && (nextChar < '0' || nextChar > '9')) //tells you to take everything except numbers
-			{
-                infile >> word;
-                    if(fullName != "")
-                    {
-                        fullName += " ";
-                    }
-                fullName += word;
-
-                infile >> ws;
-                nextChar = infile.peek();
-            }
+        infile >> ws;//ws == whitespace, eats up the space before the name
+        char nextChar = infile.peek();// look at file and not change it
+        while(nextChar != EOF && (nextChar < '0' || nextChar > '9')) //tells you to take everything except numbers
+		{
+            infile >> word;
+                if(fullName != "")
+                    fullName += " ";
+            fullName += word;
+            infile >> ws;
+            nextChar = infile.peek();
+        }
         
         studentName[newMaxStudent] = fullName;
     	infile >> cw1[newMaxStudent] >> cw2[newMaxStudent] >> cw3[newMaxStudent] >> cw4[newMaxStudent] >> cw5[newMaxStudent] >> cw6[newMaxStudent];
@@ -77,7 +82,7 @@ void getStudentInfo(ifstream &infile, int id_students[], string studentName[],
 
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], double cwTotal[], int i)
 {   
-    //calc the CWMarks after weigthage
+    //calc the CWMarks after weightage
     //then assign total to CWMark[6] <- represents total CWMarks
     double CW1 = cw1[i]*0.1,
         CW2 = cw2[i]*0.08,
@@ -91,11 +96,7 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int
 void checkinFile(ifstream &infile)
 {
     if(!infile)
-    {
         cout << "Error opening file. Please check the file path and try again." << endl;
-    }
     else
-    {
         cout << "File opened and read successfully." << endl;
-    }
 }
