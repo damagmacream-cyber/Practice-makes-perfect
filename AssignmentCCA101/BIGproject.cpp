@@ -97,10 +97,19 @@ void predictionReport(int ID_students[], string students_name[], int cw1[],int c
         outfile<<"=========================================================\n";
         outfile<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
         outfile<<"=========================================================\n";
-        outfile<<"ID Name CW Mark A A- B+ B B- C+ C\n";
-        outfile<<"---------------------------------------------------------------------------------------------------\n";
+        outfile<<left<<setw(10)<<"ID"; 
+        outfile<<left<<setw(28)<<"Name"; 
+        outfile<<right<<setw(10)<<"CW Mark"; 
+        outfile<<right<<setw(10)<<"A"; 
+        outfile<<right<<setw(10)<<"A-"; 
+        outfile<<right<<setw(10)<<"B+"; 
+        outfile<<right<<setw(10)<<"B"; 
+        outfile<<right<<setw(10)<<"B-"; 
+        outfile<<right<<setw(12)<<"C+"; 
+        outfile<<right<<setw(12)<<"C\n";
+        outfile<<"----------------------------------------------------------------------------------------------------------------------------\n";
         printStudentPrediction(ID_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
-        outfile<<"===================================================================================================";
+        outfile<<"=============================================================================================================================\n";
 }
 // commit
 void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile)
@@ -120,16 +129,24 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
                 CPlusGrade = (46-cwTotal[i])*2;
                 CGrade = (40-cwTotal[i])*2;  
         
-        outfile<<ID_students[i]<<students_name[i]<<cwTotal[i]<<AGrade<<ANegGrade;
-        outfile<<BPlusGrade<<BGrade<<BNegGrade;
+        outfile<<left<<setw(10)<<ID_students[i];
+        outfile<<left<<setw(28)<<students_name[i];
+        outfile<<right<<setw(10)<<cwTotal[i];
+        outfile<<right<<setw(10)<<AGrade;
+        outfile<<right<<setw(10)<<ANegGrade;
+        outfile<<right<<setw(10)<<BPlusGrade;
+        outfile<<right<<setw(10)<<BGrade;
+        outfile<<right<<setw(10)<<BNegGrade;
             if(CPlusGrade<0)
-                outfile<<"ACHIEVED"<<"\n";
+                outfile<<right<<setw(12)<<"ACHIEVED";
             else
-                outfile<<CPlusGrade<<"\n";
+                outfile<<right<<setw(12)<<CPlusGrade;
             if(CGrade<0)
-                outfile<<"ACHIEVED"<<"\n";
+                outfile<<right<<setw(12)<<"ACHIEVED";
             else
-                outfile<<CGrade<<"\n";
+                outfile<<right<<setw(12)<<CGrade;
+        
+        outfile<<"\n";
         }     
 }
 
