@@ -47,8 +47,8 @@ int main (){
           cw3[MAX_STUDENT],
           cw4[MAX_STUDENT],
           cw5[MAX_STUDENT],
-          cw6[MAX_STUDENT],
-          cwTotal[MAX_STUDENT],
+          cw6[MAX_STUDENT];
+    double  cwTotal[MAX_STUDENT],
           finalExam[MAX_STUDENT];
     //Initialize file objects
 
@@ -63,7 +63,6 @@ int main (){
 
     getStudentInfo(infile);
 
-    
     return 0;
 }
 
@@ -125,7 +124,8 @@ void menu()
             predictionReport();
             break;
         case 2:
-            CWPerformanceReportPrint();
+            // Assuming you have the student's information available
+            CWPerformanceReportPrint(cw1, cw2, cw3, cw4, cw5, cw6, studentName, id_students[i]);
             break;
         case 0:
             cout<<"Exiting program...\n";
@@ -137,19 +137,43 @@ void menu()
     }
 }
 
-void getStudentInfo(ifstream &infile, int &newMaxStudent)
+void getStudentInfo(ifstream &infile, int id_students[], string studentName[], 
+                    int cw1[], int cw2[], int cw3[], 
+                    int cw4[], int cw5[], int cw6[], 
+                    double cwTotal[], int &newMaxStudent)
 { 
     newMaxStudent = 0;
-    while(infile>>id_students[newMaxStudent])
+    while(newMaxStudent < MAX_STUDENTS && infile>>id_students[newMaxStudent])
     {
-        getline(infile, studentName);
+        string fullName = "";
+        string word;
+
+        infile >> ws;
+        char nextCHar = infile.peek();
+
+            while(nextChar != EOF && (nextChar < '0' || nextChar > '9')) {
+                infile >> word;
+                    if(fullName != "")
+                    {
+                        fullName += " ";
+                    }
+                fullName += word;
+
+                infile >> ws;
+                nextChar = infile.peek();
+            }
+       /* getline(infile, fullName);
         infile>>cw1[newMaxStudent]>>cw2[newMaxStudent]>>cw3[newMaxStudent]>>cw4[newMaxStudent]>>cw5[newMaxStudent]>>cw6[newMaxStudent];
         calcTotalCWMarks(cw1,cw2,cw3,cw4,cw5,cw6,cwTotal, newMaxStudent);
-        newMaxStudent++;
+        newMaxStudent++; */
     }
-    
+
+    studentName[newMaxStudent] = fullName;
+    infile >> cw1[newMaxStudent] >> cw2[newMaxStudent] >> cw3[newMaxStudent] >> cw4[newMaxStudent] >> cw5[newMaxStudent] >> cw6[newMaxStudent];
+    calcTotalCWMarks(cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+    newMaxStudent++;
 }
-void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], int cwTotal[], int i)
+void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], double cwTotal[], int i)
 {   
     //calc the CWMarks after weigthage
     //then assign total to CWMark[6] <- represents total CWMarks
