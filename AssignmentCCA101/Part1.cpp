@@ -1,0 +1,101 @@
+// Hey bro, this one is syntax free, check out the program for me
+// also, we will do this part by part, the 1st part done, we move on to second part
+// copy and paste this page and paste it to second part
+// if anything goes wrong, we can easily reset it back by copying this page
+// ABOUT: FILE READING ONLY
+#include <iostream>
+#include <fstream>
+#include <string>
+using namespace std;
+
+void getStudentInfo(ifstream &infile, int id_students[], string studentName[], 
+                    int cw1[], int cw2[], int cw3[], 
+                    int cw4[], int cw5[], int cw6[], 
+                    double cwTotal[], int &newMaxStudent);
+void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], double cwTotal[], int i);
+void checkinFile(ifstream &infile);
+
+const int MAX_STUDENT = 15;
+
+int main()
+{
+	string name_students[MAX_STUDENT];
+    int   id_students[MAX_STUDENT],
+          cw1[MAX_STUDENT],
+          cw2[MAX_STUDENT],
+          cw3[MAX_STUDENT],
+          cw4[MAX_STUDENT],
+          cw5[MAX_STUDENT],
+          cw6[MAX_STUDENT];
+    double  cwTotal[MAX_STUDENT],
+          	finalExam[MAX_STUDENT];          	
+    ifstream infile;
+    int newMaxStudent = 0;
+    
+    infile.open("student.txt");
+
+    checkinFile(infile);
+    getStudentInfo(infile, id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+
+    infile.close();
+    return 0;
+}
+
+void getStudentInfo(ifstream &infile, int id_students[], string studentName[], 
+                    int cw1[], int cw2[], int cw3[], 
+                    int cw4[], int cw5[], int cw6[], 
+                    double cwTotal[], int &newMaxStudent)
+{ 
+    newMaxStudent = 0;
+    while(newMaxStudent < MAX_STUDENT && infile>>id_students[newMaxStudent])
+    {
+        string fullName = "";
+        string word;
+
+        infile >> ws;
+        char nextChar = infile.peek();
+
+            while(nextChar != EOF && (nextChar < '0' || nextChar > '9')) //tells you to take everything except numbers
+			{
+                infile >> word;
+                    if(fullName != "")
+                    {
+                        fullName += " ";
+                    }
+                fullName += word;
+
+                infile >> ws;
+                nextChar = infile.peek();
+            }
+        
+        studentName[newMaxStudent] = fullName;
+    	infile >> cw1[newMaxStudent] >> cw2[newMaxStudent] >> cw3[newMaxStudent] >> cw4[newMaxStudent] >> cw5[newMaxStudent] >> cw6[newMaxStudent];
+   	 	calcTotalCWMarks(cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+    	newMaxStudent++;
+    }
+}
+
+void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], double cwTotal[], int i)
+{   
+    //calc the CWMarks after weigthage
+    //then assign total to CWMark[6] <- represents total CWMarks
+    double CW1 = cw1[i]*0.1,
+        CW2 = cw2[i]*0.08,
+        CW3 = cw3[i]*0.1,
+        CW4 = cw4[i]*0.08,
+        CW5 = cw5[i]*0.08,
+        CW6 = cw6[i]*0.06;
+    cwTotal[i] = CW1+CW2+CW3+CW4+CW5+CW6;
+}
+
+void checkinFile(ifstream &infile)
+{
+    if(!infile)
+    {
+        cout << "Error opening file. Please check the file path and try again." << endl;
+    }
+    else
+    {
+        cout << "File opened and read successfully." << endl;
+    }
+}
