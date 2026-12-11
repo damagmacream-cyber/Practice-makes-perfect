@@ -101,7 +101,7 @@ void predictionReport(int ID_students[], string students_name[], int cw1[],int c
         printStudentPrediction(ID_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
         outfile<<"===================================================================================================";
 }
-
+// commit
 void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile)
 {
     double  AGrade, ANegGrade,
