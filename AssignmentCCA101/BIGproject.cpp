@@ -11,8 +11,8 @@ void getStudentInfo(ifstream &infile, int id_students[], string studentName[],
                     double cwTotal[], int &newMaxStudent);
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int cw6[], double cwTotal[], int i);
 void checkinFile(ifstream &infile);
-void predictionReport(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], ofstream &outfile);
-void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], ofstream &outfile);
+void predictionReport(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile);
+void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile);
 
 const int MAX_STUDENT = 15;
 
@@ -37,7 +37,7 @@ int main()
     
     checkinFile(infile);
     getStudentInfo(infile, id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
-    predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, outfile);
+    predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
     infile.close();
     outfile.close();
     return 0;
@@ -90,7 +90,7 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int
     cwTotal[i] = CW1+CW2+CW3+CW4+CW5+CW6;
 }
 
-void predictionReport(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], ofstream &outfile)
+void predictionReport(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile)
 {
     
         outfile<<"=========================================================\n";
@@ -98,21 +98,25 @@ void predictionReport(int ID_students[], string students_name[], int cw1[],int c
         outfile<<"=========================================================\n";
         outfile<<"ID Name CW Mark A A- B+ B B- C+ C\n";
         outfile<<"---------------------------------------------------------------------------------------------------\n";
-        printStudentPrediction(ID_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, outfile);
+        printStudentPrediction(ID_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
         outfile<<"===================================================================================================";
 }
 
 void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile)
 {
+    double  AGrade, ANegGrade,
+            BPlusGrade, BGrade, BNegGrade,
+            CPlusGrade, CGrade;
+
         for(int i=0; i<MAX_STUDENT; i++)
         {
        
-         double AGrade = (80-cwTotal[i])*2,
-                ANegGrade = (70-cwTotal[i])*2,
-                BPlusGrade = (64-cwTotal[i])*2,
-                BGrade = (58-cwTotal[i])*2,
-                BNegGrade = (52-cwTotal[i])*2,
-                CPlusGrade = (46-cwTotal[i])*2,
+                AGrade = (80-cwTotal[i])*2;
+                ANegGrade = (70-cwTotal[i])*2;
+                BPlusGrade = (64-cwTotal[i])*2;
+                BGrade = (58-cwTotal[i])*2;
+                BNegGrade = (52-cwTotal[i])*2;
+                CPlusGrade = (46-cwTotal[i])*2;
                 CGrade = (40-cwTotal[i])*2;  
         
         outfile<<ID_students[i]<<students_name[i]<<cwTotal[i]<<AGrade<<ANegGrade;
