@@ -12,4 +12,4 @@
 223012 Nurul Huda Binti Hamzah 84 77 88 71 86 80 
 223013 Jonathan Anak Jali 35 45 41 38 50 46 
 223014 Puteri Balqis Syazana 92 90 86 95 89 94 
-223015 Lee Jia Xin 58 64 55 62 60 
+223015 Lee Jia Xin 58 64 55 62 60 57 

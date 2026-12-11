@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <iomanip>
 using namespace std;
 
 void getStudentInfo(ifstream &infile, int id_students[], string studentName[], 
