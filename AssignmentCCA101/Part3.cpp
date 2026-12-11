@@ -105,3 +105,5 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
         cout<<"ACHIEVED"<<"\n";
 
 }
+
+    
