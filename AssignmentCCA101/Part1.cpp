@@ -1,3 +1,8 @@
+// Hey bro, this one is syntax free, check out the program for me
+// also, we will do this part by part, the 1st part done, we move on to second part
+// copy and paste this page and paste it to second part
+// if anything goes wrong, we can easily reset it back by copying this page
+
 #include <iostream>
 #include <fstream>
 #include <string>
