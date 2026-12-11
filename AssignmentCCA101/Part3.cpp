@@ -29,6 +29,13 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
             if(id_student[i]==user_input_id)
                 index = i;
     }
+    double  AGrade = (80-cwTotal[index])*2,
+            ANegGrade = (70-cwTotal[index])*2,
+            BPlusGrade = (64-cwTotal[index])*2,
+            BGrade = (58-cwTotal[index])*2,
+            BNegGrade = (52-cwTotal[index])*2,
+            CPlusGrade = (46-cwTotal[index])*2,
+            CGrade = (40-cwTotal[index])*2;  
 
     // if(index = 0){}
     //     cout<<"Error, student ID not found.";
@@ -56,12 +63,45 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
     cout<<"Target Grade\tTarget Overall Mark\tRequired Final Exam Mark\n";
     cout<<"-------------------------------------------------------------------\n";
     cout<<"A\t80\t";
-    cout<<"A-\t70\t";
-    cout<<"B+\t64\t";
-    cout<<"B\t58\t";
-    cout<<"B-\t52\t";
-    cout<<"C+\t46\t";
-    cout<<"C\t40\t";
+    if(cwTotal>=30)
+        cout<<AGrade<<"\n";
+    else
+        cout<<"UNATTAINABLE"<<"\n";
 
+    cout<<"A-\t70\t";
+    if(cwTotal>=20)
+        cout<<AGrade<<"\n";
+    else
+        cout<<"UNATTAINABLE"<<"\n";
+
+    cout<<"B+\t64\t";
+    if(cwTotal>=14)
+        cout<<BPlusGrade<<"\n";
+    else
+        cout<<"UNATTAINABLE"<<"\n";
+
+    cout<<"B\t58\t";
+    if(cwTotal>=8)
+        cout<<BGrade<<"\n";
+    else
+        cout<<"UNATTAINABLE"<<"\n";
+
+    cout<<"B-\t52\t";
+    if(cwTotal>=2)
+        cout<<BNegGrade<<"\n";
+    else
+        cout<<"UNATTAINABLE"<<"\n";
+
+    cout<<"C+\t46\t"<<CPlusGrade<<"\n";
+    if(cwTotal<46)
+        cout<<CPlusGrade<<"\n";
+    else
+        cout<<"ACHIEVED"<<"\n";
+
+    cout<<"C\t40\t"<<CGrade<<"\n";
+    if(cwTotal<40)
+        cout<<CGrade<<"\n";
+    else
+        cout<<"ACHIEVED"<<"\n";
 
 }
