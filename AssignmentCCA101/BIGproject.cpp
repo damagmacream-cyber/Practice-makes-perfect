@@ -17,7 +17,8 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
 void individualReport(int id_student[], string name_student[], 
                     int cw1[], int cw2[], int cw3[], 
                     int cw4[], int cw5[], int cw6[], 
-                    double cwTotal[], int &newMaxStudent);
+                    double cwTotal[], int &newMaxStudent,
+                    int user_input_id, ofstream &individualOut);
 
 const int MAX_STUDENT = 15;
 /* const char* CASTLE = R"(
@@ -76,6 +77,8 @@ int main()
           	finalExam[MAX_STUDENT];          	
     ifstream infile;
     ofstream outfile;
+    ofstream individualOut;
+
     int newMaxStudent = 0;
     
     infile.open("student.txt");   
@@ -84,7 +87,27 @@ int main()
     checkinFile(infile);
     getStudentInfo(infile, id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
     predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
-    individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+
+    int user_input_id;
+
+    cout<<"Enter a student ID: ";
+    cin>>user_input_id;
+
+    string filename = to_string(user_input_id) + "_report.txt";
+
+    individualOut.open(filename);
+
+    if(!individualOut)
+    {
+        cout<<"Error creating file: "<<filename<<endl;
+    }
+    else
+    {
+        individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, user_input_id, individualOut);
+
+        individualOut.close();
+    }
+    
 
     infile.close();
     outfile.close();
@@ -209,15 +232,15 @@ void checkinFile(ifstream &infile)
 void individualReport(int id_student[], string name_student[], 
                     int cw1[], int cw2[], int cw3[], 
                     int cw4[], int cw5[], int cw6[], 
-                    double cwTotal[], int &newMaxStudent)
+                    double cwTotal[], int &newMaxStudent,
+                    int user_input_id, ofstream &individualOut)
 {
     
     //get user input of id_student
     //find the index from that
     //use index to print personal stats
-    int user_input_id = 0, index = -1;
-    cout<<"Enter a student id: ";
-    cin>>user_input_id;
+    int index = -1;
+    
     for(int i = 0; i < newMaxStudent; i++)
     {
 
@@ -233,15 +256,7 @@ void individualReport(int id_student[], string name_student[],
             cout<<"Error, student ID not found.\n";
             return;
          } 
-                   
-    string filename = to_string(id_student[index]) + "_report.txt";
-    ofstream outfile(filename);
 
-         if(!outfile)
-         {
-             cout<<"Error creating file: "<<filename<<endl;
-             return;
-         }
     
     double  AGrade = (80-cwTotal[index])*2,
             ANegGrade = (70-cwTotal[index])*2,
@@ -254,45 +269,45 @@ void individualReport(int id_student[], string name_student[],
     // if(i = 0){}
     //     cout<<"Error, student ID not found.";
 
-    outfile<<"===================================================================================\n";
-    outfile<<"CCA101 STUDENT PERFORMANCE REPORT\n";
-    outfile<<"===================================================================================\n";
-    outfile<<"Student ID : "<<id_student[index]<<"\n";
-    outfile<<"Student Name : "<<name_student[index]<<"\n";
+    individualOut<<"===================================================================================\n";
+    individualOut<<"CCA101 STUDENT PERFORMANCE REPORT\n";
+    individualOut<<"===================================================================================\n";
+    individualOut<<"Student ID : "<<id_student[index]<<"\n";
+    individualOut<<"Student Name : "<<name_student[index]<<"\n";
 
-    outfile<<"-----------------------------------------------------------------------------------\n";
-    outfile<<"COURSEWORK PERFORMANCE\n";
-    outfile<<"-----------------------------------------------------------------------------------\n";
-    outfile<<"CW1 - Test 1 : "<<cw1[index]<<"\n";
-    outfile<<"CW2 - Timed Programming 1 : "<<cw2[index]<<"\n";
-    outfile<<"CW3 - Test 2 : "<<cw3[index]<<"\n";
-    outfile<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
-    outfile<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
-    outfile<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
-    outfile<<"Coursework Contribution (50%) : "<<cwTotal[index]<<"\n";
+    individualOut<<"-----------------------------------------------------------------------------------\n";
+    individualOut<<"COURSEWORK PERFORMANCE\n";
+    individualOut<<"-----------------------------------------------------------------------------------\n";
+    individualOut<<"CW1 - Test 1 : "<<cw1[index]<<"\n";
+    individualOut<<"CW2 - Timed Programming 1 : "<<cw2[index]<<"\n";
+    individualOut<<"CW3 - Test 2 : "<<cw3[index]<<"\n";
+    individualOut<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
+    individualOut<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
+    individualOut<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
+    individualOut<<"Coursework Contribution (50%) : "<<cwTotal[index]<<"\n";
 
-    outfile<<"-----------------------------------------------------------------------------------\n";
-    outfile<<"FINAL EXAMINATION PREDICTION\n";
-    outfile<<"-----------------------------------------------------------------------------------\n";
-    outfile<<left<<setw(15)<<"Target Grade"<<setw(22)<<"Target Overall Mark"<<"Required Final Exam Mark\n";
-    outfile<<"-----------------------------------------------------------------------------------\n";
+    individualOut<<"-----------------------------------------------------------------------------------\n";
+    individualOut<<"FINAL EXAMINATION PREDICTION\n";
+    individualOut<<"-----------------------------------------------------------------------------------\n";
+    individualOut<<left<<setw(15)<<"Target Grade"<<setw(22)<<"Target Overall Mark"<<"Required Final Exam Mark\n";
+    individualOut<<"-----------------------------------------------------------------------------------\n";
 
-    outfile<<left<<setw(15)<<"A"<<setw(22)<<"80"<<(cwTotal[index]>=30? to_string(AGrade):"UNATTAINABLE")<<"\n";
-    outfile<<left<<setw(15)<<"A-"<<setw(22)<<"70"<<(cwTotal[index]>=20? to_string(ANegGrade):"UNATTAINABLE")<<"\n";
-    outfile<<left<<setw(15)<<"B+"<<setw(22)<<"64"<<(cwTotal[index]>=14? to_string(BPlusGrade):"UNATTAINABLE")<<"\n";
-    outfile<<left<<setw(15)<<"B"<<setw(22)<<"58"<<(cwTotal[index]>=8? to_string(BGrade):"UNATTAINABLE")<<"\n";
-    outfile<<left<<setw(15)<<"B-"<<setw(22)<<"52"<<(cwTotal[index]>=2? to_string(BNegGrade):"UNATTAINABLE")<<"\n";
+    individualOut<<left<<setw(15)<<"A"<<setw(22)<<"80"<<(cwTotal[index]>=30? to_string(AGrade):"UNATTAINABLE")<<"\n";
+    individualOut<<left<<setw(15)<<"A-"<<setw(22)<<"70"<<(cwTotal[index]>=20? to_string(ANegGrade):"UNATTAINABLE")<<"\n";
+    individualOut<<left<<setw(15)<<"B+"<<setw(22)<<"64"<<(cwTotal[index]>=14? to_string(BPlusGrade):"UNATTAINABLE")<<"\n";
+    individualOut<<left<<setw(15)<<"B"<<setw(22)<<"58"<<(cwTotal[index]>=8? to_string(BGrade):"UNATTAINABLE")<<"\n";
+    individualOut<<left<<setw(15)<<"B-"<<setw(22)<<"52"<<(cwTotal[index]>=2? to_string(BNegGrade):"UNATTAINABLE")<<"\n";
 
-    outfile<<left<<setw(15)<<"C+"<<setw(22)<<"46";
+    individualOut<<left<<setw(15)<<"C+"<<setw(22)<<"46";
     if(CPlusGrade>0)
-        outfile<<CPlusGrade<<"\n";
+        individualOut<<CPlusGrade<<"\n";
     else
-        outfile<<"ACHIEVED"<<"\n";
-    outfile<<left<<setw(15)<<"C"<<setw(22)<<"40";
+        individualOut<<"ACHIEVED"<<"\n";
+    individualOut<<left<<setw(15)<<"C"<<setw(22)<<"40";
     if(CGrade>0)
-        outfile<<CGrade<<"\n";
+        individualOut<<CGrade<<"\n";
     else
-        outfile<<"ACHIEVED"<<"\n";
+        individualOut<<"ACHIEVED"<<"\n";
 
          string standing = "", risk = "", remarks = "";
 
@@ -315,11 +330,12 @@ void individualReport(int id_student[], string name_student[],
         remarks = "....";
     }
 
-    outfile<<"----------------------------------------------------------------------------------\n";
-    outfile<<"PERFORMANCE STATUS\n";
-    outfile<<"----------------------------------------------------------------------------------\n";
-    outfile<<"Current Standing : "<<standing<<"\n";
-    outfile<<"Risk Category    : "<<risk<<"\n\n";
-    outfile<<"Remarks:\n"<<remarks;
+    individualOut<<"----------------------------------------------------------------------------------\n";
+    individualOut<<"PERFORMANCE STATUS\n";
+    individualOut<<"----------------------------------------------------------------------------------\n";
+    individualOut<<"Current Standing : "<<standing<<"\n";
+    individualOut<<"Risk Category    : "<<risk<<"\n\n";
+    individualOut<<"Remarks:\n"<<remarks;
 
+    individualOut.close();
 }
