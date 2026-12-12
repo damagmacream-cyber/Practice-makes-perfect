@@ -21,13 +21,14 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
     //get user input of id_student
     //find the index from that
     //use index to print personal stats
-    int user_input_id = 0, index = i;
+    int user_input_id = 0;
     cout<<"Enter a student id: ";
-    cin<<user_input_id;
-    for(int i = 0; i<=newMaxStudent, i++)
+    cin>>user_input_id;
+    for(int i = 0; i<=newMaxStudent; i++)
     {
+        int index = i;
             if(id_student[i]==user_input_id)
-                index = i;
+                index = i;    
     }
     double  AGrade = (80-cwTotal[index])*2,
             ANegGrade = (70-cwTotal[index])*2,
@@ -40,29 +41,49 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
     // if(index = 0){}
     //     cout<<"Error, student ID not found.";
 
-    cout<<"===================================================================================\n";
-    cout<<"CCA101 STUDENT PERFORMANCE REPORT\n";
-    cout<<"===================================================================================\n";
-    cout<<"Student ID : "<<id_student[index]<<"\n";
-    cout<<"Student Name : "<<name_student[index]<<"\n";
+    outfile<<"===================================================================================\n";
+    outfile<<"CCA101 STUDENT PERFORMANCE REPORT\n";
+    outfile<<"===================================================================================\n";
+    outfile<<"Student ID : "<<id_student[index]<<"\n";
+    outfile<<"Student Name : "<<name_student[index]<<"\n";
 
-    cout<<"-----------------------------------------------------------------------------------\n";
-    cout<<"COURSEWORK PERFORMANCE\n";
-    cout<<"-----------------------------------------------------------------------------------\n"
-    cout<<"CW1 - Test 1 : "<<cw1[index]<<"\n";
-    cout<<"CW2 - Timed Programming 1 : "<<cw2[index]<<"\n";
-    cout<<"CW3 - Test 2 : "<<cw3[index]<<"\n";
-    cout<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
-    cout<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
-    cout<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
-    cout<<"Coursework Contribution (50%) : "<<cw1Total[index]<<"\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"COURSEWORK PERFORMANCE\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"CW1 - Test 1 : "<<cw1[index]<<"\n";
+    outfile<<"CW2 - Timed Programming 1 : "<<cw2[index]<<"\n";
+    outfile<<"CW3 - Test 2 : "<<cw3[index]<<"\n";
+    outfile<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
+    outfile<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
+    outfile<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
+    outfile<<"Coursework Contribution (50%) : "<<cw1Total[index]<<"\n";
 
-    cout<<"-----------------------------------------------------------------------------------\n";
-    cout<<"FINAL EXAMINATION PREDICTION\n";
-    cout<<"-----------------------------------------------------------------------------------\n";
-    cout<<"Target Grade\tTarget Overall Mark\tRequired Final Exam Mark\n";
-    cout<<"-------------------------------------------------------------------\n";
-    cout<<"A\t80\t";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"FINAL EXAMINATION PREDICTION\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<left<<setw(15)<<"Target Grade"<<setw(22)<<"Target Overall Mark"<<"Required Final Exam Mark\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+
+    outfile<<left<<setw(15)<<"A"<<setw(22)<<"80"<<(cwTotal[index]>=30? to_string(AGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"A-"<<setw(22)<<"70"<<(cwTotal[index]>=20? to_string(ANegGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B+"<<setw(22)<<"64"<<(cwTotal[index]>=14? to_string(BPlusGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B"<<setw(22)<<"58"<<(cwTotal[index]>=8? to_string(BGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B-"<<setw(22)<<"52"<<(cwTotal[index]>=2? to_string(BNegGrade):"UNATTAINABLE")<<"\n";
+
+    outfile<<left<<setw(15)<<"C+"<<setw(22)<<"46";
+    if(CPlusGrade>0)
+        outfile<<CPlusGrade<<"\n";
+    else
+        outfile<<"ACHIEVED"<<"\n";
+    outfile<<left<<setw(15)<<"C"<<setw(22)<<"40";
+    if(CGrade>0)
+        outfile<<CGrade<<"\n";
+    else
+        outfile<<"ACHIEVED"<<"\n";
+
+    
+
+/*    cout<<"A\t80\t";
     if(cwTotal>=30)
         cout<<AGrade<<"\n";
     else
@@ -70,7 +91,7 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
 
     cout<<"A-\t70\t";
     if(cwTotal>=20)
-        cout<<AGrade<<"\n";
+        cout<<ANegGrade<<"\n";
     else
         cout<<"UNATTAINABLE"<<"\n";
 
@@ -92,17 +113,46 @@ void individualReport(ofstream &outfile, int id_student[], string name_student[]
     else
         cout<<"UNATTAINABLE"<<"\n";
 
-    cout<<"C+\t46\t"<<CPlusGrade<<"\n";
+    cout<<"C+\t46\t";
     if(cwTotal<46)
         cout<<CPlusGrade<<"\n";
     else
         cout<<"ACHIEVED"<<"\n";
 
-    cout<<"C\t40\t"<<CGrade<<"\n";
+    cout<<"C\t40\t";
     if(cwTotal<40)
         cout<<CGrade<<"\n";
     else
         cout<<"ACHIEVED"<<"\n";
+*/
+
+    string standing = "", risk = "", remarks = "";
+
+    if(cwTotal[i]>35)
+    {
+        standing = "Excellent";
+        risk = "Low Risk";
+        remarks = NEW_YEARS;
+    }
+    else if(cwTotal[i]>25)
+    {
+        standing = "Normal";
+        risk = "Moderate Risk";
+        remarks = BOOK;
+    }
+    else
+    {
+        standing = "Bad";
+        risk = "High Risk";
+        remarks = CASTLE;
+    }
+
+    outfile<<"----------------------------------------------------------------------------------\n";
+    outfile<<"PERFORMANCE STATUS\n";
+    outfile<<"----------------------------------------------------------------------------------\n";
+    outfile<<"Current Standing : "<<standing<<"\n";
+    outfile<<"Risk Category    : "<<risk<<"\n\n";
+    outfile<<"Remarks:\n"<<remarks;
 
 }
 

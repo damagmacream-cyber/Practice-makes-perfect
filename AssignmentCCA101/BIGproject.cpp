@@ -14,9 +14,54 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[], int cw5[], int
 void checkinFile(ifstream &infile);
 void predictionReport(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile);
 void printStudentPrediction(int ID_students[], string students_name[], int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],int cw6[], double cwTotal[], ofstream &outfile);
+void individualReport(int id_student[], string name_student[], 
+                    int cw1[], int cw2[], int cw3[], 
+                    int cw4[], int cw5[], int cw6[], 
+                    double cwTotal[], int &newMaxStudent);
 
 const int MAX_STUDENT = 15;
+/* const char* CASTLE = R"(
+                    __            ================================
+         ALCATRAZ  /__\            ||     ||<(.)>||<(.)>||     || 
+       ____________|  |            ||    _||     ||     ||_    || 
+       |_|_|_|_|_|_|  |            ||   (__D     ||     C__)   || 
+       |_|_|_|_|_|_|__|            ||   (__D     ||     C__)   ||
+      A@\|_|_|_|_|_|/@@Aa          ||   (__D     ||     C__)   ||
+   aaA@@@@@@@@@@@@@@@@@@@aaaA      ||   (__D     ||     C__)   ||
+  A@@@@@@@@@@@DWB@@@@@@@@@@@@A     ||     ||     ||     ||  dwb||
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ================================
+)";
 
+const char* BOOK = R"(
+        _.-"\
+    _.-"     \
+ ,-"          \
+( \            \
+ \ \            \
+  \ \            \
+   \ \         _.-;
+    \ \    _.-"   :
+     \ \,-"    _.-"
+      \(   _.-"  -shimrod
+       `--"
+)";
+
+const char* NEW_YEARS = R"(
+                                 .''.
+       .''.             *''*    :_\/_:     . 
+      :_\/_:   .    .:.*_\/_*   : /\ :  .'.:.'.
+  .''.: /\ : _\(/_  ':'* /\ *  : '..'.  -=:o:=-
+ :_\/_:'.:::. /)\*''*  .|.* '.\'/.'_\(/_'.':'.'
+ : /\ : :::::  '*_\/_* | |  -= o =- /)\    '  *
+  '..'  ':::'   * /\ * |'|  .'/.\'.  '._____
+      *        __*..* |  |     :      |.   |' .---"|
+       _*   .-'   '-. |  |     .--'|  ||   | _|    |
+    .-'|  _.|  |    ||   '-__  |   |  |    ||      |
+    |' | |.    |    ||       | |   |  |    ||      |
+ ___|  '-'     '    ""       '-'   '-.'    '`      |____
+jgs~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+)";
+*/
 int main()
 {
 	string name_students[MAX_STUDENT];
@@ -35,10 +80,12 @@ int main()
     
     infile.open("student.txt");   
     outfile.open("prediction_report.txt");
-    
+
     checkinFile(infile);
     getStudentInfo(infile, id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
     predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
+    individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+
     infile.close();
     outfile.close();
     return 0;
@@ -128,7 +175,8 @@ void printStudentPrediction(int ID_students[], string students_name[], int cw1[]
                 BNegGrade = (52-cwTotal[i])*2;
                 CPlusGrade = (46-cwTotal[i])*2;
                 CGrade = (40-cwTotal[i])*2;  
-        
+
+        outfile<<setprecision(2)<<fixed<<showpoint; 
         outfile<<left<<setw(10)<<ID_students[i];
         outfile<<left<<setw(28)<<students_name[i];
         outfile<<right<<setw(10)<<cwTotal[i];
@@ -156,4 +204,122 @@ void checkinFile(ifstream &infile)
         cout << "Error opening file. Please check the file path and try again." << endl;
     else
         cout << "File opened and read successfully." << endl;
+}
+
+void individualReport(int id_student[], string name_student[], 
+                    int cw1[], int cw2[], int cw3[], 
+                    int cw4[], int cw5[], int cw6[], 
+                    double cwTotal[], int &newMaxStudent)
+{
+    
+    //get user input of id_student
+    //find the index from that
+    //use index to print personal stats
+    int user_input_id = 0, index = -1;
+    cout<<"Enter a student id: ";
+    cin>>user_input_id;
+    for(int i = 0; i < newMaxStudent; i++)
+    {
+
+        if(id_student[i]==user_input_id)
+            {
+                index = i;
+                break;
+            }
+    }        
+    
+         if(index==-1)
+         {
+            cout<<"Error, student ID not found.\n";
+            return;
+         } 
+                   
+    string filename = to_string(id_student[index]) + "_report.txt";
+    ofstream outfile(filename);
+
+         if(!outfile)
+         {
+             cout<<"Error creating file: "<<filename<<endl;
+             return;
+         }
+    
+    double  AGrade = (80-cwTotal[index])*2,
+            ANegGrade = (70-cwTotal[index])*2,
+            BPlusGrade = (64-cwTotal[index])*2,
+            BGrade = (58-cwTotal[index])*2,
+            BNegGrade = (52-cwTotal[index])*2,
+            CPlusGrade = (46-cwTotal[index])*2,
+            CGrade = (40-cwTotal[index])*2;  
+
+    // if(i = 0){}
+    //     cout<<"Error, student ID not found.";
+
+    outfile<<"===================================================================================\n";
+    outfile<<"CCA101 STUDENT PERFORMANCE REPORT\n";
+    outfile<<"===================================================================================\n";
+    outfile<<"Student ID : "<<id_student[index]<<"\n";
+    outfile<<"Student Name : "<<name_student[index]<<"\n";
+
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"COURSEWORK PERFORMANCE\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"CW1 - Test 1 : "<<cw1[index]<<"\n";
+    outfile<<"CW2 - Timed Programming 1 : "<<cw2[index]<<"\n";
+    outfile<<"CW3 - Test 2 : "<<cw3[index]<<"\n";
+    outfile<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
+    outfile<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
+    outfile<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
+    outfile<<"Coursework Contribution (50%) : "<<cwTotal[index]<<"\n";
+
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<"FINAL EXAMINATION PREDICTION\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+    outfile<<left<<setw(15)<<"Target Grade"<<setw(22)<<"Target Overall Mark"<<"Required Final Exam Mark\n";
+    outfile<<"-----------------------------------------------------------------------------------\n";
+
+    outfile<<left<<setw(15)<<"A"<<setw(22)<<"80"<<(cwTotal[index]>=30? to_string(AGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"A-"<<setw(22)<<"70"<<(cwTotal[index]>=20? to_string(ANegGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B+"<<setw(22)<<"64"<<(cwTotal[index]>=14? to_string(BPlusGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B"<<setw(22)<<"58"<<(cwTotal[index]>=8? to_string(BGrade):"UNATTAINABLE")<<"\n";
+    outfile<<left<<setw(15)<<"B-"<<setw(22)<<"52"<<(cwTotal[index]>=2? to_string(BNegGrade):"UNATTAINABLE")<<"\n";
+
+    outfile<<left<<setw(15)<<"C+"<<setw(22)<<"46";
+    if(CPlusGrade>0)
+        outfile<<CPlusGrade<<"\n";
+    else
+        outfile<<"ACHIEVED"<<"\n";
+    outfile<<left<<setw(15)<<"C"<<setw(22)<<"40";
+    if(CGrade>0)
+        outfile<<CGrade<<"\n";
+    else
+        outfile<<"ACHIEVED"<<"\n";
+
+         string standing = "", risk = "", remarks = "";
+
+    if(cwTotal[index]>35)
+    {
+        standing = "Excellent";
+        risk = "Low Risk";
+        remarks = "Keep it up! Your excellence is our pride.";
+    }
+    else if(cwTotal[index]>25)
+    {
+        standing = "Normal";
+        risk = "Moderate Risk";
+        remarks = "Don't give up! The next time will be yours.";
+    }
+    else
+    {
+        standing = "Bad";
+        risk = "High Risk";
+        remarks = "....";
+    }
+
+    outfile<<"----------------------------------------------------------------------------------\n";
+    outfile<<"PERFORMANCE STATUS\n";
+    outfile<<"----------------------------------------------------------------------------------\n";
+    outfile<<"Current Standing : "<<standing<<"\n";
+    outfile<<"Risk Category    : "<<risk<<"\n\n";
+    outfile<<"Remarks:\n"<<remarks;
+
 }

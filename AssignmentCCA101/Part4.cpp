@@ -10,7 +10,7 @@ void individualReport(ifstream &infile, int id_students[], string studentName[],
                     int cw4[], int cw5[], int cw6[], 
                     double cwTotal[], int &newMaxStudent);
 
-const char* CASTLE = R"ART(
+const char* CASTLE = R"(
                     __            ================================
          ALCATRAZ  /__\            ||     ||<(.)>||<(.)>||     || 
        ____________|  |            ||    _||     ||     ||_    || 
@@ -20,9 +20,9 @@ const char* CASTLE = R"ART(
    aaA@@@@@@@@@@@@@@@@@@@aaaA      ||   (__D     ||     C__)   ||
   A@@@@@@@@@@@DWB@@@@@@@@@@@@A     ||     ||     ||     ||  dwb||
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ================================
-)ART";
+)";
 
-const char* BOOK = R"ART(
+const char* BOOK = R"(
         _.-"\
     _.-"     \
  ,-"          \
@@ -34,9 +34,9 @@ const char* BOOK = R"ART(
      \ \,-"    _.-"
       \(   _.-"  -shimrod
        `--"
-)ART";
+)";
 
-const char* NEW_YEARS = R"ART(
+const char* NEW_YEARS = R"(
                                  .''.
        .''.             *''*    :_\/_:     . 
       :_\/_:   .    .:.*_\/_*   : /\ :  .'.:.'.
@@ -50,7 +50,7 @@ const char* NEW_YEARS = R"ART(
     |' | |.    |    ||       | |   |  |    ||      |
  ___|  '-'     '    ""       '-'   '-.'    '`      |____
 jgs~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-)ART";
+)";
 
 int main()
 {
@@ -84,7 +84,7 @@ void individualReport()
     outfile<<"----------------------------------------------------------------------------------\n";
     outfile<<"Current Standing : "<<standing<<"\n";
     outfile<<"Risk Category    : "<<risk<<"\n\n";
-    outfile<<"Remarks:\n"<<remarks<<"\n";
+    outfile<<"Remarks:\n"<<remarks;
 
 }
 
