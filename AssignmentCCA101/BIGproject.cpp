@@ -6,26 +6,61 @@
 #include <iomanip>
 using namespace std;
 
-void getStudentInfo(int id_students[], string students_Name[], 
-                    int cw1[], int cw2[], int cw3[], 
-                    int cw4[], int cw5[], int cw6[], 
-                    double cwTotal[], int &newMaxStudent); // str filename
+
+void checkinFile(ifstream &infile);
+
+void getStudentInfo(int id_students[], string students_Name[],
+                    int cw1[], int cw2[], int cw3[],
+                    int cw4[], int cw5[], int cw6[],
+                    double cwTotal[], int &newMaxStudent);
+
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
                       int cw5[], int cw6[], double cwTotal[], int i);
-void checkinFile(ifstream &infile);
+
+
 void predictionReport(int id_students[], string students_name[],
-                      int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],
-                      int cw6[],double cwTotal[],int &newMaxStudent, ofstream &outfile);
+                      int cw1[], int cw2[], int cw3[], int cw4[],
+                      int cw5[], int cw6[], double cwTotal[],
+                      int &newMaxStudent, ofstream &outfile);
+
 void printStudentPrediction(int ID_students[], string students_name[],
-                            int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],
-                            int cw6[], double cwTotal[],int &newMaxtStudent, ofstream &outfile);
-void individualReport(int id_student[], string name_student[], 
-                    int cw1[], int cw2[], int cw3[],int cw4[], int cw5[], 
-                    int cw6[], double cwTotal[], int &newMaxStudent,
-                    ofstream &outfile);
-void displayMenu(int id_students[], string name_students[], int cw1[],
-                 int cw2[], int cw3[], int cw4[], int cw5[], int cw6[],
-                 double cwTotal[], int &newMaxStudent, ofstream &anchorOut);
+                            int cw1[], int cw2[], int cw3[], int cw4[],
+                            int cw5[], int cw6[], double cwTotal[],
+                            int &newMaxStudent, ofstream &outfile);
+
+void individualReport(int id_student[], string name_student[],
+                      int cw1[], int cw2[], int cw3[],
+                      int cw4[], int cw5[], int cw6[],
+                      double cwTotal[], int &newMaxStudent,
+                      ofstream &outfile);
+
+void displayMenu(int id_students[], string name_students[],
+                 int cw1[], int cw2[], int cw3[],
+                 int cw4[], int cw5[], int cw6[],
+                 double cwTotal[], int &newMaxStudent,
+                 ofstream &anchorOut);
+
+
+// void getStudentInfo(int id_students[], string students_Name[], 
+//                     int cw1[], int cw2[], int cw3[], 
+//                     int cw4[], int cw5[], int cw6[], 
+//                     double cwTotal[], int &newMaxStudent); // str filename
+// void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
+//                       int cw5[], int cw6[], double cwTotal[], int i);
+// void checkinFile(ifstream &infile);
+// void predictionReport(int id_students[], string students_name[],
+//                       int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],
+//                       int cw6[],double cwTotal[],int &newMaxStudent, ofstream &outfile);
+// void printStudentPrediction(int ID_students[], string students_name[],
+//                             int cw1[],int cw2[],int cw3[],int cw4[],int cw5[],
+//                             int cw6[], double cwTotal[],int &newMaxtStudent, ofstream &outfile);
+// void individualReport(int id_student[], string name_student[], 
+//                     int cw1[], int cw2[], int cw3[],int cw4[], int cw5[], 
+//                     int cw6[], double cwTotal[], int &newMaxStudent,
+//                     ofstream &outfile);
+// void displayMenu(int id_students[], string name_students[], int cw1[],
+//                  int cw2[], int cw3[], int cw4[], int cw5[], int cw6[],
+//                  double cwTotal[], int &newMaxStudent, ofstream &anchorOut);
 
 const int MAX_STUDENT = 15;
 /* const char* CASTLE = R"(
@@ -362,7 +397,7 @@ void displayMenu(int id_students[], string name_students[], int cw1[],
         cin>>choice;
 
         if (cin.fail()){
-            cout << "Invalid input! Please enter an integer.\n";
+            cout << "\nInvalid input! Please enter an integer.\n\n\n";
             cin.clear();
             cin.ignore(1000, '\n');
             choice = -1;
@@ -374,10 +409,10 @@ void displayMenu(int id_students[], string name_students[], int cw1[],
                     if(anchorOut){
                         predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
                         anchorOut.close();
-                        cout<<"Prediction report generated successfully!\n";
+                        cout<<"\nPrediction report generated successfully!\n\n\n";
                     }
                     else
-                        cout<<"Error creating prediction report.\n";
+                        cout<<"\nError creating prediction report.\n\n\n";
                     break;
 
                 case 2:
@@ -385,10 +420,10 @@ void displayMenu(int id_students[], string name_students[], int cw1[],
                     individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
                     break;
                 case 0:
-                    cout<<"Exiting program...\n";
+                    cout<<"\nExiting program...\n";
                     break;
                 default:
-                    cout<<"Invalid choice. Please try again.\n";
+                    cout<<"\nInvalid choice. Please try again.\n\n\n";
                     break;
             }
         }
