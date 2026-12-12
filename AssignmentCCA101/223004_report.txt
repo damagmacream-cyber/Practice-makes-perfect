@@ -1,0 +1,35 @@
+===================================================================================
+CCA101 STUDENT PERFORMANCE REPORT
+===================================================================================
+Student ID : 223004
+Student Name : Muhammad Daniel Iskandar
+-----------------------------------------------------------------------------------
+COURSEWORK PERFORMANCE
+-----------------------------------------------------------------------------------
+CW1 - Test 1 : 96
+CW2 - Timed Programming 1 : 89
+CW3 - Test 2 : 93
+CW4 - Timed Programming 2 : 98
+CW5 - Report-Based Programming : 94
+CW6 - Weekly Programming : 92
+Coursework Contribution (50%) : 46.9
+-----------------------------------------------------------------------------------
+FINAL EXAMINATION PREDICTION
+-----------------------------------------------------------------------------------
+Target Grade   Target Overall Mark   Required Final Exam Mark
+-----------------------------------------------------------------------------------
+A              80                    66.20
+A-             70                    46.20
+B+             64                    34.20
+B              58                    22.20
+B-             52                    10.20
+C+             46                    ACHIEVED
+C              40                    ACHIEVED
+----------------------------------------------------------------------------------
+PERFORMANCE STATUS
+----------------------------------------------------------------------------------
+Current Standing : Excellent
+Risk Category    : Low Risk
+
+Remarks:
+Keep it up! Your excellence is our pride.

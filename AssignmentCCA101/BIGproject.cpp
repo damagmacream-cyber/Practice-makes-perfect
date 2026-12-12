@@ -25,7 +25,7 @@ void individualReport(int id_student[], string name_student[],
                     ofstream &outfile);
 void displayMenu(int id_students[], string name_students[], int cw1[],
                  int cw2[], int cw3[], int cw4[], int cw5[], int cw6[],
-                 double cwTotal[], int &newMaxStudent);
+                 double cwTotal[], int &newMaxStudent, ofstream &anchorOut);
 
 const int MAX_STUDENT = 15;
 /* const char* CASTLE = R"(
@@ -85,10 +85,11 @@ int main()
           	finalExam[MAX_STUDENT];          	
 
     int newMaxStudent = 0;
+    ofstream anchorOut;
     
     
     getStudentInfo(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
-    displayMenu(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
+    displayMenu(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
     
 
     return 0;
@@ -147,22 +148,19 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
 
 void predictionReport(int id_students[], string students_name[],
                       int cw1[],int cw2[],int cw3[],int cw4[],
-                      int cw5[],int cw6[], double cwTotal[]){
-    ofstream outfile;
-    outfile.open("prediction_report.txt");
+                      int cw5[],int cw6[], double cwTotal[], ofstream &outfile){
     outfile<<"=========================================================\n";
     outfile<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
     outfile<<"=========================================================\n";
     outfile<<left<<setw(10)<<"ID"; 
     outfile<<left<<setw(28)<<"Name"; 
     outfile<<right<<setw(10)<<"CW Mark"; 
-    outfile<<right<<setw(10)<<"A"<<setw(10)<<"A-"; 
-    outfile<<right<<setw(10)<<"B+"<<setw(10)<<"B"<<setw(10)<<"B-"; 
-    outfile<<right<<setw(12)<<"C+"<<setw(12)<<"C\n";
-    outfile<<"----------------------------------------------------------------------------------------------------------------------------\n";
+    outfile<<right<<setw(16)<<"A"<<setw(16)<<"A-"; 
+    outfile<<right<<setw(16)<<"B+"<<setw(16)<<"B"<<setw(16)<<"B-"; 
+    outfile<<right<<setw(16)<<"C+"<<setw(16)<<"C\n";
+    outfile<<"---------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
     printStudentPrediction(id_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
-    outfile<<"=============================================================================================================================\n";
-    outfile.close();
+    outfile<<"====================================================================================================================================================================\n";
 }
 // commit
 void printStudentPrediction(int ID_students[], string students_name[],
@@ -187,17 +185,26 @@ void printStudentPrediction(int ID_students[], string students_name[],
         outfile<<left<<setw(10)<<ID_students[i];
         outfile<<left<<setw(28)<<students_name[i];
         outfile<<right<<setw(10)<<cwTotal[i];
-        outfile<<right<<setw(10)<<AGrade;
-        outfile<<right<<setw(10)<<ANegGrade;
-        outfile<<right<<setw(10)<<BPlusGrade;
-        outfile<<right<<setw(10)<<BGrade;
-        outfile<<right<<setw(10)<<BNegGrade;
 
-        if(CPlusGrade<0) outfile<<right<<setw(12)<<"ACHIEVED";
-        else outfile<<right<<setw(12)<<CPlusGrade;
+        //A's grades
+        if(AGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
+        else outfile<<right<<setw(16)<<AGrade;
+        if(ANegGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
+        else outfile<<right<<setw(16)<<ANegGrade;
 
-        if(CGrade<0) outfile<<right<<setw(12)<<"ACHIEVED";
-        else outfile<<right<<setw(12)<<CGrade;
+        //B's grades
+        if(BPlusGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
+        else outfile<<right<<setw(16)<<BPlusGrade;
+        if(BGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
+        else outfile<<right<<setw(16)<<BGrade;
+        if(BNegGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
+        else outfile<<right<<setw(16)<<BNegGrade;
+
+        //C's grades
+        if(CPlusGrade<0) outfile<<right<<setw(16)<<"ACHIEVED";
+        else outfile<<right<<setw(16)<<CPlusGrade;
+        if(CGrade<0) outfile<<right<<setw(16)<<"ACHIEVED";
+        else outfile<<right<<setw(16)<<CGrade;
 
         outfile<<"\n";
     }     
@@ -240,6 +247,7 @@ void individualReport(int id_student[], string name_student[],
     if(index==-1){//doesnt do anything pls fix
         cout<<"Error, student ID not found.\n";
         //call func again
+        individualOut.close();
         return;
     } 
 
@@ -270,6 +278,7 @@ void individualReport(int id_student[], string name_student[],
     individualOut<<"CW4 - Timed Programming 2 : "<<cw4[index]<<"\n";
     individualOut<<"CW5 - Report-Based Programming : "<<cw5[index]<<"\n";
     individualOut<<"CW6 - Weekly Programming : "<<cw6[index]<<"\n";
+    individualOut<<fixed<<showpoint<<setprecision(2);
     individualOut<<"Coursework Contribution (50%) : "<<cwTotal[index]<<"\n";
 
     individualOut<<"-----------------------------------------------------------------------------------\n";
@@ -277,8 +286,6 @@ void individualReport(int id_student[], string name_student[],
     individualOut<<"-----------------------------------------------------------------------------------\n";
     individualOut<<left<<setw(15)<<"Target Grade"<<setw(22)<<"Target Overall Mark"<<"Required Final Exam Mark\n";
     individualOut<<"-----------------------------------------------------------------------------------\n";
-
-    individualOut<<fixed<<showpoint<<setprecision(2);
 
     //A's grades
     individualOut<<left<<setw(15)<< "A" <<setw(22)<<"80";
@@ -354,8 +361,10 @@ void displayMenu(int id_students[], string name_students[], int cw1[],
 
         switch(choice){
             case 1:
+                anchorOut.open("prediction_report.txt");
                 if(anchorOut){
                     predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, anchorOut);
+                    anchorOut.close();
                     cout<<"Prediction report generated successfully!\n";
                 }
                 else
