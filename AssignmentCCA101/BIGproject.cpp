@@ -1,5 +1,5 @@
 // This is where we paste every parts
-
+//do get filename func
 #include <iostream>
 #include <fstream>
 #include <string>
@@ -9,7 +9,7 @@ using namespace std;
 void getStudentInfo(int id_students[], string students_Name[], 
                     int cw1[], int cw2[], int cw3[], 
                     int cw4[], int cw5[], int cw6[], 
-                    double cwTotal[], int &newMaxStudent);
+                    double cwTotal[], int &newMaxStudent); // str filename
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
                       int cw5[], int cw6[], double cwTotal[], int i);
 void checkinFile(ifstream &infile);
@@ -154,11 +154,12 @@ void predictionReport(int id_students[], string students_name[],
     outfile<<"=========================================================\n";
     outfile<<left<<setw(10)<<"ID"; 
     outfile<<left<<setw(28)<<"Name"; 
-    outfile<<right<<setw(10)<<"CW Mark"; 
-    outfile<<right<<setw(16)<<"A"<<setw(16)<<"A-"; 
-    outfile<<right<<setw(16)<<"B+"<<setw(16)<<"B"<<setw(16)<<"B-"; 
-    outfile<<right<<setw(16)<<"C+"<<setw(16)<<"C\n";
-    outfile<<"---------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
+    outfile<<left<<setw(16)<<"CW Mark"; 
+    outfile<<left<<setw(16)<<"A"<<setw(16)<<"A-"; 
+    outfile<<left<<setw(16)<<"B+"<<setw(16)<<"B"<<setw(16)<<"B-"; 
+    outfile<<left<<setw(16)<<"C+"<<setw(16)<<"C";
+    outfile<<endl;
+    outfile<<"--------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
     printStudentPrediction(id_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, outfile);
     outfile<<"====================================================================================================================================================================\n";
 }
@@ -184,27 +185,27 @@ void printStudentPrediction(int ID_students[], string students_name[],
         outfile<<setprecision(2)<<fixed<<showpoint; 
         outfile<<left<<setw(10)<<ID_students[i];
         outfile<<left<<setw(28)<<students_name[i];
-        outfile<<right<<setw(10)<<cwTotal[i];
+        outfile<<left<<setw(14)<<cwTotal[i];
 
         //A's grades
-        if(AGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
-        else outfile<<right<<setw(16)<<AGrade;
-        if(ANegGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
-        else outfile<<right<<setw(16)<<ANegGrade;
+        if(AGrade>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        else outfile<<left<<setw(16)<<AGrade;
+        if(ANegGrade>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        else outfile<<left<<setw(16)<<ANegGrade;
 
         //B's grades
-        if(BPlusGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
-        else outfile<<right<<setw(16)<<BPlusGrade;
-        if(BGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
-        else outfile<<right<<setw(16)<<BGrade;
-        if(BNegGrade>100) outfile<<right<<setw(16)<<"UNATTAINABLE";
-        else outfile<<right<<setw(16)<<BNegGrade;
+        if(BPlusGrade>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        else outfile<<left<<setw(16)<<BPlusGrade;
+        if(BGrade>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        else outfile<<left<<setw(16)<<BGrade;
+        if(BNegGrade>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        else outfile<<left<<setw(16)<<BNegGrade;
 
         //C's grades
-        if(CPlusGrade<0) outfile<<right<<setw(16)<<"ACHIEVED";
-        else outfile<<right<<setw(16)<<CPlusGrade;
-        if(CGrade<0) outfile<<right<<setw(16)<<"ACHIEVED";
-        else outfile<<right<<setw(16)<<CGrade;
+        if(CPlusGrade<0) outfile<<left<<setw(16)<<"ACHIEVED";
+        else outfile<<left<<setw(16)<<CPlusGrade;
+        if(CGrade<0) outfile<<left<<setw(16)<<"ACHIEVED";
+        else outfile<<left<<setw(16)<<CGrade;
 
         outfile<<"\n";
     }     
@@ -229,7 +230,7 @@ void individualReport(int id_student[], string name_student[],
     int user_input_id;//prep for error
     cout<<"Enter a student ID: ";
     cin>>user_input_id;
-
+// 
     string filename = to_string(user_input_id) + "_report.txt";
     individualOut.open(filename);
     
@@ -345,6 +346,7 @@ void individualReport(int id_student[], string name_student[],
 void displayMenu(int id_students[], string name_students[], int cw1[],
                  int cw2[], int cw3[], int cw4[], int cw5[], int cw6[],
                  double cwTotal[], int &newMaxStudent, ofstream &anchorOut){
+
     int choice;
 
     do{
@@ -357,31 +359,37 @@ void displayMenu(int id_students[], string name_students[], int cw1[],
         cout<<"=========================================================\n";
         cout<<"Enter your choice: ";
         cin>>choice;
-        
 
-        switch(choice){
-            case 1:
-                anchorOut.open("prediction_report.txt");
-                if(anchorOut){
-                    predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, anchorOut);
-                    anchorOut.close();
-                    cout<<"Prediction report generated successfully!\n";
-                }
-                else
-                    cout<<"Error creating prediction report.\n";
-                break;
+        if (cin.fail()){
+            cout << "Invalid input! Please enter an integer.\n";
+            cin.clear();
+            cin.ignore(1000, '\n');
+            choice = -1;
+        }
+        else{
+            switch(choice){
+                case 1:
+                    anchorOut.open("prediction_report.txt");
+                    if(anchorOut){
+                        predictionReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, anchorOut);
+                        anchorOut.close();
+                        cout<<"Prediction report generated successfully!\n";
+                    }
+                    else
+                        cout<<"Error creating prediction report.\n";
+                    break;
 
-            case 2:
-                // Assuming you have the student's information available
-                individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
-                break;
-            case 0:
-                cout<<"Exiting program...\n";
-                break;
-            default:
-                cout<<"Invalid choice. Please try again.\n";
-                displayMenu(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
-                break;
+                case 2:
+                    // Assuming you have the student's information available
+                    individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
+                    break;
+                case 0:
+                    cout<<"Exiting program...\n";
+                    break;
+                default:
+                    cout<<"Invalid choice. Please try again.\n";
+                    break;
+            }
         }
     }while(choice!=0);
     
