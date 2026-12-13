@@ -19,8 +19,10 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
 
 
 void predictionReport(int id_students[], string students_name[],
-                      int cw1[], int cw2[], int cw3[], int cw4[],
-                      int cw5[], int cw6[], double cwTotal[],
+                      double AGrade[], double AMinusGrade[],
+                      double BPlusGrade[], double BGrade[],
+                      double BMinusGrade[], double CPlusGrade[],
+                      double CGrade[], double cwTotal[],
                       int &newMaxStudent, ofstream &outfile);
 
 void printStudentPrediction(
@@ -34,11 +36,15 @@ void printStudentPrediction(
     ofstream &outfile
 );
 
-void individualReport(int id_student[], string name_student[],
-                      int cw1[], int cw2[], int cw3[],
+void individualReport(int id_student[], string name_student[], 
+                      int cw1[], int cw2[], int cw3[], 
                       int cw4[], int cw5[], int cw6[],
+                      double AGrade[], double AMinusGrade[],
+                      double BPlusGrade[], double BGrade[],
+                      double BMinusGrade[], double CPlusGrade[],
+                      double CGrade[],
                       double cwTotal[], int &newMaxStudent,
-                      ofstream &outfile);
+                      ofstream &individualOut);
 
 void displayMenu(int id_students[], string name_students[],
                  int cw1[], int cw2[], int cw3[], int cw4[], int cw5[],
@@ -47,7 +53,8 @@ void displayMenu(int id_students[], string name_students[],
                  double AGrade[], double AMinusGrade[],
                  double BPlusGrade[], double BGrade[],
                  double BMinusGrade[], double CPlusGrade[],
-                 double CGrade[], ofstream &anchorOut)
+                 double CGrade[], ofstream &anchorOut, bool &predictionGenerated,
+                 bool &individualGenerated);
 void calcPrediction(double cwTotal[], int newMaxStudent, double AGrade[],
                     double AMinusGrade[], double BPlusGrade[], double BGrade[],
                     double BMinusGrade[], double CPlusGrade[], double CGrade[]);
@@ -137,7 +144,9 @@ int main()
            CGrade[MAX_STUDENT];
     int     newMaxStudent = 0;
     double  cwTotal[MAX_STUDENT],
-          	finalExam[MAX_STUDENT];          	
+          	finalExam[MAX_STUDENT];
+    bool predictionGenerated = false;
+    bool individualGenerated = false;          	
 
     ifstream inFile;
     ofstream outfile;
@@ -155,7 +164,7 @@ int main()
     calcPrediction(cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade,
                    BMinusGrade, CPlusGrade, CGrade);
     displayMenu(id_students, name_students, cw1, cw2, cw3,
-            cw4, cw5, cw6, cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, outfile);
+            cw4, cw5, cw6, cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, outfile, predictionGenerated, individualGenerated);
 
     return 0;
 }
@@ -211,8 +220,11 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
 }
 
 void predictionReport(int id_students[], string students_name[],
-                      int cw1[],int cw2[],int cw3[],int cw4[],
-                      int cw5[],int cw6[], double cwTotal[],
+                      double cwTotal[],
+                      double AGrade[], double AMinusGrade[],
+                      double BPlusGrade[], double BGrade[],
+                      double BMinusGrade[], double CPlusGrade[],
+                      double CGrade[], 
                       int &newMaxStudent, ofstream &outfile){
     outfile<<"=========================================================\n";
     outfile<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
@@ -225,7 +237,7 @@ void predictionReport(int id_students[], string students_name[],
     outfile<<left<<setw(16)<<"C+"<<setw(16)<<"C";
     outfile<<endl;
     outfile<<"--------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
-    printStudentPrediction(id_students, students_name, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, outfile);
+    printStudentPrediction(id_students, students_name, cwTotal, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, newMaxStudent, outfile);
     outfile<<"====================================================================================================================================================================\n";
 }
 // commit
@@ -265,7 +277,7 @@ void printStudentPrediction(
         //A's grades
         if(AGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
         else outfile<<left<<setw(16)<<AGrade[i];
-        if(AMinusGrad[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        if(AMinusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
         else outfile<<left<<setw(16)<<AMinusGrade[i];
 
         //B's grades
@@ -298,7 +310,11 @@ void checkInFile(ifstream &infile){
 
 void individualReport(int id_student[], string name_student[], 
                       int cw1[], int cw2[], int cw3[], 
-                      int cw4[], int cw5[], int cw6[], 
+                      int cw4[], int cw5[], int cw6[],
+                      double AGrade[], double AMinusGrade[],
+                      double BPlusGrade[], double BGrade[],
+                      double BMinusGrade[], double CPlusGrade[],
+                      double CGrade[],
                       double cwTotal[], int &newMaxStudent,
                       ofstream &individualOut){
     //get user input of id_student
@@ -340,15 +356,6 @@ void individualReport(int id_student[], string name_student[],
     }
         
 
-    
-    double  AGrade = (80-cwTotal[i])*2,
-            AMinusGrade = (70-cwTotal[i])*2,
-            BPlusGrade = (64-cwTotal[i])*2,
-            BGrade = (58-cwTotal[i])*2,
-            BMinusGrade = (52-cwTotal[i])*2,
-            CPlusGrade = (46-cwTotal[i])*2,
-            CGrade = (40-cwTotal[i])*2;  
-
     // if(i = 0){}
     //     cout<<"Error, student ID not found.";
 
@@ -378,29 +385,29 @@ void individualReport(int id_student[], string name_student[],
 
     //A's grades
     individualOut<<left<<setw(15)<< "A" <<setw(22)<<"80";
-    if(cwTotal[i]>=30) individualOut<<AGrade<<"\n";
+    if(cwTotal[i]>=30) individualOut<<AGrade[i]<<"\n";
     else individualOut<<"UNATTAINABLE"<<"\n";
     individualOut<<left<<setw(15)<< "A-" <<setw(22)<<"70";
-    if(cwTotal[i]>=20) individualOut<<AMinusGrade<<"\n";
+    if(cwTotal[i]>=20) individualOut<<AMinusGrade[i]<<"\n";
     else individualOut<<"UNATTAINABLE"<<"\n";
 
     //B's grades
     individualOut<<left<<setw(15)<<"B+"<<setw(22)<<"64";
-    if(cwTotal[i]>=14) individualOut<<BPlusGrade<<"\n";
+    if(cwTotal[i]>=14) individualOut<<BPlusGrade[i]<<"\n";
     else individualOut<<"UNATTAINABLE"<<"\n";
     individualOut<<left<<setw(15)<<"B"<<setw(22)<<"58";
-    if(cwTotal[i]>=8) individualOut<<BGrade<<"\n";
+    if(cwTotal[i]>=8) individualOut<<BGrade[i]<<"\n";
     else individualOut<<"UNATTAINABLE"<<"\n";
     individualOut<<left<<setw(15)<< "B-" <<setw(22)<<"52";
-    if(cwTotal[i]>=2) individualOut<<BMinusGrade<<"\n";
+    if(cwTotal[i]>=2) individualOut<<BMinusGrade[i]<<"\n";
     else individualOut<<"UNATTAINABLE"<<"\n";
 
     //C's grades
     individualOut<<left<<setw(15)<<"C+"<<setw(22)<<"46";
-    if(CPlusGrade>0) individualOut<<CPlusGrade<<"\n";
+    if(CPlusGrade[i]>0) individualOut<<CPlusGrade[i]<<"\n";
     else individualOut<<"ACHIEVED"<<"\n";
     individualOut<<left<<setw(15)<<"C"<<setw(22)<<"40";
-    if(CGrade>0) individualOut<<CGrade<<"\n";
+    if(CGrade[i]>0) individualOut<<CGrade[i]<<"\n";
     else individualOut<<"ACHIEVED"<<"\n";
 
     string standing = "", risk = "", remarks = "";
@@ -434,12 +441,13 @@ void individualReport(int id_student[], string name_student[],
 
 void  displayMenu(int id_students[], string name_students[],
                  int cw1[], int cw2[], int cw3[], int cw4[], int cw5[],
-                int cw6[], int cwTotal[],
+                int cw6[],
                  double cwTotal[], int &newMaxStudent,
                  double AGrade[], double AMinusGrade[],
                  double BPlusGrade[], double BGrade[],
                  double BMinusGrade[], double CPlusGrade[],
-                 double CGrade[], ofstream &anchorOut){
+                 double CGrade[], ofstream &anchorOut, bool &predictionGenerated,
+                 bool &individualGenerated){
     int choice;
 
     do{
@@ -462,24 +470,52 @@ void  displayMenu(int id_students[], string name_students[],
         else{
             switch(choice){
                 case 1:
-                    anchorOut.open("prediction_report.txt");
-                    if(anchorOut){
-                        predictionReport(id_students, name_students,
-                     cwTotal, AGrade, AMinusGrade,
-                     BPlusGrade, BGrade, BMinusGrade,
-                     CPlusGrade, CGrade,
-                     newMaxStudent, anchorOut);
-                        anchorOut.close();
-                        cout<<"\nPrediction report generated successfully!\n\n\n";
-                    }
-                    else
-                        cout<<"\nError creating prediction report.\n\n\n";
-                    break;
+
+                        if(predictionGenerated == false){
+                            anchorOut.open("prediction_report.txt");
+
+                            if(anchorOut)
+                            {
+                                predictionReport(id_students, name_students,
+                                                 cwTotal, AGrade, AMinusGrade,
+                                                BPlusGrade, BGrade, BMinusGrade,
+                                                CPlusGrade, CGrade, 
+                                                newMaxStudent, anchorOut);
+
+                                anchorOut.close();
+                                predictionGenerated = true;
+
+                                cout << "\nPrediction report generated successfully!\n\n";
+                            }
+                            else
+                            {
+                                cout << "\nError creating prediction report.\n\n";
+                            }
+                        }
+                        else
+                        {
+                            cout << "\nPrediction report has already been generated!\n\n";
+                        }
+                        break;
 
                 case 2:
                     // Assuming you have the student's information available
-                    individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent, anchorOut);
-                    break;
+
+                        if(individualGenerated == false){
+                            individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, AGrade, AMinusGrade,
+                                             BPlusGrade, BGrade, BMinusGrade,
+                                             CPlusGrade, CGrade, cwTotal, newMaxStudent, anchorOut);
+
+                            individualGenerated = true;
+
+                            cout << "\nIndividual reports generated successfully!\n\n";
+                        }
+                        else
+                        {
+                            cout << "\nIndividual reports have already been generated!\n\n";
+                        }
+                        break;
+
                 case 0:
                     cout<<"\nExiting program...\n\n";
                     break;
