@@ -9,6 +9,8 @@ using namespace std;
 
 void checkInFile(ifstream &infile);
 
+void calcIndividualPerformance(double cwTotal[], int newMaxStudent, string standing[], string risk[], string remarks[]);
+
 void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
                     int cw1[], int cw2[], int cw3[],
                     int cw4[], int cw5[], int cw6[],
@@ -44,6 +46,8 @@ void individualReport(int id_student[], string name_student[],
                       double BMinusGrade[], double CPlusGrade[],
                       double CGrade[],
                       double cwTotal[], int &newMaxStudent,
+                      string standing[], string risk[],
+                      string remarks[],
                       ofstream &individualOut);
 
 void displayMenu(int id_students[], string name_students[],
@@ -53,8 +57,9 @@ void displayMenu(int id_students[], string name_students[],
                  double AGrade[], double AMinusGrade[],
                  double BPlusGrade[], double BGrade[],
                  double BMinusGrade[], double CPlusGrade[],
-                 double CGrade[], ofstream &anchorOut, bool &predictionGenerated,
-                 bool &individualGenerated);
+                 double CGrade[], ofstream &anchorOut, string standing[], string risk[], string remarks[],
+                 bool &predictionGenerated, bool &individualGenerated);
+
 void calcPrediction(double cwTotal[], int newMaxStudent, double AGrade[],
                     double AMinusGrade[], double BPlusGrade[], double BGrade[],
                     double BMinusGrade[], double CPlusGrade[], double CGrade[]);
@@ -127,7 +132,10 @@ jgs~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 int main()
 {
-	string  name_students[MAX_STUDENT];
+	string  name_students[MAX_STUDENT],
+            standing[MAX_STUDENT],
+            risk[MAX_STUDENT],
+            remarks[MAX_STUDENT];
     int     id_students[MAX_STUDENT],
             cw1[MAX_STUDENT],
             cw2[MAX_STUDENT],
@@ -163,8 +171,9 @@ int main()
     calcTotalCWMarks(cw1, cw2, cw3, cw4, cw5, cw6, cwTotal, newMaxStudent);
     calcPrediction(cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade,
                    BMinusGrade, CPlusGrade, CGrade);
+    calcIndividualPerformance(cwTotal, newMaxStudent, standing, risk, remarks);
     displayMenu(id_students, name_students, cw1, cw2, cw3,
-            cw4, cw5, cw6, cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, outfile, predictionGenerated, individualGenerated);
+            cw4, cw5, cw6, cwTotal, newMaxStudent, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, outfile, standing, risk, remarks, predictionGenerated, individualGenerated);
 
     return 0;
 }
@@ -255,7 +264,9 @@ void calcPrediction(double cwTotal[], int newMaxStudent, double AGrade[],
         CPlusGrade[i] = (46-cwTotal[i])*2;
         CGrade[i] = (40-cwTotal[i])*2;
     }
-       
+
+void calcIndReport(double cwTotal);    
+
 }
 void printStudentPrediction(
     int ID_students[], string students_name[],
@@ -316,6 +327,8 @@ void individualReport(int id_student[], string name_student[],
                       double BMinusGrade[], double CPlusGrade[],
                       double CGrade[],
                       double cwTotal[], int &newMaxStudent,
+                      string standing[], string risk[],
+                      string remarks[],
                       ofstream &individualOut){
     //get user input of id_student
     //find the i from that
@@ -410,44 +423,26 @@ void individualReport(int id_student[], string name_student[],
     if(CGrade[i]>0) individualOut<<CGrade[i]<<"\n";
     else individualOut<<"ACHIEVED"<<"\n";
 
-    string standing = "", risk = "", remarks = "";
-
-    if(cwTotal[i]>35){
-        standing = "Excellent";
-        risk = "Low Risk";
-        remarks = "Keep it up! Your excellence is our pride.";
-    }
-    else if(cwTotal[i]>25){
-        standing = "Normal";
-        risk = "Moderate Risk";
-        remarks = "Don't give up! The next time will be yours.";
-    }
-    else{
-        standing = "Bad";
-        risk = "High Risk";
-        remarks = "Yikes";
-    }
-
     individualOut<<"----------------------------------------------------------------------------------\n";
     individualOut<<"PERFORMANCE STATUS\n";
     individualOut<<"----------------------------------------------------------------------------------\n";
-    individualOut<<"Current Standing : "<<standing<<"\n";
-    individualOut<<"Risk Category    : "<<risk<<"\n\n";
-    individualOut<<"Remarks:\n"<<remarks;
+    individualOut << "Current Standing : " << standing[i] << "\n";
+    individualOut << "Risk Category    : " << risk[i] << "\n\n";
+    individualOut << "Remarks:\n" << remarks[i];
 
     individualOut.close();
     }
 }
 
-void  displayMenu(int id_students[], string name_students[],
+void displayMenu(int id_students[], string name_students[],
                  int cw1[], int cw2[], int cw3[], int cw4[], int cw5[],
-                int cw6[],
+                 int cw6[],
                  double cwTotal[], int &newMaxStudent,
                  double AGrade[], double AMinusGrade[],
                  double BPlusGrade[], double BGrade[],
                  double BMinusGrade[], double CPlusGrade[],
-                 double CGrade[], ofstream &anchorOut, bool &predictionGenerated,
-                 bool &individualGenerated){
+                 double CGrade[], ofstream &anchorOut, string standing[], string risk[], string remarks[],
+                 bool &predictionGenerated, bool &individualGenerated){
     int choice;
 
     do{
@@ -504,7 +499,7 @@ void  displayMenu(int id_students[], string name_students[],
                         if(individualGenerated == false){
                             individualReport(id_students, name_students, cw1, cw2, cw3, cw4, cw5, cw6, AGrade, AMinusGrade,
                                              BPlusGrade, BGrade, BMinusGrade,
-                                             CPlusGrade, CGrade, cwTotal, newMaxStudent, anchorOut);
+                                             CPlusGrade, CGrade, cwTotal, newMaxStudent, standing, risk, remarks, anchorOut);
 
                             individualGenerated = true;
 
@@ -526,6 +521,33 @@ void  displayMenu(int id_students[], string name_students[],
         }
     }while(choice!=0);
 }
+
+
+void calcIndividualPerformance(double cwTotal[], int newMaxStudent, string standing[], string risk[], string remarks[]){
+    
+     for(int i=0; i<newMaxStudent; i++)
+    {
+        if(cwTotal[i]>35)
+        {
+            standing[i]="Excellent";
+            risk[i]="Low Risk";
+            remarks[i]="Keep it up! Your excellence is our pride.";
+        }
+        else if(cwTotal[i]>25)
+        {
+            standing[i]="Normal";
+            risk[i]="Moderate Risk";
+            remarks[i]="Don't give up! The next time will be yours.";
+        }
+        else
+        {
+            standing[i]="Bad";
+            risk[i]="High Risk";
+            remarks[i]="Yikes";
+        }
+    }
+
+}    
 
 
 
