@@ -1,28 +1,28 @@
 ===================================================================================
 CCA101 STUDENT PERFORMANCE REPORT
 ===================================================================================
-Student ID : 223004
-Student Name : Muhammad Daniel Iskandar
+Student ID : 223009
+Student Name : Muhammad Aiman Zulkifli
 -----------------------------------------------------------------------------------
 COURSEWORK PERFORMANCE
 -----------------------------------------------------------------------------------
-CW1 - Test 1 : 96
-CW2 - Timed Programming 1 : 89
-CW3 - Test 2 : 93
-CW4 - Timed Programming 2 : 98
-CW5 - Report-Based Programming : 94
-CW6 - Weekly Programming : 92
-Coursework Contribution (50%) : 46.9
+CW1 - Test 1 : 99
+CW2 - Timed Programming 1 : 95
+CW3 - Test 2 : 92
+CW4 - Timed Programming 2 : 97
+CW5 - Report-Based Programming : 90
+CW6 - Weekly Programming : 98
+Coursework Contribution (50%) : 47.54
 -----------------------------------------------------------------------------------
 FINAL EXAMINATION PREDICTION
 -----------------------------------------------------------------------------------
 Target Grade   Target Overall Mark   Required Final Exam Mark
 -----------------------------------------------------------------------------------
-A              80                    66.20
-A-             70                    46.20
-B+             64                    34.20
-B              58                    22.20
-B-             52                    10.20
+A              80                    64.92
+A-             70                    44.92
+B+             64                    32.92
+B              58                    20.92
+B-             52                    8.92
 C+             46                    ACHIEVED
 C              40                    ACHIEVED
 ----------------------------------------------------------------------------------
