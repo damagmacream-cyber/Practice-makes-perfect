@@ -42,17 +42,16 @@ void predictionReport(int id_students[], string students_name[],
                       int &newMaxStudent, ofstream &outfile);
 
 void printStudentPrediction(
-    int ID_students[], string students_name[],
-    double cwTotal[],
+    int id_students[], string students_name[],
     double AGrade[], double AMinusGrade[],
     double BPlusGrade[], double BGrade[],
     double BMinusGrade[], double CPlusGrade[],
-    double CGrade[],
+    double CGrade[], double cwTotal[],
     string AStatus[], string AMinusStatus[],
     string BPlusStatus[], string BStatus[],
     string BMinusStatus[], string CPlusStatus[],
     string CStatus[],
-    int newMaxStudent,
+    int &newMaxStudent,
     ofstream &outfile
 );
 
@@ -295,9 +294,9 @@ void predictionReport(int id_students[], string students_name[],
     outfile<<left<<setw(16)<<"C+"<<setw(16)<<"C";
     outfile<<endl;
     outfile<<"--------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
-   printStudentPrediction(id_students, students_name, cwTotal,
+   printStudentPrediction(id_students, students_name,
                        AGrade, AMinusGrade, BPlusGrade, BGrade,
-                       BMinusGrade, CPlusGrade, CGrade,
+                       BMinusGrade, CPlusGrade, CGrade, cwTotal,
                        AStatus, AMinusStatus, BPlusStatus, BStatus,
                        BMinusStatus, CPlusStatus, CStatus,
                        newMaxStudent, outfile);
