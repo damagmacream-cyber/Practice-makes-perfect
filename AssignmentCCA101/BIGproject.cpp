@@ -35,6 +35,10 @@ void predictionReport(int id_students[], string students_name[],
                       double BPlusGrade[], double BGrade[],
                       double BMinusGrade[], double CPlusGrade[],
                       double CGrade[], double cwTotal[],
+                      string AStatus[], string AMinusStatus[],
+                      string BPlusStatus[], string BStatus[],
+                      string BMinusStatus[], string CPlusStatus[],
+                      string CStatus[],
                       int &newMaxStudent, ofstream &outfile);
 
 void printStudentPrediction(
@@ -44,6 +48,10 @@ void printStudentPrediction(
     double BPlusGrade[], double BGrade[],
     double BMinusGrade[], double CPlusGrade[],
     double CGrade[],
+    string AStatus[], string AMinusStatus[],
+    string BPlusStatus[], string BStatus[],
+    string BMinusStatus[], string CPlusStatus[],
+    string CStatus[],
     int newMaxStudent,
     ofstream &outfile
 );
@@ -267,11 +275,14 @@ void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
 }
 
 void predictionReport(int id_students[], string students_name[],
-                      double cwTotal[],
                       double AGrade[], double AMinusGrade[],
                       double BPlusGrade[], double BGrade[],
                       double BMinusGrade[], double CPlusGrade[],
-                      double CGrade[], 
+                      double CGrade[], double cwTotal[],
+                      string AStatus[], string AMinusStatus[],
+                      string BPlusStatus[], string BStatus[],
+                      string BMinusStatus[], string CPlusStatus[],
+                      string CStatus[],
                       int &newMaxStudent, ofstream &outfile){
     outfile<<"=========================================================\n";
     outfile<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
@@ -284,7 +295,12 @@ void predictionReport(int id_students[], string students_name[],
     outfile<<left<<setw(16)<<"C+"<<setw(16)<<"C";
     outfile<<endl;
     outfile<<"--------------------------------------------------------------------------------------------------------------------------------------------------------------------\n";
-    printStudentPrediction(id_students, students_name, cwTotal, AGrade, AMinusGrade, BPlusGrade, BGrade, BMinusGrade, CPlusGrade, CGrade, newMaxStudent, outfile);
+   printStudentPrediction(id_students, students_name, cwTotal,
+                       AGrade, AMinusGrade, BPlusGrade, BGrade,
+                       BMinusGrade, CPlusGrade, CGrade,
+                       AStatus, AMinusStatus, BPlusStatus, BStatus,
+                       BMinusStatus, CPlusStatus, CStatus,
+                       newMaxStudent, outfile);
     outfile<<"====================================================================================================================================================================\n";
 }
 // commit
@@ -301,47 +317,74 @@ void calcPrediction(double cwTotal[], int newMaxStudent, double AGrade[],
         BMinusGrade[i] = (52-cwTotal[i])*2;
         CPlusGrade[i] = (46-cwTotal[i])*2;
         CGrade[i] = (40-cwTotal[i])*2;
-    }
-
-void calcIndReport(double cwTotal);    
+    }   
 
 }
-void printStudentPrediction(
-    int ID_students[], string students_name[],
-    double cwTotal[],
-    double AGrade[], double AMinusGrade[],
-    double BPlusGrade[], double BGrade[],
-    double BMinusGrade[], double CPlusGrade[],
-    double CGrade[],
-    int newMaxStudent,
-    ofstream &outfile){
+void printStudentPrediction(int id_students[], string students_name[],
+                      double AGrade[], double AMinusGrade[],
+                      double BPlusGrade[], double BGrade[],
+                      double BMinusGrade[], double CPlusGrade[],
+                      double CGrade[], double cwTotal[],
+                      string AStatus[], string AMinusStatus[],
+                      string BPlusStatus[], string BStatus[],
+                      string BMinusStatus[], string CPlusStatus[],
+                      string CStatus[],
+                      int &newMaxStudent, ofstream &outfile){
     
 
     for(int i=0; i<newMaxStudent; i++){
         outfile<<setprecision(2)<<fixed<<showpoint; 
-        outfile<<left<<setw(10)<<ID_students[i];
+        outfile<<left<<setw(10)<<id_students[i];
         outfile<<left<<setw(28)<<students_name[i];
         outfile<<left<<setw(14)<<cwTotal[i];
 
-        //A's grades
-        if(AGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
-        else outfile<<left<<setw(16)<<AGrade[i];
-        if(AMinusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
-        else outfile<<left<<setw(16)<<AMinusGrade[i];
+    // A grades
+    if(AStatus[i] == "UNATTAINABLE") outfile << left << setw(16) << AStatus[i];
+    else outfile << left << setw(16) << AGrade[i];
 
-        //B's grades
-        if(BPlusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
-        else outfile<<left<<setw(16)<<BPlusGrade[i];
-        if(BGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
-        else outfile<<left<<setw(16)<<BGrade[i];
-        if(BMinusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
-        else outfile<<left<<setw(16)<<BMinusGrade[i];
+    // A-
+    if(AMinusStatus[i] == "UNATTAINABLE") outfile << left << setw(16) << AMinusStatus[i];
+    else outfile << left << setw(16) << AMinusGrade[i];
 
-        //C's grades
-        if(CPlusGrade[i]<0) outfile<<left<<setw(16)<<"ACHIEVED";
-        else outfile<<left<<setw(16)<<CPlusGrade[i];
-        if(CGrade[i]<0) outfile<<left<<setw(16)<<"ACHIEVED";
-        else outfile<<left<<setw(16)<<CGrade[i];
+    // B+
+    if(BPlusStatus[i] == "UNATTAINABLE") outfile << left << setw(16) << BPlusStatus[i];
+    else outfile << left << setw(16) << BPlusGrade[i];
+
+    // B
+    if(BStatus[i] == "UNATTAINABLE") outfile << left << setw(16) << BStatus[i];
+    else outfile << left << setw(16) << BGrade[i];
+
+    // B-
+    if(BMinusStatus[i] == "UNATTAINABLE") outfile << left << setw(16) << BMinusStatus[i];
+    else outfile << left << setw(16) << BMinusGrade[i];
+
+    // C+
+    if(CPlusStatus[i] == "ACHIEVED") outfile << left << setw(16) << CPlusStatus[i];
+    else outfile << left << setw(16) << CPlusGrade[i];
+
+    // C
+    if(CStatus[i] == "ACHIEVED") outfile << left << setw(16) << CStatus[i];
+    else outfile << left << setw(16) << CGrade[i];
+
+        // //A's grades
+        // if(AGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        // else outfile<<left<<setw(16)<<AGrade[i];
+        // if(AMinusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        // else outfile<<left<<setw(16)<<AMinusGrade[i];
+
+        // //B's grades
+        // if(BPlusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        // else outfile<<left<<setw(16)<<BPlusGrade[i];
+        // if(BGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        // else outfile<<left<<setw(16)<<BGrade[i];
+        // if(BMinusGrade[i]>100) outfile<<left<<setw(16)<<"UNATTAINABLE";
+        // else outfile<<left<<setw(16)<<BMinusGrade[i];
+
+        // //C's grades
+        // if(CPlusGrade[i]<0) outfile<<left<<setw(16)<<"ACHIEVED";
+        // else outfile<<left<<setw(16)<<CPlusGrade[i];
+        // if(CGrade[i]<0) outfile<<left<<setw(16)<<"ACHIEVED";
+        // else outfile<<left<<setw(16)<<CGrade[i];
 
         outfile<<"\n";
     }     
@@ -563,10 +606,13 @@ void displayMenu(int id_students[], string name_students[],
                             if(anchorOut)
                             {
                                 predictionReport(id_students, name_students,
-                                                 cwTotal, AGrade, AMinusGrade,
-                                                BPlusGrade, BGrade, BMinusGrade,
-                                                CPlusGrade, CGrade, 
-                                                newMaxStudent, anchorOut);
+                 AGrade, AMinusGrade,
+                 BPlusGrade, BGrade, BMinusGrade,
+                 CPlusGrade, CGrade, cwTotal,
+                 AStatus, AMinusStatus,
+                 BPlusStatus, BStatus,
+                 BMinusStatus, CPlusStatus, CStatus,
+                 newMaxStudent, anchorOut);
 
                                 anchorOut.close();
                                 predictionGenerated = true;
