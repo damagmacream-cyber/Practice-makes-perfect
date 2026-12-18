@@ -1,0 +1,45 @@
+## Description of the Question Requirements
+
+### a. Problem Analysis
+The coordinator of **CCA101: Programming Fundamentals** (Universiti Sains Malaysia, Academic Session 2026/2027) needs an automated system to track student coursework records stored in text files, flag students at risk of failing before the final examination, and predict the minimum final exam marks needed for target grades. Currently, marks are kept in plain-text files with no automated tool to compute weighted contributions, estimate exam requirements, or export reports.
+
+To address this, `BIGprojecter.cpp` reads student IDs, multi-word names, and six coursework marks (`CW1`–`CW6`) from `student.txt`, computes each student's coursework contribution (worth 50% of the final grade), determines standing, risk category, and remarks, and provides a menu-driven interface to generate `prediction_report.txt` and individual `<student_id>.txt` reports.
+
+### b. Specification of Requirements
+Using **arrays, functions, and file handling (`ifstream`/`ofstream`) in C++**, the system must:
+- Open `student.txt` once for reading at startup and report file-open errors cleanly.
+- Parse records (Student ID, Name, and `CW1`–`CW6`) into parallel arrays up to `MAX_STUDENT = 15`.
+- Calculate coursework totals using the CCA101 weights (`CW1`: 10%, `CW2`: 8%, `CW3`: 10%, `CW4`: 8%, `CW5`: 8%, `CW6`: 6%; final exam: 50%).
+- Predict required final exam marks for grades `A` (80–100), `A-` (70–79), `B+` (64–69), `B` (58–63), `B-` (52–57), `C+` (46–51), and `C` (40–45), labeling marks `<= 0` as `ACHIEVED` and `> 100` as `UNATTAINABLE`.
+- Classify each student's **Current Standing**, **Risk Category**, and **Remarks** from their coursework contribution.
+- Provide a validated menu (`0` Exit, `1` Prediction Report, `2` All Student Reports) that prevents duplicate report generation in a single run.
+- Output `prediction_report.txt` and per-student `<student_id>.txt` files while adhering to Section 4 file-handling rules and Section 5 restrictions (no `struct`, `class`, pointers, `vector`, or dynamic memory).
+
+### d. Inputs, Processes, Outputs, Constraints & Assumptions
+
+#### Inputs
+- **`student.txt`:** Text file containing 15 student records (Student ID, multi-word name, and six integer marks `CW1`–`CW6`).
+- **Menu Choice:** Integer input (`0`, `1`, or `2`) read from `cin`.
+
+#### Processes
+1. **File Check & Loading:** Open `student.txt` once, verify with `checkInFile`, and load records into parallel arrays in `getStudentInfo` using `isDigitChar` (without `<cctype>`) to separate names from scores.
+2. **Coursework Calculation:** Compute `cwTotal[i] = cw1*0.10 + cw2*0.08 + cw3*0.10 + cw4*0.08 + cw5*0.08 + cw6*0.06` in `calcTotalCWMarks`.
+3. **Performance Classification:** Assign `standing`, `risk`, and `remarks` in `calcIndividualPerformance` (`> 35`: Excellent / Low Risk; `> 25`: Normal / Moderate Risk; otherwise: Bad / High Risk).
+4. **Prediction & Report Generation:** Compute required final exam marks via `(targetMark(g) - cwTotal) * FINAL_EXAM_FACTOR`, format `ACHIEVED` / `UNATTAINABLE` via `gradeStatus`, and write `prediction_report.txt` and `<student_id>.txt` through the menu loop with `predictionGenerated` and `individualGenerated` guards.
+
+#### Outputs
+- **`prediction_report.txt`:** Class-wide table with ID, Name, CW Mark, and required final exam marks/statuses across grades `A`–`C`.
+- **`<student_id>.txt` (e.g., `223006.txt`):** Individual report showing `CW1`–`CW6`, weighted coursework total (50%), target grade prediction table, standing, risk category, and remarks.
+- **Console Output:** File-open status, error messages, menu prompts, input-validation notices, and generation confirmations.
+
+#### Constraints
+- **Capacity Limit:** Fixed array size `MAX_STUDENT = 15`; extra records in `student.txt` are ignored.
+- **Language Restrictions:** No `struct`, `class`, pointers, `vector`, or dynamic memory; only standard variables, arrays, and functions.
+- **File-Handling Rule vs. Current Implementation:** The brief specifies opening each output file once at the end; `individualReport()` currently opens and closes `<student_id>.txt` inside the student loop because fixed-array C++ cannot hold an arbitrary number of simultaneous `ofstream` streams without dynamic allocation.
+- **Menu & Duplicate Guards:** Non-integer inputs are rejected and flushed; each report can only be generated once per run (note: `case 2` currently sets `individualGenerated = true` even if `individualReport()` returns early on a file error).
+- **Feature Scope:** The current code covers coursework monitoring, prediction, and batch report export; interactive search and post-exam ranking/statistics are not implemented.
+
+#### Assumptions
+- `student.txt` is present in the working directory with valid integer marks on a `0–100` scale.
+- Student names contain no digits (since `isDigitChar` detects where the name ends).
+- Final exam weight is 50% (`FINAL_EXAM_FACTOR = 2`), and grade/risk cutoffs match the CCA101 rubric.
