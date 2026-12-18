@@ -21,7 +21,7 @@ void checkInFile(ifstream &infile);
 void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
                     int cw1[], int cw2[], int cw3[],
                     int cw4[], int cw5[], int cw6[],
-                    double cwTotal[], int &newMaxStudent);
+                    int &newMaxStudent);
 
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
                       int cw5[], int cw6[], double cwTotal[], int newMaxStudent);
@@ -141,7 +141,7 @@ int main()
 void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
                     int cw1[], int cw2[], int cw3[],
                     int cw4[], int cw5[], int cw6[],
-                    double cwTotal[], int &newMaxStudent){
+                    int &newMaxStudent){
 
     while(newMaxStudent < MAX_STUDENT && infile>>id_students[newMaxStudent]){
         string fullName = "";

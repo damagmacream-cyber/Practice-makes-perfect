@@ -12,7 +12,7 @@ const int MAX_STUDENT = 15;
 // Only AGrade[] is calculated: AGrade[i] = (80 - cwTotal[i]) * 2.
 // Every other grade is AGrade[i] - GRADE_OFFSET[g], because
 //   (T - cw) * 2 = (80 - cw) * 2 - 2 * (80 - T)
-const int NUM_GRADES = 7;
+const int    NUM_GRADES = 7;
 const string GRADE_LABEL[NUM_GRADES] = {"A", "A-", "B+", "B", "B-", "C+", "C"};
 const int    TARGET_MARK[NUM_GRADES] = { 80,   70,   64,   58,  52,   46,   40 };
 const double GRADE_OFFSET[NUM_GRADES] = { 0,   20,   32,   44,  56,   68,   80 };
@@ -56,49 +56,6 @@ void displayMenu(int id_students[], string name_students[],
                  double AGrade[], ofstream &anchorOut,
                  string standing[], string risk[], string remarks[],
                  bool &predictionGenerated, bool &individualGenerated);
-
-/* const char* CASTLE = R"(
-                    __            ================================
-         ALCATRAZ  /__\            ||     ||<(.)>||<(.)>||     || 
-       ____________|  |            ||    _||     ||     ||_    || 
-       |_|_|_|_|_|_|  |            ||   (__D     ||     C__)   || 
-       |_|_|_|_|_|_|__|            ||   (__D     ||     C__)   ||
-      A@\|_|_|_|_|_|/@@Aa          ||   (__D     ||     C__)   ||
-   aaA@@@@@@@@@@@@@@@@@@@aaaA      ||   (__D     ||     C__)   ||
-  A@@@@@@@@@@@DWB@@@@@@@@@@@@A     ||     ||     ||     ||  dwb||
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^  ================================
-)";
-
-const char* BOOK = R"(
-        _.-"\
-    _.-"     \
- ,-"          \
-( \            \
- \ \            \
-  \ \            \
-   \ \         _.-;
-    \ \    _.-"   :
-     \ \,-"    _.-"
-      \(   _.-"  -shimrod
-       `--"
-)";
-
-const char* NEW_YEARS = R"(
-                                 .''.
-       .''.             *''*    :_\/_:     . 
-      :_\/_:   .    .:.*_\/_*   : /\ :  .'.:.'.
-  .''.: /\ : _\(/_  ':'* /\ *  : '..'.  -=:o:=-
- :_\/_:'.:::. /)\*''*  .|.* '.\'/.'_\(/_'.':'.'
- : /\ : :::::  '*_\/_* | |  -= o =- /)\    '  *
-  '..'  ':::'   * /\ * |'|  .'/.\'.  '._____
-      *        __*..* |  |     :      |.   |' .---"|
-       _*   .-'   '-. |  |     .--'|  ||   | _|    |
-    .-'|  _.|  |    ||   '-__  |   |  |    ||      |
-    |' | |.    |    ||       | |   |  |    ||      |
- ___|  '-'     '    ""       '-'   '-.'    '`      |____
-jgs~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-)";
-*/
 
 int main()
 {
@@ -155,7 +112,6 @@ void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
             infile >> word;
             if(fullName != "")
                 fullName += " ";
-
             fullName += word;
             infile >> ws;
             nextChar = infile.peek();
@@ -170,10 +126,9 @@ void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
 
 void calcTotalCWMarks(int cw1[], int cw2[], int cw3[], int cw4[],
                       int cw5[], int cw6[], double cwTotal[], int newMaxStudent){
-    for(int i = 0; i<newMaxStudent; i++){
+    for(int i = 0; i<newMaxStudent; i++)
         cwTotal[i] = cw1[i]*0.1 + cw2[i]*0.08 + cw3[i]*0.1 +
                      cw4[i]*0.08 + cw5[i]*0.08 + cw6[i]*0.06;
-    }
 }
 
 // The ONLY grade calculation: marks needed in the final exam for an A.
@@ -231,12 +186,10 @@ void printStudentPrediction(int ID_students[], string students_name[],
 }
 
 void checkInFile(ifstream &infile){
-    if(!infile){
+    if(!infile)
         cout << "\nError opening file. \nPlease check the file path and try again." << endl;
-    }
-    else{
+    else
         cout << "\nFile opened and read successfully.\n" << endl;
-    }
 }
 
 void individualReport(int id_student[], string name_student[],
@@ -339,14 +292,10 @@ void displayMenu(int id_students[], string name_students[],
                             cout << "\nPrediction report generated successfully!\n\n";
                         }
                         else
-                        {
                             cout << "\nError creating prediction report.\n\n";
-                        }
                     }
                     else
-                    {
                         cout << "\nPrediction report has already been generated!\n\n";
-                    }
                     break;
 
                 case 2:
@@ -358,9 +307,7 @@ void displayMenu(int id_students[], string name_students[],
                         cout << "\nIndividual reports generated successfully!\n\n";
                     }
                     else
-                    {
                         cout << "\nIndividual reports have already been generated!\n\n";
-                    }
                     break;
 
                 case 0:
