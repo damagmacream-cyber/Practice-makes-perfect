@@ -193,9 +193,8 @@ string gradeStatus(double mark){
     return "";
 }
 
-void predictionReport(int id_students[], string students_name[],
-                      double cwTotal[], double AGrade[],
-                      int newMaxStudent, ofstream &outfile){
+void predictionReport(int id_students[], string students_name[], double cwTotal[], 
+                      double AGrade[], int newMaxStudent, ofstream &outfile){
     outfile<<"=========================================================\n";
     outfile<<"CCA101 FINAL EXAMINATION PREDICTION REPORT\n";
     outfile<<"=========================================================\n";

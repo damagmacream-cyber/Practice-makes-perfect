@@ -228,9 +228,6 @@ void getStudentInfo(ifstream &infile, int id_students[], string students_Name[],
                     int cw4[], int cw5[], int cw6[], 
                     double cwTotal[], int &newMaxStudent){ 
 
-
-    
-
     while(newMaxStudent < MAX_STUDENT && infile>>id_students[newMaxStudent]){
         string fullName = "";
         string word;
