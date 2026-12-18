@@ -412,7 +412,7 @@ void calcIndividualPerformance(double cwTotal[], int newMaxStudent,
         {
             standing[i]="Bad";
             risk[i]="High Risk";
-            remarks[i]="Yikes";
+            remarks[i]="Don't lose your hope! It's not the end yet.";
         }
     }
 }
