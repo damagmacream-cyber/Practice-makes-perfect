@@ -1,0 +1,501 @@
+=====================================================================
+FLOWCHART - CCA101 Student Performance and Final Exam Prediction
+(based on BIGprojecter_final.cpp, without <cctype>)
+=====================================================================
+
+SYMBOL KEY
+    ( text )     Start / End (terminator)
+    [ text ]     Process (a step or calculation)
+    / text /     Input / Output
+    < text >     Decision (YES / NO branches)
+    [[ text ]]   Call to another function (its own flowchart below)
+    |  v  ->     Flow direction
+
+CONTENTS
+    1. main
+    2. isDigitChar
+    3. getStudentInfo
+    4. calcTotalCWMarks
+    5. gradeStatus
+    6. calcIndividualPerformance
+    7. predictionReport and printStudentPrediction
+    8. individualReport
+    9. displayMenu
+
+
+=====================================================================
+1. main
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+        [ Declare arrays and variables ]
+        [ newMaxStudent = 0            ]
+        [ predictionGenerated = false  ]
+        [ individualGenerated = false  ]
+                     |
+                     v
+        / Open "student.txt" for reading /
+                     |
+                     v
+              [[ checkInFile ]]
+         (shows success or error message)
+                     |
+                     v
+             < File opened OK? >
+               |             |
+              NO            YES
+               |             |
+               v             v
+         ( RETURN 1 )  [[ getStudentInfo ]]
+                             |
+                             v
+                    [ Close input file ]
+                             |
+                             v
+                   [[ calcTotalCWMarks ]]
+                             |
+                             v
+                [[ calcIndividualPerformance ]]
+                             |
+                             v
+                      [[ displayMenu ]]
+                             |
+                             v
+                       ( RETURN 0 )
+
+
+=====================================================================
+2. isDigitChar(c)       (replaces isdigit from <cctype>)
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+        < c >= '0'  AND  c <= '9' ? >
+               |              |
+              YES            NO
+               |              |
+               v              v
+        ( RETURN true ) ( RETURN false )
+
+
+=====================================================================
+3. getStudentInfo
+=====================================================================
+
+                      ( START )
+                          |
+                          v
+   +-------------> < newMaxStudent < MAX_STUDENT
+   |                 AND an ID can be read? >
+   |                  |                    |
+   |                 YES                   NO
+   |                  |                    |
+   |                  v                    v
+   |          [ fullName = "" ]         ( RETURN )
+   |                  |
+   |                  v
+   |          [ Skip whitespace in file ]
+   |          [ nextChar = peek next char ]
+   |                  |
+   |                  v
+   |   +-----> < nextChar is not EOF AND
+   |   |         isDigitChar(nextChar) is false? >
+   |   |          |                          |
+   |   |         YES                         NO
+   |   |          |                          |
+   |   |          v                          v
+   |   |   / Read one word /         [ name[n] = fullName ]
+   |   |          |                          |
+   |   |          v                          v
+   |   |   < fullName not empty? >   / Read cw1..cw6 into
+   |   |      |            |            index n /
+   |   |     YES          NO                |
+   |   |      |            |                v
+   |   |      v            |         [ newMaxStudent + 1 ]
+   |   |  [ Add a space ]  |                |
+   |   |      |            |                |
+   |   |      v            |                |
+   |   |  [ Add word to <--+                |
+   |   |    fullName ]                      |
+   |   |      |                             |
+   |   |      v                             |
+   |   |  [ Skip whitespace ]               |
+   |   |  [ nextChar = peek ]               |
+   |   |      |                             |
+   |   +------+                             |
+   |                                         |
+   +-----------------------------------------+
+
+
+=====================================================================
+4. calcTotalCWMarks
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+                [ i = 0 ]
+                     |
+                     v
+         +-> < i < newMaxStudent? >
+         |      |              |
+         |     YES             NO
+         |      |              |
+         |      v              v
+         |  [ cwTotal[i] =   ( RETURN )
+         |    cw1*0.10 + cw2*0.08
+         |  + cw3*0.10 + cw4*0.08
+         |  + cw5*0.08 + cw6*0.06 ]
+         |      |
+         |      v
+         |  [ i = i + 1 ]
+         |      |
+         +------+
+
+
+=====================================================================
+5. gradeStatus(mark)
+   (gradeLabel, targetMark and requiredMark are simple lookups:
+    gradeLabel(g)   : 0=A 1=A- 2=B+ 3=B 4=B- 5=C+ otherwise C
+    targetMark(g)   : 0=80 1=70 2=64 3=58 4=52 5=46 otherwise 40
+    requiredMark    : (targetMark(g) - cwTotal) * 2 )
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+            < mark > 100? >
+              |         |
+             YES        NO
+              |         |
+              v         v
+   ( RETURN         < mark <= 0? >
+     "UNATTAINABLE" )  |        |
+                      YES       NO
+                       |        |
+                       v        v
+              ( RETURN      ( RETURN "" )
+                "ACHIEVED" )
+
+
+=====================================================================
+6. calcIndividualPerformance
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+                [ i = 0 ]
+                     |
+                     v
+         +-> < i < newMaxStudent? >
+         |      |              |
+         |     YES             NO
+         |      |              |
+         |      v              v
+         |  < cwTotal[i] > 35? >  ( RETURN )
+         |    |            |
+         |   YES           NO
+         |    |            |
+         |    v            v
+         | [ standing =  < cwTotal[i] > 25? >
+         |   "Excellent"    |            |
+         |   risk =        YES           NO
+         |   "Low Risk"     |            |
+         |   remarks =      v            v
+         |   "Keep it up!  [ standing = [ standing = "Bad"
+         |    ..." ]        "Normal"      risk = "High Risk"
+         |    |             risk =        remarks = "Yikes" ]
+         |    |             "Moderate     |
+         |    |             Risk"         |
+         |    |             remarks =     |
+         |    |             "Don't give   |
+         |    |              up! ..." ]   |
+         |    |              |            |
+         |    +------+-------+------------+
+         |           |
+         |           v
+         |      [ i = i + 1 ]
+         |           |
+         +-----------+
+
+
+=====================================================================
+7. predictionReport and printStudentPrediction
+=====================================================================
+
+            predictionReport
+            ----------------
+                 ( START )
+                     |
+                     v
+       / Write title banner:
+         "CCA101 FINAL EXAMINATION PREDICTION REPORT" /
+                     |
+                     v
+       / Write headings: ID, Name, CW Mark /
+                     |
+                     v
+                [ g = 0 ]
+                     |
+                     v
+         +-> < g < NUM_GRADES (7)? >
+         |      |              |
+         |     YES             NO
+         |      |              |
+         |      v              v
+         | / Write         / Write separator line /
+         |   gradeLabel(g)    |
+         |   as heading /     v
+         |      |       [[ printStudentPrediction ]]
+         |      v              |
+         | [ g = g + 1 ]       v
+         |      |        / Write closing line /
+         +------+              |
+                               v
+                           ( RETURN )
+
+
+            printStudentPrediction
+            ----------------------
+                 ( START )
+                     |
+                     v
+       [ Set output to fixed, 2 decimal places ]
+                     |
+                     v
+                [ i = 0 ]
+                     |
+                     v
+   +-----> < i < newMaxStudent? >
+   |          |                  |
+   |         YES                 NO
+   |          |                  |
+   |          v                 v
+   |  / Write id[i], name[i],  ( RETURN )
+   |    cwTotal[i] /
+   |          |
+   |          v
+   |      [ g = 0 ]
+   |          |
+   |          v
+   |   +-> < g < NUM_GRADES? >
+   |   |      |           |
+   |   |     YES          NO
+   |   |      |           |
+   |   |      v           v
+   |   | [ mark =     / Write new line /
+   |   |   requiredMark      |
+   |   |   (cwTotal[i], g)   v
+   |   |   status =     [ i = i + 1 ]
+   |   |   gradeStatus       |
+   |   |   (mark) ]          |
+   |   |      |              |
+   |   |      v              |
+   |   | < status not empty? >
+   |   |    |           |    |
+   |   |   YES          NO   |
+   |   |    |           |    |
+   |   |    v           v    |
+   |   | / Write    / Write  |
+   |   |   status /   mark / |
+   |   |    |           |    |
+   |   |    +-----+-----+    |
+   |   |          |          |
+   |   |          v          |
+   |   |    [ g = g + 1 ]    |
+   |   |          |          |
+   |   +----------+          |
+   |                         |
+   +-------------------------+
+
+
+=====================================================================
+8. individualReport
+=====================================================================
+
+                 ( START )
+                     |
+                     v
+                [ i = 0 ]
+                     |
+                     v
+   +-----> < i < newMaxStudent? >
+   |          |              |
+   |         YES             NO
+   |          |              |
+   |          v              v
+   |  [ filename =        ( RETURN )
+   |    id[i] + ".txt" ]
+   |          |
+   |          v
+   |  / Open output file /
+   |          |
+   |          v
+   |   < File opened OK? >
+   |      |           |
+   |     YES          NO
+   |      |           |
+   |      |           v
+   |      |   / Display "Error creating
+   |      |     file: <filename>" /
+   |      |           |
+   |      |           v
+   |      |      ( RETURN )
+   |      v
+   |  / Write header, student ID, student name /
+   |      |
+   |      v
+   |  / Write COURSEWORK PERFORMANCE:
+   |    CW1..CW6 marks and cwTotal[i] /
+   |      |
+   |      v
+   |  / Write FINAL EXAMINATION PREDICTION
+   |    table headings /
+   |      |
+   |      v
+   |  [ g = 0 ]
+   |      |
+   |      v
+   |  +-> < g < NUM_GRADES? >
+   |  |      |           |
+   |  |     YES          NO
+   |  |      |           |
+   |  |      v           |
+   |  | [ mark =         |
+   |  |   requiredMark   |
+   |  |   (cwTotal[i], g)|
+   |  |   status =       |
+   |  |   gradeStatus    |
+   |  |   (mark) ]       |
+   |  |      |           |
+   |  |      v           |
+   |  | / Write gradeLabel(g),  |
+   |  |   targetMark(g) /       |
+   |  |      |                  |
+   |  |      v                  |
+   |  | < status not empty? >   |
+   |  |    |           |        |
+   |  |   YES          NO       |
+   |  |    |           |        |
+   |  |    v           v        |
+   |  | / Write    / Write      |
+   |  |   status /   mark /     |
+   |  |    |           |        |
+   |  |    +-----+-----+        |
+   |  |          |              |
+   |  |          v              |
+   |  |    [ g = g + 1 ]        |
+   |  |          |              |
+   |  +----------+              |
+   |                            v
+   |            / Write PERFORMANCE STATUS:
+   |              standing[i], risk[i], remarks[i] /
+   |                            |
+   |                            v
+   |                   [ Close output file ]
+   |                            |
+   |                            v
+   |                    [ i = i + 1 ]
+   |                            |
+   +----------------------------+
+
+
+=====================================================================
+9. displayMenu
+=====================================================================
+
+                      ( START )
+                          |
+                          v
+   +-------------> / Display menu:
+   |                 0. Exit
+   |                 1. Generate Prediction Report
+   |                 2. Generate All Student Reports /
+   |                          |
+   |                          v
+   |                  / Read choice /
+   |                          |
+   |                          v
+   |                 < Input is not an integer? >
+   |                    |                  |
+   |                   YES                 NO
+   |                    |                  |
+   |                    v                  v
+   |        / Display "Invalid input" /   < choice = ? >
+   |                    |                  |
+   |                    v                  |
+   |        [ Clear error state,           |
+   |          discard rest of line,        |
+   |          choice = -1 ]                |
+   |                    |                  |
+   |                    |    +-------------+-------------+--------------+
+   |                    |    |             |             |              |
+   |                    |    1             2             0           other
+   |                    |    |             |             |              |
+   |                    |    v             v             v              v
+   |                    | (see 9a)     (see 9b)   / Display        / Display
+   |                    |    |             |       "Exiting          "Invalid
+   |                    |    |             |        program..." /    choice" /
+   |                    |    |             |             |              |
+   |                    +----+-------------+-------------+--------------+
+   |                                        |
+   |                                        v
+   |                                < choice = 0? >
+   |                                   |        |
+   |                                  NO       YES
+   |                                   |        |
+   +-----------------------------------+        v
+                                           ( RETURN )
+
+
+   9a. choice = 1 (Prediction Report)
+   ----------------------------------
+        < predictionGenerated = false? >
+              |                  |
+             YES                 NO
+              |                  |
+              v                  v
+   / Open "prediction_report.txt" /   / Display "Prediction report
+              |                         has already been generated" /
+              v
+      < File opened OK? >
+         |           |
+        YES          NO
+         |           |
+         v           v
+ [[ predictionReport ]]   / Display "Error creating
+         |                  prediction report" /
+         v
+ [ Close file ]
+ [ predictionGenerated = true ]
+         |
+         v
+ / Display "Prediction report
+   generated successfully" /
+         |
+         v
+   (back to menu check)
+
+
+   9b. choice = 2 (All Student Reports)
+   ------------------------------------
+        < individualGenerated = false? >
+              |                  |
+             YES                 NO
+              |                  |
+              v                  v
+     [[ individualReport ]]   / Display "Individual reports
+              |                 have already been generated" /
+              v
+ [ individualGenerated = true ]
+              |
+              v
+ / Display "Individual reports
+   generated successfully" /
+              |
+              v
+   (back to menu check)
