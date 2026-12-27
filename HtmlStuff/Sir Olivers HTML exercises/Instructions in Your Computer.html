@@ -1,0 +1,133 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Instructions in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.1rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 10px;text-align:center;font-family:"JetBrains Mono",monospace}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.cells div{border:2px solid var(--line);border-radius:8px;padding:4px 8px;font-family:"JetBrains Mono",monospace;background:var(--soft)}
+.cells div small{display:block;font-size:.7rem;opacity:.75}
+.cells div.hl{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.cells div.hl2{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem "JetBrains Mono",monospace;background:var(--soft)}
+.stackv span:first-child{border-color:var(--amber)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:320px}
+.keys button{padding:10px 0;font:700 1.05rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Instructions in Your Computer</h1><p>CCA102 / CST131, Tutorial 6 in practice. Instruction sets, byte order and stack machines are inside your laptop, your phone and Python. In each station, try it on your computer, then use the tool on the right.</p></header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+<section class="st" data-t="1 · Your CPU" data-s="Its instruction set"><div class="left"><h2>Which instruction set does your processor speak?</h2><p class="where">Your processor understands one instruction set (x86-64 on most laptops, ARM on phones and new Macs), plus extensions such as SSE and AVX for maths and video.</p><span class="tag">Q1 · instruction set</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="isa"><button class="on" data-v="w">Windows</button><button data-v="l">Linux</button><button data-v="m">Mac</button></div><div data-for="isa" data-v="w"><ol><li><kbd>Win</kbd> + <kbd>R</kbd> → <code>msinfo32</code> → <b>System Type</b>: x64-based PC = x86-64 instruction set.</li><li>Or install the free <b>CPU-Z</b>: the <b>Instructions</b> line lists MMX, SSE, AVX…</li></ol></div><div data-for="isa" data-v="l" hidden><div class="term"><button class="copy">Copy</button>lscpu | grep -E "Architecture|Flags"</div></div><div data-for="isa" data-v="m" hidden><div class="term"><button class="copy">Copy</button>uname -m</div><p class="note">arm64 = Apple Silicon (ARM), x86_64 = Intel.</p></div></div><p class="think"><strong>Think:</strong> why can an Android app not run directly on a Windows laptop, even if both are fast enough?</p></div><div class="try"><h3>What this browser tells about your device</h3><div id="devOut"></div></div></section><section class="st" hidden data-t="2 · Real instructions" data-s="Compiler Explorer"><div class="left"><h2>See the real instructions of a formula</h2><p class="where">Compiler Explorer turns a line of C into the real x86 or ARM instructions, live in your browser. x86 is mostly a 2-address machine: <code>add eax, ebx</code> means eax ← eax + ebx.</p><span class="tag">Q1 · instruction</span><span class="tag">Q4 · 2-address machines</span><div class="box"><h3>Do it on your computer</h3><ol><li>Open <a href="https://godbolt.org" target="_blank" rel="noopener">godbolt.org</a>.</li><li>Choose <b>C</b>, paste the code on the right, choose the compiler <b>x86-64 gcc</b>.</li><li>Read the instructions on the right panel. Then choose <b>ARM64 gcc</b>: a different instruction set for the same formula.</li></ol></div><p class="think"><strong>Think:</strong> which instructions in the output have 2 operands? Can you find one with 3 operands in the ARM version?</p></div><div class="try"><h3>Code to paste</h3><div class="term"><button class="copy">Copy</button>int f(int a, int b, int c) { return a * b + c; }</div><p class="note">You will see a multiply (<code>imul</code> on x86, <code>mul</code> or <code>madd</code> on ARM) and an add. On ARM, <code>madd w0, w0, w1, w2</code> does a×b+c in ONE instruction with 4 operands!</p></div></section><section class="st" hidden data-t="3 · Endianness" data-s="Measured live"><div class="left"><h2>Is your computer little-endian?</h2><p class="where">This page writes a number into memory and reads the bytes back, so you see the real order used by your processor.</p><span class="tag">Q2 · big vs little endian</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="fh"><button class="on" data-v="w">Windows</button><button data-v="l">Linux / Mac</button></div><div data-for="fh" data-v="w"><ol><li>Open <b>PowerShell</b> in a folder with a small file (e.g. a .png).</li></ol><div class="term"><button class="copy">Copy</button>Format-Hex .\photo.png | Select-Object -First 3</div><p class="note">PNG files store their sizes in big-endian (network order), whatever your CPU.</p></div><div data-for="fh" data-v="l" hidden><div class="term"><button class="copy">Copy</button>xxd photo.png | head -3</div></div></div><p class="think"><strong>Think:</strong> a file must be read the same way on every computer. How does a file format decide the byte order?</p></div><div class="try"><h3>Store a number, read the bytes</h3><div class="row"><label>Number <input type="number" id="eN" value="305419896" style="width:10em"></label></div><div id="eOut"></div></div></section><section class="st" hidden data-t="4 · Stack machines" data-s="Python and RPN calculators"><div class="left"><h2>Stack machines are everywhere</h2><p class="where">Python, Java and WebAssembly run on virtual stack machines: their bytecode is 0-address code. Old HP calculators used RPN: you push numbers, then press the operation.</p><span class="tag">Q3 · stack program</span><span class="tag">Q4 · 0-address</span><div class="box"><h3>Do it on your computer</h3><ol><li>If Python is installed, run:</li></ol><div class="term"><button class="copy">Copy</button>python -c "import dis; dis.dis('x=(a-b*b)*(c+d)')"</div><ol start="2"><li>Read the list: <code>LOAD_NAME</code> = PUSH, <code>BINARY_OP</code> = ADD/SUB/MUL, <code>STORE_NAME</code> = POP.</li></ol></div><p class="think"><strong>Think:</strong> compare Python’s list with your stack program of Q3. Are the PUSH and operations in the same order?</p></div><div class="try"><h3>RPN calculator (a stack machine)</h3><div class="stackv" id="rpnS"></div><div class="row"><input type="number" id="rpnIn" value="7" style="width:7em"><button class="btn" id="rpnP">PUSH</button></div><div class="keys"><button data-op="+">ADD</button><button data-op="-">SUB</button><button data-op="*">MUL</button><button data-op="/">DIV</button></div><p class="note" id="rpnN">Push 2 numbers, then press an operation: it takes the two values on top and pushes the result.</p></div></section><footer>Practical companion for Tutorial 6. The examples here are not the tutorial answers.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').split('\n').filter(l=>!l.trim().startsWith('#')).join('\n').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+
+
+const le=new Uint8Array(new Uint32Array([0x11223344]).buffer)[0]===0x44;
+$('#devOut').innerHTML=`<ul><li>Logical processors: <b>${navigator.hardwareConcurrency||'?'}</b></li><li>Byte order: <b>${le?'little-endian':'big-endian'}</b></li><li>Platform: <b>${(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'?'}</b></li></ul><p class="note">x86-64 and ARM both have thousands of instruction variants, but they are grouped in the same families: data transfer, arithmetic, logic, control and input/output.</p>`;
+function eDraw(){const n=(+$('#eN').value)>>>0;const dv=new DataView(new ArrayBuffer(4));dv.setUint32(0,n,false);const big=[...new Uint8Array(dv.buffer)];const mine=[...new Uint8Array(new Uint32Array([n]).buffer)];
+ const row=(a,t)=>`<p class="n" style="margin:8px 0 2px">${t}</p><div class="cells">${a.map((b,i)=>`<div class="${i===0?'hl':''}"><small>address +${i}</small>${b.toString(16).toUpperCase().padStart(2,'0')}</div>`).join('')}</div>`;
+ $('#eOut').innerHTML=`<p>${n} = 0x${n.toString(16).toUpperCase().padStart(8,'0')}</p>`+row(mine,'Your computer’s memory (real)')+row(big,'Big-endian / network order')+`<p class="note">Your device is <b>${le?'little':'big'}-endian</b>: the ${le?'least':'most'} significant byte sits at the lowest address.</p>`}
+$('#eN').oninput=eDraw;eDraw();
+let RS=[];const rD=(m)=>{$('#rpnS').innerHTML=RS.length?[...RS].reverse().map(v=>`<span>${+v.toFixed(6)}</span>`).join(''):'<span style="opacity:.5">empty stack</span>';if(m)$('#rpnN').textContent=m};
+$('#rpnP').onclick=()=>{RS.push(+$('#rpnIn').value);rD(`PUSH ${$('#rpnIn').value}`)};
+$$('[data-op]').forEach(b=>b.onclick=()=>{if(RS.length<2){rD('Need two values on the stack.');return}const y=RS.pop(),x=RS.pop();const r=Function('x','y','return x'+b.dataset.op+'y')(x,y);RS.push(r);rD(`${b.textContent}: pop ${y} and ${x}, push ${x} ${b.dataset.op} ${y} = ${+r.toFixed(6)}`)});rD();
+
+</script>
+</body>
+</html>
+</body></html>

@@ -1,0 +1,142 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Addressing in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.1rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 10px;text-align:center;font-family:"JetBrains Mono",monospace}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.cells div{border:2px solid var(--line);border-radius:8px;padding:4px 8px;font-family:"JetBrains Mono",monospace;background:var(--soft)}
+.cells div small{display:block;font-size:.7rem;opacity:.75}
+.cells div.hl{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.cells div.hl2{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem "JetBrains Mono",monospace;background:var(--soft)}
+.stackv span:first-child{border-color:var(--amber)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:320px}
+.keys button{padding:10px 0;font:700 1.05rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Addressing in Your Computer</h1><p>CCA102 / CST131, Tutorial 7 in practice. Direct, indirect, immediate, displacement and PC-relative addressing hide in Excel, in Python arrays, in short links and in your GPS. In each station, try it, then use the tool on the right.</p></header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+<section class="st" data-t="1 · Excel references" data-s="Direct, indirect, immediate"><div class="left"><h2>Addressing modes in Excel</h2><p class="where">A spreadsheet is a memory with addresses (A1, B2…). Its formulas use the same addressing modes as a processor.</p><span class="tag">Q1 · direct</span><span class="tag">Q3 · modes</span><div class="box"><h3>Do it on your computer</h3><ol><li>In a new sheet type: A1 = <code>B3</code>, B3 = <code>42</code>.</li><li>In C1 type <code>=7</code> (immediate: the value is in the formula).</li><li>In C2 type <code>=B3</code> (direct: the formula gives the address).</li><li>In C3 type <code>=INDIRECT(A1)</code> (indirect: A1 contains the address B3).</li></ol></div><p class="think"><strong>Think:</strong> which formula needs to look at two cells to get the value? Which addressing mode is that?</p></div><div class="try"><h3>Mini spreadsheet</h3><div class="cells" id="xs"></div><div class="row"><select id="xm"><option value="imm">=7 (immediate)</option><option value="dir">=B3 (direct)</option><option value="ind">=INDIRECT(A1) (indirect)</option><option value="off">=OFFSET(B1,2,0) (base + displacement)</option></select></div><p class="note" id="xo"></p></div></section><section class="st" hidden data-t="2 · Arrays" data-s="Base + displacement"><div class="left"><h2>Every array uses base + displacement</h2><p class="where">In Python, C or Java, <code>marks[3]</code> is found at address = base address of the array + 3 × size of one element. That is displacement (base) addressing.</p><span class="tag">Q4 · displacement</span><div class="box"><h3>Do it on your computer</h3><ol><li>In Python:</li></ol><div class="term"><button class="copy">Copy</button>import array; a = array.array("i", [70, 85, 60, 92]); print(a.buffer_info())</div><ol start="2"><li>The first number is the real base address of your array in memory; the second is the number of elements (4 bytes each).</li></ol></div><p class="think"><strong>Think:</strong> if the base is 1000 and each element is 4 bytes, where is element 3?</p></div><div class="try"><h3>Where is element i?</h3><div class="row"><label>base <input type="number" id="aB" value="1000" style="width:6em"></label><label>element size <input type="number" id="aS" value="4" style="width:4em"> bytes</label><label>i <input type="number" id="aI" value="3" style="width:4em"></label></div><div class="cells" id="aC"></div><p class="note" id="aO"></p></div></section><section class="st" hidden data-t="3 · Short links" data-s="Indirect addressing on the web"><div class="left"><h2>A short link is indirect addressing</h2><p class="where">A link like bit.ly/abc does not contain the page: it contains where to find the address of the page. Your browser makes two trips, like indirect addressing makes two memory reads.</p><span class="tag">Q3 · indirect</span><div class="box"><h3>Do it on your computer</h3><ol><li>Press <kbd>F12</kbd> → <b>Network</b>, then open any short link (bit.ly, t.co, forms.gle).</li><li>Look at the first line: status <b>301</b> or <b>302</b> with a <b>Location</b> header = the real address.</li><li>The second line loads the real page.</li></ol></div><p class="think"><strong>Think:</strong> why is indirect addressing slower than direct addressing, and why is it still useful?</p></div><div class="try"><h3>Follow the pointers</h3><div class="cells" id="pC"></div><div class="row"><select id="pM"><option value="dir">direct 5</option><option value="ind">indirect 5</option><option value="rind">register indirect R2</option></select></div><p class="note" id="pO"></p></div></section><section class="st" hidden data-t="4 · Relative jumps" data-s="PC relative in GPS and code"><div class="left"><h2>“In 300 m, turn right”</h2><p class="where">A GPS says “in 300 m” (relative to where you are) instead of a full street address. PC-relative addressing does the same: the address is counted from the current instruction, so code still works when it is loaded somewhere else in memory.</p><span class="tag">Q4 · PC relative</span><div class="box"><h3>Do it on your computer</h3><ol><li>In <a href="https://godbolt.org" target="_blank" rel="noopener">godbolt.org</a> (x86-64 gcc), compile a small loop: <code>for(int i=0;i&lt;10;i++) s+=i;</code></li><li>Find the jump instruction (<code>jne</code>, <code>jl</code>…). In the binary it stores a distance from the PC, not a full address. Tick <b>Output → Compile to binary</b> to see it.</li></ol></div><p class="think"><strong>Think:</strong> if the whole program moves to another place in memory, which addressing mode keeps working without changes?</p></div><div class="try"><h3>PC relative vs absolute</h3><div class="row"><label>program loaded at <input type="number" id="jL" value="200" style="width:6em"></label><label>jump distance <input type="number" id="jD" value="40" style="width:5em"></label></div><p class="note" id="jO"></p></div></section><footer>Practical companion for Tutorial 7. The examples here are not the tutorial answers.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').split('\n').filter(l=>!l.trim().startsWith('#')).join('\n').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+
+
+const XC={A1:'B3',B1:'10',B2:'20',B3:'42',C1:'',C2:''};
+function xDraw(){const m=$('#xm').value;const hl={imm:[],dir:['B3'],ind:['A1','B3'],off:['B1','B3']}[m];const val={imm:7,dir:42,ind:42,off:42}[m];
+ $('#xs').innerHTML=Object.entries(XC).filter(([k])=>!k.startsWith('C')).map(([k,v])=>`<div class="${hl[hl.length-1]===k?'hl':hl.includes(k)?'hl2':''}"><small>${k}</small>${v}</div>`).join('')+`<div class="hl"><small>C1 = result</small>${val}</div>`;
+ $('#xo').innerHTML={imm:'Immediate: the value 7 is written inside the formula. No cell is read.',dir:'Direct: the formula gives the address B3. One read: B3 = 42.',ind:'Indirect: A1 contains the address “B3” (blue). Then B3 is read (amber). Two reads.',off:'Base + displacement: start at the base B1 and move 2 rows down → B3 = 42.'}[m]}
+$('#xm').onchange=xDraw;xDraw();
+function aDraw(){const B=+$('#aB').value,S=+$('#aS').value||1,I=+$('#aI').value;const V=[70,85,60,92,77,64];
+ $('#aC').innerHTML=V.map((v,i)=>`<div class="${i===I?'hl':''}"><small>[${i}] @ ${B+i*S}</small>${v}</div>`).join('');$('#aO').innerHTML=`Address of element ${I} = base + i × size = ${B} + ${I} × ${S} = <b>${B+I*S}</b>.`}
+['#aB','#aS','#aI'].forEach(s=>$(s).oninput=aDraw);aDraw();
+const PM={0:9,1:4,2:7,3:15,4:2,5:8,6:30,7:66,8:51,9:12},PR={R2:6};
+function pDraw(){const m=$('#pM').value;let hl=[],hl2=[],t='';
+ if(m==='dir'){hl=[5];t='Direct 5: read location 5 → operand = 8. One memory read.'}
+ if(m==='ind'){hl2=[5];hl=[8];t='Indirect 5: location 5 holds 8 (the address), then read location 8 → operand = 51. Two memory reads, like a short link.'}
+ if(m==='rind'){hl=[6];t='Register indirect R2: register R2 = 6 is the address, read location 6 → operand = 30. One memory read.'}
+ $('#pC').innerHTML=Object.entries(PM).map(([a,v])=>`<div class="${hl.includes(+a)?'hl':hl2.includes(+a)?'hl2':''}"><small>addr ${a}</small>${v}</div>`).join('')+`<div class="${m==='rind'?'hl2':''}"><small>register R2</small>6</div>`;$('#pO').textContent=t}
+$('#pM').onchange=pDraw;pDraw();
+function jDraw(){const L=+$('#jL').value,D=+$('#jD').value;const at=L+10,pc=at+2;
+ $('#jO').innerHTML=`The jump instruction is at ${at} (inside a program loaded at ${L}); while it runs, PC = ${pc}.<br>PC relative: target = PC + ${D} = <b>${pc+D}</b>.<br>Load the program 1000 bytes further: the jump is at ${at+1000}, PC = ${pc+1000}, target = <b>${pc+1000+D}</b>. The instruction did not change, the target moved with the program.<br>An absolute (direct) jump to ${pc+D} would still go to ${pc+D}: the wrong place after the move.`}
+['#jL','#jD'].forEach(s=>$(s).oninput=jDraw);jDraw();
+
+</script>
+</body>
+</html>
+</body></html>

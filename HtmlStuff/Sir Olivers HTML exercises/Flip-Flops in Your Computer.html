@@ -1,0 +1,168 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flip-Flops in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.1rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 10px;text-align:center;font-family:"JetBrains Mono",monospace}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.cells div{border:2px solid var(--line);border-radius:8px;padding:4px 8px;font-family:"JetBrains Mono",monospace;background:var(--soft)}
+.cells div small{display:block;font-size:.7rem;opacity:.75}
+.cells div.hl{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.cells div.hl2{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem "JetBrains Mono",monospace;background:var(--soft)}
+.stackv span:first-child{border-color:var(--amber)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:320px}
+.keys button{padding:10px 0;font:700 1.05rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Flip-Flops in Your Computer</h1><p>CCA102 / CST131, Tutorial 5 in practice. Address bits, toggles, flip-flops and NAND gates are inside your laptop and phone. In each station, try it on your computer, then use the tool on the right.</p></header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+<section class="st" data-t="1 · Your RAM" data-s="How many address bits?"><div class="left"><h2>How many address bits does your RAM need?</h2><p class="where">Every byte of your memory has an address. The bigger the memory, the more bits the address needs: n bits give 2ⁿ addresses.</p><span class="tag">Q2 · address bits</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="ram"><button class="on" data-v="w">Windows</button><button data-v="a">Android</button></div><div data-for="ram" data-v="w"><ol><li><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Esc</kbd> → <b>Performance</b> → <b>Memory</b>: read the total (e.g. 16.0 GB).</li><li>Type it in the tool.</li></ol></div><div data-for="ram" data-v="a" hidden><ol><li><b>Settings → About phone</b> (or Device care): read the RAM, e.g. 8 GB.</li></ol></div></div><p class="think"><strong>Think:</strong> your RAM is not always an exact power of 2 (e.g. 12 GB). How many bits do you need then?</p></div><div class="try"><h3>Address bits for your memory</h3><div class="row"><label>RAM <input type="number" id="rG" value="16" min="1" style="width:5em"></label><select id="rU"><option value="30">GB</option><option value="20">MB</option><option value="10">KB</option></select></div><div id="rOut"></div></div></section><section class="st" hidden data-t="2 · Caps Lock" data-s="A toggle you use every day"><div class="left"><h2>Caps Lock is a toggle flip-flop</h2><p class="where">Press Caps Lock: on. Press again: off. The key remembers its state between presses, exactly like a JK flip-flop with J = K = 1 (or a T flip-flop).</p><span class="tag">Q1 · toggle</span><span class="tag">Q5 · flip-flop</span><div class="box"><h3>Do it on your computer</h3><ol><li>Look at the Caps Lock light on your keyboard (or the on-screen indicator).</li><li>Press Caps Lock several times. Each press flips the light.</li><li>Click in the box on the right and press Caps Lock: the page reads its real state.</li></ol></div><p class="think"><strong>Think:</strong> between two presses, who remembers that Caps Lock is on? Draw the truth table of a toggle with Q(t) and Q(t+1).</p></div><div class="try"><h3>Read your real Caps Lock</h3><input type="text" id="capsIn" placeholder="click here, then press Caps Lock" style="width:100%"><p class="big" id="capsOut">press a key…</p><h3 style="margin-top:12px">4 toggles in a row = a counter</h3><div class="bitrow" id="cnt"></div><div class="row"><button class="btn" id="cClk">Clock pulse</button><button class="btn ghost" id="cRst">Reset</button></div><p class="note" id="cOut"></p></div></section><section class="st" hidden data-t="3 · Your cache" data-s="Millions of flip-flops"><div class="left"><h2>Your CPU cache is made of flip-flop-like cells</h2><p class="where">The fastest memory in your computer (L1, L2, L3 cache) is SRAM: each bit is stored by a small circuit that works like a flip-flop. Registers too.</p><span class="tag">Q5 · applications</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="ca"><button class="on" data-v="w">Windows</button><button data-v="l">Linux</button></div><div data-for="ca" data-v="w"><ol><li>Task Manager → <b>Performance</b> → <b>CPU</b>: read <b>L1 cache</b>, <b>L2 cache</b>, <b>L3 cache</b>.</li></ol></div><div data-for="ca" data-v="l" hidden><div class="term"><button class="copy">Copy</button>lscpu | grep -i cache</div></div></div><p class="think"><strong>Think:</strong> why is cache made of flip-flops while your 16 GB of RAM is not?</p></div><div class="try"><h3>How many bit cells?</h3><div class="row"><label>L1 <input type="number" id="c1" value="320" style="width:6em"> KB</label><label>L2 <input type="number" id="c2" value="5" style="width:5em"> MB</label><label>L3 <input type="number" id="c3" value="12" style="width:5em"> MB</label></div><div id="caOut"></div></div></section><section class="st" hidden data-t="4 · Build it" data-s="NAND only, in a simulator"><div class="left"><h2>Build a NAND-only circuit</h2><p class="where">A free simulator lets you draw gates, click inputs and watch the output, like in the lab. Build your tutorial circuit with NAND gates only and test every line of its truth table.</p><span class="tag">Q3 · universal gates</span><span class="tag">Q4 · NAND realisation</span><div class="box"><h3>Do it on your computer</h3><ol><li>Open <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">circuitverse.org/simulator</a>.</li><li>Gates → <b>NAND</b>. Inputs → <b>Input</b> (A, B…). Output → <b>Output</b>.</li><li>Build NOT, AND and OR from NAND, then your simplified F. Click the inputs to test.</li></ol></div><p class="think"><strong>Think:</strong> how many NAND gates does your simplified function need, compared to the original one?</p></div><div class="try"><h3>Count the NAND gates</h3><p class="note" style="margin-top:0">Type a sum of products (NOT as ').</p><div class="row"><input type="text" id="nE" value="AB'D + ABD + A'BCD" style="width:16em"><button class="btn" id="nGo">Simplify and count</button></div><div id="nOut"></div></div></section><footer>Practical companion for Tutorial 5. The examples here are not the tutorial answers.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').split('\n').filter(l=>!l.trim().startsWith('#')).join('\n').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+
+// ---------- logic core ----------
+const GRAY2=[0,1,3,2];
+function cubesOf(n){const out=[];const rec=(p)=>{if(p.length===n){out.push(p);return}for(const c of '01-')rec(p+c)};rec('');return out}
+function cubeMins(c){let m=[0];for(const ch of c){m=m.flatMap(x=>ch==='-'?[x*2,x*2+1]:[x*2+(+ch)])}return m}
+function contains(big,small){for(let i=0;i<big.length;i++)if(big[i]!=='-'&&big[i]!==small[i])return false;return true}
+function solveSOP(n,ones){const S=new Set(ones);if(!ones.length)return [];
+  const imps=cubesOf(n).filter(c=>cubeMins(c).every(m=>S.has(m)));
+  const primes=imps.filter(c=>!imps.some(d=>d!==c&&contains(d,c)));
+  const lits=c=>[...c].filter(x=>x!=='-').length;
+  // essential first, then brute force the rest
+  const ess=[];for(const m of ones){const cov=primes.filter(p=>cubeMins(p).includes(m));if(cov.length===1&&!ess.includes(cov[0]))ess.push(cov[0])}
+  const covered=new Set(ess.flatMap(cubeMins));const left=ones.filter(m=>!covered.has(m));
+  const rest=primes.filter(p=>!ess.includes(p));let best=null;
+  if(!left.length)best=[];else{for(let mask=1;mask<(1<<rest.length);mask++){const pick=rest.filter((_,i)=>mask>>i&1);const cv=new Set(pick.flatMap(cubeMins));if(!left.every(m=>cv.has(m)))continue;
+    const cost=[pick.length,pick.reduce((a,c)=>a+lits(c),0)];if(!best||cost[0]<best.cost[0]||(cost[0]===best.cost[0]&&cost[1]<best.cost[1]))best={pick,cost}}best=best.pick}
+  return [...ess,...best].sort((a,b)=>lits(a)-lits(b)||(a<b?-1:1))}
+function termHTML(c,V){if(!c.includes('0')&&!c.includes('1'))return '1';return [...c].map((ch,i)=>ch==='-'?'':ch==='1'?V[i]:`<span class="nb">${V[i]}</span>`).join('')}
+function sopHTML(cubes,V){return cubes.length?cubes.map(c=>termHTML(c,V)).join(' + '):'0'}
+// ---------- expression parser: + OR, juxtaposition or * or . AND, ' or ~ or ! NOT ----------
+function parseExpr(src){let s=src.replace(/\s+/g,'').replace(/[·•×]/g,'*').replace(/[’`]/g,"'"),i=0;
+  const peek=()=>s[i];const vars=new Set();
+  function expr(){let t=[term()];while(peek()==='+'){i++;t.push(term())}return t.length===1?t[0]:{op:'or',k:t}}
+  function term(){let f=[factor()];while(i<s.length&&(peek()==='*'||peek()==='.'||/[A-Za-z(~!01]/.test(peek()))){if(peek()==='*'||peek()==='.')i++;f.push(factor())}return f.length===1?f[0]:{op:'and',k:f}}
+  function factor(){let neg=0;while(peek()==='~'||peek()==='!'){neg++;i++}let a=atom();while(peek()==="'"){a={op:'not',k:[a]};i++}while(neg--)a={op:'not',k:[a]};return a}
+  function atom(){const c=peek();if(c==='('){i++;const e=expr();if(peek()!==')')throw Error('missing )');i++;return e}
+    if(c==='0'||c==='1'){i++;return {op:'c',v:+c}}if(c&&/[A-Za-z]/.test(c)){i++;vars.add(c.toUpperCase());return {op:'v',n:c.toUpperCase()}}throw Error(c?`unexpected “${c}”`:'expression ends too early')}
+  if(!s)throw Error('empty');const e=expr();if(i<s.length)throw Error(`unexpected “${s[i]}”`);return {e,vars:[...vars].sort()}}
+function evalE(e,env){switch(e.op){case 'c':return e.v;case 'v':return env[e.n]?1:0;case 'not':return 1-evalE(e.k[0],env);case 'and':return e.k.every(x=>evalE(x,env))?1:0;case 'or':return e.k.some(x=>evalE(x,env))?1:0}}
+function sameFn(a,b,extraVars=[]){const V=[...new Set([...a.vars,...b.vars,...extraVars])].sort();for(let m=0;m<(1<<V.length);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(V.length-1-j))&1);if(evalE(a.e,env)!==evalE(b.e,env))return {ok:false,env}}return {ok:true}}
+
+
+function rDraw(){const g=+$('#rG').value||1,u=+$('#rU').value;const bytes=g*2**u;const b=Math.ceil(Math.log2(bytes));
+ $('#rOut').innerHTML=`<p>${g} ${({30:'GB',20:'MB',10:'KB'})[u]} = ${g} × 2<sup>${u}</sup> = ${bytes.toLocaleString()} bytes</p><p class="big">${b} address bits</p><p class="note">2<sup>${b}</sup> = ${(2**b).toLocaleString()} ≥ ${bytes.toLocaleString()}.${2**b===bytes?' Exactly a power of 2.':' Not a power of 2: round up.'} A 64-bit processor uses up to 48 bits for addresses today: 2⁴⁸ = 256 TB.</p>`}
+['#rG','#rU'].forEach(s=>$(s).oninput=rDraw);rDraw();
+$('#capsIn').onkeyup=$('#capsIn').onkeydown=e=>{const on=e.getModifierState&&e.getModifierState('CapsLock');$('#capsOut').textContent='Caps Lock = '+(on?'1 (on)':'0 (off)')};
+let C=[0,0,0,0],n=0;function cDraw(){$('#cnt').innerHTML=C.map(b=>`<span class="${b?'one':''}">${b}</span>`).join('');$('#cOut').innerHTML=`After ${n} pulses: ${C.join('')}₂ = ${parseInt(C.join(''),2)}. The last flip-flop toggles every pulse, the next one every 2 pulses, then every 4, every 8: each stage halves the frequency.`}
+$('#cClk').onclick=()=>{n++;for(let i=3;i>=0;i--){C[i]^=1;if(C[i]===1)break}cDraw()};$('#cRst').onclick=()=>{C=[0,0,0,0];n=0;cDraw()};cDraw();
+function caDraw(){const b=(+$('#c1').value*1024+(+$('#c2').value+ +$('#c3').value)*1048576)*8;$('#caOut').innerHTML=`<p>Total cache = ${(b/8/1048576).toFixed(2)} MB = <b>${b.toLocaleString()}</b> bits.</p><p class="note">That is about ${(b/1e6).toFixed(0)} million bit cells, each one built from about 6 transistors (SRAM). Fast, but big and expensive: that is why your main RAM uses a cheaper cell (DRAM, 1 transistor + 1 capacitor).</p>`}
+['#c1','#c2','#c3'].forEach(s=>$(s).oninput=caDraw);caDraw();
+function nCount(){let p;try{p=parseExpr($('#nE').value)}catch(e){$('#nOut').innerHTML=`<p style="color:var(--red)">${e.message}</p>`;return}const V=p.vars,n=V.length;if(n>4){$('#nOut').innerHTML='<p>Use at most 4 letters.</p>';return}
+ const ones=[];for(let m=0;m<(1<<n);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(n-1-j))&1);if(evalE(p.e,env))ones.push(m)}const sol=solveSOP(n,ones);
+ const cnt=c=>{const inv=new Set();c.forEach(t=>[...t].forEach((x,j)=>{if(x==='0')inv.add(j)}));const terms=c.map(t=>[...t].filter(x=>x!=='-').length);if(c.length===1)return inv.size+(terms[0]>1?2:0);return inv.size+terms.length+1};
+ const orig=p.e.op==='or'?p.e.k:[p.e];const txt=c=>c.map(t=>[...t].map((x,j)=>x==='-'?'':x==='1'?V[j]:V[j]+"'").join('')||'1').join(' + ');
+ $('#nOut').innerHTML=`<p>Simplified: <b>F = ${txt(sol)}</b></p><div class="bars"><div class="bar"><span>NAND gates (simplified)</span><div class="trk"><i style="width:${Math.min(100,cnt(sol)*10)}%;background:var(--green)"></i></div><b>${cnt(sol)}</b></div></div><p class="note">Counted as NAND–NAND: one NAND per product term, one NAND to join them, plus one NAND per inverted input. Build it in CircuitVerse and check the truth table.</p>`}
+$('#nGo').onclick=nCount;nCount();
+
+</script>
+</body>
+</html>
+</body></html>

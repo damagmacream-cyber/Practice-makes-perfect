@@ -1,0 +1,583 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Floating Point Step by Step</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a workbench. Tabs: the idea, decimal → IEEE, IEEE → decimal, practice. Each step shows its actions and the 32-bit strip filling up. Sign = red, exponent = green, mantissa = blue, everywhere. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.sg{--c:var(--bad);--cs:var(--bad-s)} .ex{--c:var(--ok);--cs:var(--ok-s)} .mn{--c:var(--accent);--cs:var(--accent-s)}
+.strip{display:flex;flex-wrap:wrap;gap:3px;font:700 1rem var(--mono)}
+.strip .grp{display:flex;flex-direction:column;gap:3px}
+.strip .grp>span{font:600 .72rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--c)}
+.strip .cells{display:flex;gap:2px;flex-wrap:wrap}
+.strip i{font-style:normal;width:22px;height:30px;display:grid;place-items:center;border:2px solid var(--c);background:var(--cs);border-radius:5px;color:var(--ink)}
+.strip i.empty{background:var(--panel);border-style:dashed;color:transparent}
+.strip i.new{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.35)}100%{transform:scale(1)}}
+.three{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,2fr);gap:10px}
+@media (max-width:700px){.three{grid-template-columns:minmax(0,1fr)}}
+.three>div{border:2px solid var(--c);background:var(--cs);border-radius:12px;padding:10px 14px}
+.three b{font:800 1.1rem var(--display);color:var(--c);display:block}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-all}
+.big .pt{color:var(--bad);font-size:1.8rem}
+.stepn{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+table.t td.hl{background:var(--on-s);font-weight:700}
+table.t td.arrow{color:var(--muted);font-family:var(--body)}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.25rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px}
+.pin{width:100%;font-family:var(--mono);letter-spacing:.05em}
+.fieldrow{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:8px;align-items:center}
+@media (max-width:560px){.fieldrow{grid-template-columns:minmax(0,1fr)}}
+.mono-in{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:100%}
+.mono-in.good{border-color:var(--ok);background:var(--ok-s)} .mono-in.bad{border-color:var(--bad);background:var(--bad-s)}
+.steps2{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps2 li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps2 li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps2 .ln{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps2 .mono{font-size:1.1rem;font-weight:600}
+.code{font:400 .95rem/1.6 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 0;max-height:420px;overflow:auto}
+.code div{padding:0 12px;white-space:pre}
+.code div.cur{background:var(--on-s);font-weight:700}
+.code div.lbl{color:var(--accent)}
+.code span.c{color:var(--muted)}
+table.t tr.top td{background:var(--on-s)}
+table.t td.empty{color:var(--muted)}
+#memv label{display:flex;gap:6px;align-items:center;font-family:var(--mono)}
+#memv input{width:6.5em}
+</style>
+<div class="wrap">
+  <header>
+    <h1>Floating Point Step by Step</h1>
+    <p class="lead">Lecture 12, Floating Point Data: how a computer stores numbers like −12.4375 or 0.1, how it adds and multiplies them, and how the FPU stack works. One small action at a time, with the bits filling up as you go, and the way to write it on your exam paper.</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Parts" id="tabs"></nav>
+
+  <section id="p1" class="wrap" style="gap:16px">
+    <div class="card">
+      <h2>The idea: scientific notation, but in binary</h2>
+      <div class="life"><b>Real life</b>Your phone shows the distance to the Sun as <span class="mono">1.496 × 10⁸ km</span> instead of 149 600 000. We keep only three things: the <b>sign</b> (+), the <b>digits</b> (1.496) and the <b>power</b> (8). A computer does the same, but in base 2: <span class="mono">1.something × 2^power</span>.</div>
+      <div class="three"><div class="sg"><b>Sign · 1 bit</b>0 = positive<br>1 = negative</div><div class="ex"><b>Exponent · 8 bits</b>the power of 2, plus 127 (the “bias”), so it is never negative</div><div class="mn"><b>Mantissa · 23 bits</b>the bits after “1.” (the first 1 is not stored: it is always there)</div></div>
+      <div class="scroll"><table class="t"><tr><th>Format (lecture name)</th><th>Total</th><th>Sign</th><th>Exponent</th><th>Bias</th><th>Significand</th><th>Assembly</th></tr>
+        <tr><td>Short · single precision</td><td>32</td><td>1</td><td>8</td><td>127</td><td>23 (the 1 is implied)</td><td><code>dd</code></td></tr>
+        <tr><td>Long · double precision</td><td>64</td><td>1</td><td>11</td><td>1023</td><td>52 (the 1 is implied)</td><td><code>dq</code></td></tr>
+        <tr><td>Extended precision</td><td>80</td><td>1</td><td>15</td><td>16383</td><td>64 (the 1 is written)</td><td><code>dt</code></td></tr></table></div>
+    </div>
+    <div class="card">
+      <h2>Normalised or not?</h2>
+      <p class="muted">Normalised means: the significand is at least 1 and smaller than the radix (10 in decimal, 2 in binary), and the exponent is a whole number. Like a price tag: “RM 1.50” is clear, “RM 0.0150 × 10²” is the same money written badly.</p>
+      <p class="big" id="nQ"></p>
+      <div class="row"><button class="btn" data-nq="yes">Normalised</button><button class="btn ghost" data-nq="no">Not normalised</button><button class="btn ghost sm" id="nNext">Next one</button></div>
+      <p class="fb" id="nFb"></p>
+    </div>
+    <div class="card">
+      <h2>The biased exponent in one picture</h2>
+      <p class="muted">The 8-bit exponent field holds 0 … 255. We subtract 127 to get the real power. Move the slider.</p>
+      <div class="row"><label for="bias" class="muted">Stored exponent</label><input type="range" id="bias" min="1" max="254" value="135" style="flex:1;min-width:160px"></div>
+      <p class="big" id="biasOut"></p>
+    </div>
+    <div class="card">
+      <h2>Why your calculator app says 0.1 + 0.2 = 0.30000000000000004</h2>
+      <p>This page just asked your browser to compute <span class="mono">0.1 + 0.2</span>. The answer is:</p>
+      <p class="big" id="pt3"></p>
+      <div class="actbox"><b>Why?</b><ol><li>In decimal, 1/3 = 0.3333… never ends. In binary, <b>0.1</b> never ends: 0.0001100110011…</li><li>The computer must cut it after 23 (or 52) bits, so it stores a number very close to 0.1, not exactly 0.1.</li><li>The tiny errors of 0.1 and 0.2 add up and become visible. Try 0.1 in the next tab and look at step 3.</li></ol></div>
+    </div>
+    <div class="cheat"><b>Remember: decimal → IEEE 754 in 6 steps</b><ol><li><b>Sign</b>: + → 0, − → 1.</li><li><b>Binary</b>: integer part ÷ 2 (read the remainders bottom-up), fraction part × 2 (read the 1s top-down).</li><li><b>Normalise</b>: move the point until only one 1 is in front: 1.xxxx × 2^e. Left = +e, right = −e.</li><li><b>Exponent</b>: e + 127 → 8 bits.</li><li><b>Mantissa</b>: the bits after the point, padded with 0s to 23 bits.</li><li><b>Assemble</b>: sign | exponent | mantissa, then group by 4 for hex.</li></ol></div>
+  </section>
+
+  <section id="p2" class="wrap" style="gap:16px" hidden>
+    <div class="card">
+      <h2>Decimal → IEEE 754</h2>
+      <div class="row"><label for="dIn" class="muted">Your number</label><input type="text" id="dIn" class="mono-in" style="width:10em" value="-12.4375"><button class="btn" id="dGo">Start</button><span class="muted">Try:</span><span class="chips" id="dEx"></span></div>
+      <div class="row"><div class="chips" role="group" aria-label="Format"><button data-w="32" aria-pressed="true">Short (32)</button><button data-w="64" aria-pressed="false">Long (64)</button><button data-w="80" aria-pressed="false">Extended (80)</button></div></div>
+      <p class="fb no" id="dErr"></p>
+    </div>
+    <div class="card lesson" id="dCard">
+      <div class="row" style="justify-content:space-between"><span class="stepn" id="dStepT"></span><span class="muted" id="dStepN"></span></div>
+      <h2 id="dTitle"></h2>
+      <div id="dView"></div>
+      <div class="actbox" id="dAct"></div>
+      <div class="strip" id="dStrip"></div>
+      <div class="row"><button class="btn ghost" id="dBack">◀ Back</button><button class="btn" id="dNext">Next ▶</button></div>
+    </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>✍ On your exam paper</h2><button class="btn ghost sm" id="dPBtn">Show the model answer</button></div><div class="paper" id="dPaper" hidden></div></div>
+  </section>
+
+  <section id="p3" class="wrap" style="gap:16px" hidden>
+    <div class="card">
+      <h2>IEEE 754 → decimal</h2>
+      <div class="row"><label for="bIn" class="muted">Hex: 8 digits (short), 16 (long) or 20 (extended)</label><input type="text" id="bIn" class="mono-in" style="width:min(100%,24em)" value="C1470000"><button class="btn" id="bGo">Start</button></div>
+      <div class="row"><span class="muted">Try:</span><span class="chips" id="bEx"></span></div>
+      <p class="fb no" id="bErr"></p>
+    </div>
+    <div class="card lesson">
+      <div class="row" style="justify-content:space-between"><span class="stepn" id="bStepT"></span><span class="muted" id="bStepN"></span></div>
+      <h2 id="bTitle"></h2>
+      <div id="bView"></div>
+      <div class="actbox" id="bAct"></div>
+      <div class="strip" id="bStrip"></div>
+      <div class="row"><button class="btn ghost" id="bBack">◀ Back</button><button class="btn" id="bNext">Next ▶</button></div>
+    </div>
+    <div class="card"><div class="row" style="justify-content:space-between"><h2>✍ On your exam paper</h2><button class="btn ghost sm" id="bPBtn">Show the model answer</button></div><div class="paper" id="bPaper" hidden></div></div>
+  </section>
+
+
+  <section id="p5" class="wrap" style="gap:16px" hidden>
+    <div class="card">
+      <h2>Floating point operations, step by step</h2>
+      <div class="life"><b>Real life</b>Adding money in different units: RM 2.34 thousand + RM 880 = RM 2.34 thousand + RM 0.88 thousand. First write both in the same unit (same exponent), then add.</div>
+      <div class="row"><input type="text" id="oA" class="mono-in" style="width:7em" value="2.34" aria-label="first significand"><span>× 10^</span><input type="number" id="oAe" class="mono-in" style="width:5em" value="3" aria-label="first exponent">
+        <select id="oOp" aria-label="operation"><option>+</option><option>−</option><option>×</option><option>÷</option></select>
+        <input type="text" id="oB" class="mono-in" style="width:7em" value="0.88" aria-label="second significand"><span>× 10^</span><input type="number" id="oBe" class="mono-in" style="width:5em" value="3" aria-label="second exponent"><button class="btn" id="oGo">Go</button></div>
+      <div class="row"><span class="muted">Lecture examples:</span><span class="chips" id="oEx"></span></div>
+      <ol class="steps2" id="oSteps"></ol>
+      <div class="cheat"><b>Remember</b><ol><li><b>+ and −</b>: align (same exponent) → add or subtract → normalise.</li><li><b>×</b>: multiply the significands, <b>add</b> the exponents → normalise. No alignment.</li><li><b>÷</b>: divide the significands, <b>subtract</b> the exponents → normalise. No remainder.</li><li>Possible errors: overflow, underflow, inexact result (and divide by zero).</li></ol></div>
+    </div>
+    <div class="card">
+      <h2>Remainder: s REM t = s − t × NINT(s / t)</h2>
+      <p class="muted">NINT = round to the nearest integer. The result can be negative.</p>
+      <div class="row"><input type="text" id="rS" class="mono-in" style="width:7em" value="17" aria-label="s"><span>REM</span><input type="text" id="rT" class="mono-in" style="width:7em" value="5" aria-label="t"><button class="btn" id="rGo">Compute</button></div>
+      <div class="actbox" id="rOut"></div>
+    </div>
+  </section>
+
+  <section id="p6" class="wrap" style="gap:16px" hidden>
+    <div class="card">
+      <h2>The FPU stack: ST(0) … ST(7)</h2>
+      <div class="life"><b>Real life</b>A stack of plates at the canteen: you put a plate on top (<code>fld</code> = push) and you take the top plate (<code>fstp</code> = pop). Operations always use the plates on top: ST(0) is the top.</div>
+      <div class="grid2">
+        <div>
+          <h3 style="margin-bottom:6px">Data registers and tags</h3>
+          <div class="scroll"><table class="t" id="stk"></table></div>
+          <p class="muted" style="font-size:.9rem">Tag: 00 valid · 01 zero · 10 invalid (∞ or NaN) · 11 empty</p>
+          <h3 style="margin:10px 0 6px">Memory</h3>
+          <div class="row" id="memv"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+          <div class="chips" role="group" aria-label="Mode"><button data-fm="prog" aria-pressed="true">Lecture program: square root</button><button data-fm="free" aria-pressed="false">Free play</button></div>
+          <div id="fProg"><div class="code" id="prog"></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="fReset">Reset</button><button class="btn" id="fStep">Next instruction ▶</button><button class="btn ghost" id="fRun">Run to the end</button></div></div>
+          <div id="fFree" hidden><div class="row" id="fBtns"></div></div>
+          <div class="actbox" id="fAct"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="p4" class="wrap" style="gap:16px" hidden>
+    <div class="card">
+      <h2>Practice like in the exam</h2>
+      <div class="row"><div class="chips" role="group" aria-label="Direction"><button data-pd="enc" aria-pressed="true">Decimal → IEEE</button><button data-pd="dec" aria-pressed="false">IEEE → decimal</button></div><button class="btn ghost" id="pNew">New question</button></div>
+      <p class="big" id="pQ"></p>
+      <div id="pForm"></div>
+      <div class="row"><button class="btn" id="pCheck">Check</button><button class="btn ghost" id="pSolve">See it step by step</button><span class="fb" id="pFb"></span></div>
+    </div>
+  </section>
+  <p class="muted" style="font-size:.9rem">Every answer on this page is computed exactly and checked against your computer’s own float encoding.</p>
+</div>
+<script>
+const FMT={32:{e:8,m:23,bias:127,name:'short'},64:{e:11,m:52,bias:1023,name:'long'},80:{e:15,m:64,bias:16383,name:'extended',explicit:true}};
+function parseDec(str){const s=String(str).trim().replace(/,/g,'.');const m=s.match(/^([+-]?)(\d*)(?:\.(\d*))?$/);if(!m||(m[2]===''&&(m[3]||'')===''))return null;
+  const ip=BigInt(m[2]||'0'),fd=(m[3]||'').replace(/0+$/,'');const den=10n**BigInt(fd.length);const num=BigInt(fd||'0');return {neg:m[1]==='-',ip,num,den,fd,txt:(m[1]==='-'?'-':'')+(m[2]||'0').replace(/^0+(?=\d)/,'')+(fd?'.'+fd:'')}}
+function intSteps(n){const rows=[];if(n===0n)return {bits:'0',rows:[]};let x=n;while(x>0n){rows.push({n:x,q:x/2n,r:x%2n});x=x/2n}return {bits:rows.map(r=>r.r).reverse().join(''),rows}}
+function fracSteps(num,den,maxBits){const rows=[];let x=num;for(let i=0;i<maxBits&&x!==0n;i++){const y=x*2n;const b=y>=den?1:0;rows.push({x,y,b,after:b?y-den:y});x=b?y-den:y}return {rows}}
+function toHex(bits){let h='';for(let i=0;i<bits.length;i+=4)h+=parseInt(bits.slice(i,i+4),2).toString(16).toUpperCase();return h}
+function incBin(s){const a=[...s];for(let i=a.length-1;i>=0;i--){if(a[i]==='0'){a[i]='1';return a.join('')}a[i]='0'}return null}
+// generic encoder from exact parts (round to nearest even)
+function encodeExact(neg,ib,fb,exact,w){const F=FMT[w];let e,raw;if(ib!=='0'){e=ib.length-1;raw=ib.slice(1)+fb}else{const i=fb.indexOf('1');if(i<0)return null;e=-(i+1);raw=fb.slice(i+1)}
+  const keep=F.explicit?F.m-1:F.m;let mant=raw.slice(0,keep).padEnd(keep,'0');const r=raw[keep]==='1';const sticky=raw.slice(keep+1).includes('1')||!exact;
+  if(r&&(sticky||mant.endsWith('1'))){const inc=incBin(mant);if(inc===null){mant='0'.repeat(keep);e++}else mant=inc}
+  const E=e+F.bias;if(E<=0||E>=2**F.e-1)return null;return {bits:(neg?'1':'0')+E.toString(2).padStart(F.e,'0')+(F.explicit?'1':'')+mant,e,raw,E}}
+function binToDec(intB,fracB){const ip=intB?BigInt('0b'+intB):0n;let num=0n,den=1n;for(const c of fracB){den*=2n;num=num*2n+BigInt(+c)}
+  if(num===0n)return ip.toString();const k=fracB.length;const scaled=num*(10n**BigInt(k))/den;return ip.toString()+'.'+scaled.toString().padStart(k,'0').replace(/0+$/,'')}
+function nativeBits(v,w){const dv=new DataView(new ArrayBuffer(8));let b='';if(w===32){dv.setFloat32(0,v);for(let i=0;i<4;i++)b+=dv.getUint8(i).toString(2).padStart(8,'0')}else{dv.setFloat64(0,v);for(let i=0;i<8;i++)b+=dv.getUint8(i).toString(2).padStart(8,'0')}return b}
+function decodeBits(bits){const w=bits.length;const F=FMT[w];const s=bits[0],eb=bits.slice(1,1+F.e),m=bits.slice(1+F.e);const E=parseInt(eb,2);
+  const special=E===0||E===2**F.e-1;const sig=F.explicit?m:'1'+m;return {w,F,s,eb,m,E,e:E-F.bias,special,sig}}
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem('fp-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('fp-'+k,JSON.stringify(v))}catch(e){}}};
+const TABS=[['p1','1 · The idea','Normalised, biased exponent'],['p2','2 · Decimal → float','Short, long, extended'],['p3','3 · Float → decimal','Step by step'],['p5','4 · Operations','+ − × ÷ and REM'],['p6','5 · FPU stack','ST(0)…ST(7), instructions'],['p4','6 · Practice','Like the exam']];
+$('#tabs').innerHTML=TABS.map(([id,a,b])=>`<button role="tab" data-tab="${id}" aria-selected="false"><b>${a}</b><span>${b}</span></button>`).join('');
+$$('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function tab(id){$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===id));TABS.forEach(([t])=>$('#'+t).hidden=t!==id);store.set('tab',id)}
+$('#pt3').textContent=`0.1 + 0.2 = ${0.1+0.2}`;
+const sub=n=>`<sub>${n}</sub>`;
+function strip(w,bits,show,fresh){const F=FMT[w];const parts=[['sg','Sign',0,1],['ex','Exponent',1,1+F.e],['mn',F.explicit?'Significand (1 written)':'Significand / mantissa',1+F.e,w]];
+  return parts.map(([c,n,a,b])=>`<div class="grp ${c}"><span>${n} (${b-a})</span><div class="cells">${[...Array(b-a).keys()].map(i=>{const on=show[c];return `<i class="${on?'':'empty'}${on&&fresh===c?' new':''}">${on?bits[a+i]:'·'}</i>`}).join('')}</div></div>`).join('')}
+const fmtFrac=(x,den,k)=>{const ip=x/den,f=x%den;return `${ip}.${f.toString().padStart(k,'0')}`.replace(/\.?0+$/,m=>m.startsWith('.')?'.0':'')};
+function fracDec(x,den,k){if(k===0)return '0';const s=(x).toString().padStart(k,'0');return '0.'+s.replace(/0+$/,'')||'0'}
+// ---------- encode ----------
+let W=32,DS=[],dk=0,DCUR=null;
+function buildEnc(txt){const p=parseDec(txt);if(!p)return {err:'Type a number like -12.4375 or 0.1'};const F=FMT[W];
+  if(p.ip===0n&&p.num===0n)return {zero:true,bits:(p.neg?'1':'0')+'0'.repeat(W-1),p};
+  if(p.ip>10n**30n)return {err:'Too big for this page.'};
+  const I=intSteps(p.ip),Fs=fracSteps(p.num,p.den,12);const k=p.fd.length;
+  let fb='',x=p.num;for(let i=0;i<400&&x!==0n;i++){x*=2n;if(x>=p.den){fb+='1';x-=p.den}else fb+='0'}const exact=x===0n;
+  const ib=I.bits;const r=encodeExact(p.neg,ib,fb,exact,W);if(!r)return {err:'This number is too small or too big for the normal method. Try a number between 0.0001 and 1 000 000.'};
+  const bits=r.bits;const keep=F.explicit?F.m-1:F.m;const mAct=bits.slice(1+F.e),eAct=bits.slice(1,1+F.e);
+  const rounded=r.raw.length>keep||!exact;return {p,bits,I,Fs,fb,exact,ib,e:r.e,raw:r.raw,E:r.E,eAct,mAct,rounded,k,keep}}
+function storedValue(bits){const D=decodeBits(bits);if(D.special)return null;let digits=D.sig.replace(/0+$/,'')||'1';const pos=1+D.e;let ib,fb;
+  if(pos<=0){ib='0';fb='0'.repeat(-pos)+digits}else if(pos>=digits.length){ib=digits+'0'.repeat(pos-digits.length);fb=''}else{ib=digits.slice(0,pos);fb=digits.slice(pos)}
+  return {ib,fb,val:(D.s==='1'?'-':'')+binToDec(ib.replace(/^0+(?=.)/,''),fb),D}}
+const short=s=>s.length>26?s.slice(0,26)+'…':s;
+function encSteps(R){const F=FMT[W],p=R.p;const S=[];const neg=p.neg;
+  if(R.zero){return [{t:'Zero is special',v:`<p class="big">${strip(W,R.bits,{sg:1,ex:1,mn:1})}</p>`,a:['Zero cannot be written as 1.xxx × 2^e.','IEEE 754 keeps a special pattern for it: exponent all 0s and mantissa all 0s.','(+0 has sign 0, −0 has sign 1.)'],show:{sg:1,ex:1,mn:1}}]}
+  const absTxt=p.txt.replace('-','');
+  S.push({t:'Step 1 · The sign',v:`<p class="big"><span style="color:var(--bad)">${neg?'−':'+'}</span>${esc(absTxt)}</p>`,a:[`The number is ${neg?'negative':'positive'}, so the sign bit is <b>${neg?1:0}</b>.`,'From now on we work with the number without its sign: '+esc(absTxt)+'.'],show:{sg:1},fresh:'sg'});
+  const iRows=R.I.rows;S.push({t:`Step 2 · Integer part ${p.ip} → binary`,v:p.ip===0n?'<p class="big">0 → 0</p>':`<div class="scroll"><table class="t"><tr><th>number</th><th>÷ 2 =</th><th>remainder</th></tr>${iRows.map(r=>`<tr><td>${r.n}</td><td>${r.q}</td><td class="hl">${r.r}</td></tr>`).join('')}</table></div>`,
+    a:p.ip===0n?['The integer part is 0, so it is just 0 in binary.']:['Divide by 2 again and again, and write the remainder (0 or 1) each time.','Stop when you reach 0.',`Read the remainders from the <b>bottom to the top</b>: ${p.ip} = <b>${R.ib}${sub(2)}</b>.`],show:{sg:1}});
+  if(p.num===0n)S.push({t:'Step 3 · Fraction part',v:'<p class="big">no fraction → nothing after the point</p>',a:['There is no fractional part, so there are no bits after the point.'],show:{sg:1}});
+  else{const rows=R.Fs.rows;S.push({t:`Step 3 · Fraction part 0.${p.fd} → binary`,v:`<div class="scroll"><table class="t"><tr><th>fraction</th><th>× 2 =</th><th>bit</th><th>keep</th></tr>${rows.map(r=>`<tr><td>${fracDec(r.x,p.den,R.k)}</td><td>${fmtFrac(r.y,p.den,R.k)}</td><td class="hl">${r.b}</td><td>${fracDec(r.after,p.den,R.k)}</td></tr>`).join('')}</table></div>`,
+    a:['Multiply the fraction by 2.','If the result is 1 or more, write <b>1</b> and keep only the part after the point; otherwise write <b>0</b>.',R.exact?`Stop when the fraction becomes 0. Read the bits from the <b>top to the bottom</b>: 0.${p.fd} = <b>0.${R.fb}${sub(2)}</b>.`:`It never reaches 0: the pattern repeats forever (like 1/3 = 0.333… in decimal). We keep enough bits and the computer rounds at the end: 0.${p.fd} = <b>0.${R.fb.slice(0,16)}…${sub(2)}</b>.`],show:{sg:1}})}
+  const fShow=R.fb.length>24?R.fb.slice(0,24)+'…':R.fb;
+  S.push({t:'Step 4 · Put the two parts together',v:`<p class="big">${R.ib}<span class="pt">.</span>${fShow||'0'}${sub(2)}</p>`,a:[`Integer part, then the point, then the fraction part: ${esc(absTxt)} = <b>${R.ib}.${fShow||'0'}${sub(2)}</b>.`],show:{sg:1}});
+  const after=R.raw.length>24?R.raw.slice(0,24)+'…':R.raw;const moves=Math.abs(R.e);
+  S.push({t:'Step 5 · Normalise: 1.xxxx × 2^e',v:`<p class="big">${R.ib}<span class="pt">.</span>${fShow||'0'}</p><p class="big">= 1<span class="pt">.</span>${after||'0'} × 2<sup>${R.e}</sup></p>`,
+    a:['Move the point until there is exactly <b>one 1</b> in front of it.',R.e>0?`The point moves <b>${moves} places to the left</b> → the exponent is <b>+${R.e}</b>.`:R.e<0?`The point moves <b>${moves} place${moves>1?'s':''} to the right</b> → the exponent is <b>${R.e}</b> (negative).`:'The point does not move → the exponent is <b>0</b>.','Check: left = bigger exponent, right = smaller (negative) exponent.'],show:{sg:1}});
+  const Eb=R.E.toString(2).padStart(F.e,'0');const pv=[...Array(F.e).keys()].map(i=>2**(F.e-1-i));
+  S.push({t:`Step 6 · Exponent: e + ${F.bias}`,v:`<p class="big">${R.e} + ${F.bias} = ${R.E}</p><div class="scroll"><table class="t"><tr>${pv.map(x=>`<th>${x}</th>`).join('')}</tr><tr>${[...Eb].map(b=>`<td class="${b==='1'?'hl':''}">${b}</td>`).join('')}</tr></table></div>`,
+    a:[`The exponent is stored with a bias: e + ${F.bias} = ${R.e} + ${F.bias} = <b>${R.E}</b>. (The bias makes negative exponents positive.)`,`Write ${R.E} in ${F.e} bits with the place values: ${pv.filter((x,i)=>Eb[i]==='1').join(' + ')} = ${R.E}.`,`Exponent = <b>${Eb}</b>.`],show:{sg:1,ex:1},fresh:'ex'});
+  const shown=R.raw.slice(0,R.keep);
+  S.push({t:'Step 7 · Significand (mantissa): the bits after the point',v:`<p class="big"><span class="muted">1.</span><span style="color:var(--accent)">${shown}</span>${R.raw.length>R.keep?'<s class="muted">'+R.raw.slice(R.keep,R.keep+6)+'…</s>':''}<span class="muted">${'0'.repeat(Math.max(0,R.keep-shown.length))}</span></p>`,
+    a:[F.explicit?'Extended format is different: the “1” in front IS stored (it is the first of the 64 bits).':'Do not store the “1.” in front: it is always 1, so it is implied (the hidden bit).',`Copy the bits after the point${shown.length<R.keep?`, then add 0s on the right until you have ${F.m} bits`:`, keep the first ${R.keep}`}.`,...(R.rounded?[`The bits do not stop, so the computer <b>rounds</b> to the nearest value. Stored: <b>${short(R.mAct)}</b>.`]:[`Significand field = <b>${short(R.mAct)}</b>.`])],show:{sg:1,ex:1,mn:1},fresh:'mn'});
+  const hex=toHex(R.bits);const g=R.bits.match(/.{4}/g);
+  S.push({t:'Step 8 · Assemble and write in hex',v:`<p class="big" style="font-size:1.1rem">${g.map((x,i)=>`<span style="margin-right:6px">${x}</span>`).join('')}</p><p class="big">= ${hex}${sub(16)}</p>`,
+    a:[`Sign | Exponent | Mantissa = <b>${R.bits[0]} ${R.bits.slice(1,1+F.e)} ${R.bits.slice(1+F.e)}</b>.`,'Cut the bits into groups of 4 and turn each group into one hex digit (1010 = A … 1111 = F).',`Answer: <b>${hex}</b>.`,...(R.rounded?[`The stored value is ${short(storedValue(R.bits).val)}, very close to ${esc(p.txt)} but not exactly equal (inexact result).`]:[])],show:{sg:1,ex:1,mn:1}});
+  return S}
+function drawD(){const st=DS[dk];$('#dStepT').textContent=`Decimal → ${FMT[W].name} (${W}-bit)`;$('#dStepN').textContent=`Step ${dk+1} of ${DS.length}`;$('#dTitle').textContent=st.t;$('#dView').innerHTML=st.v;
+  $('#dAct').innerHTML=`<b>What we do</b><ol>${st.a.map(x=>`<li>${x}</li>`).join('')}</ol>`;$('#dStrip').innerHTML=strip(W,DCUR.bits,st.show,st.fresh);
+  $('#dBack').disabled=dk===0;$('#dNext').disabled=dk===DS.length-1;if(!$('#dPaper').hidden)$('#dPaper').innerHTML=paperEnc()}
+function startD(){const R=buildEnc($('#dIn').value);$('#dErr').textContent=R.err||'';if(R.err)return;DCUR=R;DS=encSteps(R);dk=0;drawD()}
+$('#dGo').onclick=startD;$('#dIn').onkeydown=e=>{if(e.key==='Enter')startD()};
+$('#dNext').onclick=()=>{if(dk<DS.length-1){dk++;drawD()}};$('#dBack').onclick=()=>{if(dk>0){dk--;drawD()}};
+$('#dEx').innerHTML=['-12.4375','34.625','12.3125','1.5625','-0.15625','0.1'].map(x=>`<button data-dx="${x}">${x}</button>`).join('');
+$$('[data-dx]').forEach(b=>b.onclick=()=>{$('#dIn').value=b.dataset.dx;startD()});
+$$('[data-w]').forEach(b=>b.onclick=()=>{W=+b.dataset.w;$$('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b));startD()});
+function paperEnc(){const R=DCUR,F=FMT[W];if(R.zero)return 'Zero: exponent and significand all 0s.';const p=R.p,abs=p.txt.replace('-','');const L=[];
+  L.push(`<div class="st">Step 1: Sign</div><div>${p.neg?'Negative':'Positive'} → S = ${p.neg?1:0}</div>`);
+  L.push(`<div class="st">Step 2: Convert to binary</div><div>${p.ip} = ${R.ib}${sub(2)}${p.num?` ; 0.${p.fd} = 0.${R.exact?R.fb:R.fb.slice(0,12)+'…'}${sub(2)}`:''}</div><div>${abs} = ${R.ib}.${(R.exact?R.fb:R.fb.slice(0,12)+'…')||'0'}${sub(2)}</div>`);
+  L.push(`<div class="st">Step 3: Normalise</div><div>= 1.${(R.raw.length>20?R.raw.slice(0,20)+'…':R.raw)||'0'} × 2<sup>${R.e}</sup></div>`);
+  L.push(`<div class="st">Step 4: Biased exponent</div><div>E = ${R.e} + ${F.bias} = ${R.E} = ${R.eAct}${sub(2)}</div>`);
+  L.push(`<div class="st">Step 5: Significand (${F.m} bits${F.explicit?', 1 written':', 1 implied'})</div><div style="word-break:break-all">M = ${R.mAct}</div>`);
+  L.push(`<div class="st">Step 6: Answer</div><div style="word-break:break-all">${R.bits[0]} | ${R.eAct} | ${R.mAct}</div><div>= <span class="fin">${toHex(R.bits)}${sub(16)}</span></div>`);return L.join('')}
+$('#dPBtn').onclick=()=>{const p=$('#dPaper');p.hidden=!p.hidden;$('#dPBtn').textContent=p.hidden?'Show the model answer':'Hide the model answer';if(!p.hidden)p.innerHTML=paperEnc()};
+// ---------- decode ----------
+let BS=[],bk=0,BCUR=null;
+function readBits(s){s=s.replace(/\s|_/g,'').replace(/^0x/i,'').replace(/h$/i,'');if(/^[01]+$/.test(s)&&[32,64,80].includes(s.length))return s;if(/^[0-9a-f]+$/i.test(s)&&[8,16,20].includes(s.length))return [...s].map(c=>parseInt(c,16).toString(2).padStart(4,'0')).join('');return null}
+function decSteps(bits){const D=decodeBits(bits),F=D.F,w=D.w;const S=[];const show={sg:1,ex:1,mn:1};
+  S.push({t:`Step 1 · Split the ${w} bits (${F.name})`,v:`<p class="big" style="font-size:1.05rem">${toHex(bits)}h = ${bits.match(/.{4}/g).join(' ')}</p>`,a:['Write each hex digit as 4 bits.',`Cut: <b>1</b> bit sign | <b>${F.e}</b> bits exponent | <b>${F.m}</b> bits significand.`,`S = ${D.s}, E = ${D.eb}, M = ${short(D.m)}`],show});
+  S.push({t:'Step 2 · The sign',v:`<p class="big">S = ${D.s} → ${D.s==='1'?'negative (−)':'positive (+)'}</p>`,a:[`0 means positive, 1 means negative. Here S = ${D.s}.`],show});
+  if(D.special){const mz=!/1/.test(F.explicit?D.m.slice(1):D.m);S.push({t:'Special pattern',v:`<p class="big">E = ${D.eb}</p>`,a:[D.E===0?(mz?'Exponent all 0s and significand all 0s: this is <b>zero</b>.':'Exponent all 0s with a non-zero significand: a very tiny (denormal) number, outside the normal method.'):(mz?'Exponent all 1s and significand 0: <b>infinity</b>.':'Exponent all 1s with a non-zero significand: <b>NaN</b> (Not a Number).')],show});BCUR={bits,D};return S}
+  const nb=F.e;const pvTxt=nb<=8?[...Array(nb).keys()].map(i=>2**(nb-1-i)).filter((x,i)=>D.eb[i]==='1').join(' + ')+' = ':'';
+  S.push({t:`Step 3 · The exponent: E − ${F.bias}`,v:`<p class="big">${D.eb}${sub(2)} = ${D.E}</p><p class="big">${D.E} − ${F.bias} = ${D.e}</p>`,a:[`Read the exponent bits as a normal number: ${pvTxt}<b>${D.E}</b>.`,`Remove the bias: ${D.E} − ${F.bias} = <b>${D.e}</b>. (Lecture: exponent 135 → 135 − 127 = 2⁸.)`],show});
+  const mt=D.sig.slice(1).replace(/0+$/,'');
+  S.push({t:F.explicit?'Step 4 · Read the significand (its 1 is written)':'Step 4 · Put back the implied 1',v:`<p class="big">1<span class="pt">.</span>${short(mt)||'0'} × 2<sup>${D.e}</sup></p>`,a:[F.explicit?'In extended format the first significand bit is the 1 before the point.':'Write “1.” and then the significand bits (drop the 0s at the end).',`Value = <b>1.${short(mt)||'0'} × 2^${D.e}</b>.`],show});
+  const sv=storedValue(bits);const {ib,fb}=sv;
+  S.push({t:`Step 5 · Move the point ${Math.abs(D.e)} place${Math.abs(D.e)===1?'':'s'} ${D.e>=0?'right':'left'}`,v:`<p class="big">${ib}<span class="pt">.</span>${short(fb)||'0'}${sub(2)}</p>`,a:[D.e>=0?`The exponent is +${D.e}: move the point ${D.e} places to the <b>right</b>.`:`The exponent is ${D.e}: move the point ${-D.e} places to the <b>left</b> (add 0s in front).`,`Result: <b>${ib}.${short(fb)||'0'}${sub(2)}</b>.`],show});
+  const ipv=[...ib].map((b,i)=>b==='1'?2**(ib.length-1-i):0).filter(Boolean);const fpv=[...fb].slice(0,8).map((b,i)=>b==='1'?`1/${2**(i+1)}`:null).filter(Boolean);
+  const val=sv.val.replace('-','');
+  S.push({t:'Step 6 · Binary → decimal',v:`<p class="big">${short(sv.val)}</p>`,a:[`Integer part ${ib}${sub(2)} = ${ipv.length>6?'…':ipv.join(' + ')||'0'} = <b>${BigInt('0b'+(ib||'0'))}</b>.`,fb.includes('1')?`Fraction part .${short(fb)}${sub(2)} = ${fpv.join(' + ')}${fb.length>8?' + …':''} = <b>0.${short(val.split('.')[1]||'0')}</b>.`:'No fraction part.',`Add the sign: <b>${short(sv.val)}</b>.`],show});
+  BCUR={bits,D,e:D.e,mt,ib,fb,val:sv.val};return S}
+function drawB(){const st=BS[bk];$('#bStepT').textContent=`${BCUR.D?BCUR.D.F.name:''} (${BCUR.bits.length}-bit) → decimal`;$('#bStepN').textContent=`Step ${bk+1} of ${BS.length}`;$('#bTitle').textContent=st.t;$('#bView').innerHTML=st.v;
+  $('#bAct').innerHTML=`<b>What we do</b><ol>${st.a.map(x=>`<li>${x}</li>`).join('')}</ol>`;$('#bStrip').innerHTML=strip(BCUR.bits.length,BCUR.bits,st.show);$('#bBack').disabled=bk===0;$('#bNext').disabled=bk===BS.length-1;if(!$('#bPaper').hidden)$('#bPaper').innerHTML=paperDec()}
+function startB(){const b=readBits($('#bIn').value);$('#bErr').textContent=b?'':'Type 8, 16 or 20 hex digits (like C1470000) or 32/64/80 bits.';if(!b)return;BCUR={bits:b};BS=decSteps(b);bk=0;drawB()}
+$('#bGo').onclick=startB;$('#bIn').onkeydown=e=>{if(e.key==='Enter')startB()};$('#bNext').onclick=()=>{if(bk<BS.length-1){bk++;drawB()}};$('#bBack').onclick=()=>{if(bk>0){bk--;drawB()}};
+$('#bEx').innerHTML=['C1470000','C028E00000000000','C002C700000000000000','3FC80000','420A8000'].map(x=>`<button data-bx="${x}">${x}</button>`).join('');
+$$('[data-bx]').forEach(b=>b.onclick=()=>{$('#bIn').value=b.dataset.bx;startB()});
+function paperDec(){const R=BCUR;if(!R||R.val===undefined)return 'Special value: see the steps.';const D=R.D,F=D.F;
+  return `<div class="st">Step 1: Split</div><div style="word-break:break-all">${R.bits[0]} | ${D.eb} | ${short(D.m)}</div><div class="st">Step 2: Sign</div><div>S = ${D.s} → ${D.s==='1'?'negative':'positive'}</div><div class="st">Step 3: Exponent</div><div>E = ${D.eb}${sub(2)} = ${D.E} ; e = ${D.E} − ${F.bias} = ${D.e}</div><div class="st">Step 4: Normalised form</div><div>1.${short(R.mt)||'0'} × 2<sup>${D.e}</sup></div><div class="st">Step 5: Shift the point</div><div>= ${R.ib}.${short(R.fb)||'0'}${sub(2)}</div><div class="st">Step 6: Decimal</div><div>= <span class="fin">${short(R.val)}</span></div>`}
+$('#bPBtn').onclick=()=>{const p=$('#bPaper');p.hidden=!p.hidden;$('#bPBtn').textContent=p.hidden?'Show the model answer':'Hide the model answer';if(!p.hidden)p.innerHTML=paperDec()};
+// ---------- practice ----------
+let PD='enc',PQ=null;const FR=[0,0.5,0.25,0.75,0.125,0.375,0.625,0.875,0.0625,0.3125];
+function newP(){let v;do{const ip=Math.random()<.2?0:Math.floor(Math.random()*120);v=(Math.random()<.4?-1:1)*(ip+FR[Math.floor(Math.random()*FR.length)])}while(v===0);
+  const bits=nativeBits(v,32);PQ={v,bits};$('#pFb').textContent='';
+  if(PD==='enc'){$('#pQ').innerHTML=`Write <span style="color:var(--accent)">${v}</span> in IEEE 754 single precision.`;
+    $('#pForm').innerHTML=[['pS','Sign (1 bit)','sg'],['pE','Exponent (8 bits)','ex'],['pM','Mantissa (23 bits)','mn'],['pH','Hex (8 digits)','']].map(([id,l,c])=>`<div class="fieldrow" style="margin-bottom:8px"><label for="${id}" class="${c}" style="font-weight:700;color:var(--c,var(--ink))">${l}</label><input type="text" id="${id}" class="mono-in" autocomplete="off"><span class="fb" id="${id}F"></span></div>`).join('')}
+  else{$('#pQ').innerHTML=`What decimal number is <span style="color:var(--accent)">${toHex(bits)}</span>${sub(16)}?`;
+    $('#pForm').innerHTML=`<div class="fieldrow"><label for="pD" style="font-weight:700">Decimal value</label><input type="text" id="pD" class="mono-in" autocomplete="off"><span class="fb" id="pDF"></span></div>`}}
+$$('[data-pd]').forEach(b=>b.onclick=()=>{PD=b.dataset.pd;$$('[data-pd]').forEach(x=>x.setAttribute('aria-pressed',x===b));newP()});
+$('#pNew').onclick=newP;
+$('#pCheck').onclick=()=>{const b=PQ.bits;let ok=0,n=0;const mark=(id,good)=>{n++;if(good)ok++;$('#'+id).className='mono-in '+(good?'good':'bad');$('#'+id+'F').textContent=good?'✓':'✗';$('#'+id+'F').className='fb '+(good?'ok':'no')};
+  if(PD==='enc'){const c=id=>$('#'+id).value.replace(/\s|_/g,'');mark('pS',c('pS')===b[0]);mark('pE',c('pE')===b.slice(1,9));mark('pM',c('pM')===b.slice(9)||(c('pM').length<23&&c('pM').padEnd(23,'0')===b.slice(9)&&false));mark('pH',c('pH').toUpperCase().replace(/^0X/,'')===toHex(b))}
+  else{const p=parseDec($('#pD').value);mark('pD',!!p&&Number(p.txt)===PQ.v)}
+  $('#pFb').className='fb '+(ok===n?'ok':'no');$('#pFb').textContent=ok===n?'All correct!':`${ok} of ${n} correct. Press “See it step by step”.`};
+$('#pSolve').onclick=()=>{if(PD==='enc'){W=32;$$('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.w==='32'));$('#dIn').value=String(PQ.v);tab('p2');startD()}else{$('#bIn').value=toHex(PQ.bits);tab('p3');startB()}window.scrollTo({top:0})};
+
+// ---------- normalised quiz ----------
+const NQ=[['+3.14159 × 10<sup>2</sup>',1,'1 ≤ 3.14159 < 10 and the exponent is whole.'],['+15.6 × 10<sup>4</sup>',0,'15.6 is bigger than the radix 10: write 1.56 × 10⁵.'],['−0.0071 × 10<sup>5</sup>',0,'0.0071 is smaller than 1: write −7.1 × 10².'],['−9.99 × 10<sup>−3</sup>',1,'The exponent can be negative; 9.99 is between 1 and 10.'],['+2.5 × 10<sup>1.5</sup>',0,'The exponent must be a whole number.'],['+1.0 × 10<sup>0</sup>',1,'1.0 is allowed: the rule is 1 ≤ significand.'],['+10.0 × 10<sup>2</sup>',0,'10 is not smaller than the radix 10: write 1.0 × 10³.'],['1.0110<sub>2</sub> × 2<sup>3</sup>',1,'In binary the significand must be ≥ 1 and < 2: 1.0110 is fine.'],['10.11<sub>2</sub> × 2<sup>2</sup>',0,'10.11₂ is 2.75, not smaller than the radix 2: write 1.011₂ × 2³.'],['0.101<sub>2</sub> × 2<sup>4</sup>',0,'0.101₂ is smaller than 1: write 1.01₂ × 2³.']];
+let nq=0;function drawN(){$('#nQ').innerHTML=NQ[nq][0];$('#nFb').textContent=''}
+$$('[data-nq]').forEach(b=>b.onclick=()=>{const ok=(b.dataset.nq==='yes')===!!NQ[nq][1];$('#nFb').className='fb '+(ok?'ok':'no');$('#nFb').innerHTML=(ok?'Right. ':'Not quite. ')+NQ[nq][2]});
+$('#nNext').onclick=()=>{nq=(nq+1)%NQ.length;drawN()};drawN();
+function drawBias(){const E=+$('#bias').value;const e=E-127;$('#biasOut').innerHTML=`${E.toString(2).padStart(8,'0')}<sub>2</sub> = ${E} → ${E} − 127 = ${e} → × 2<sup>${e}</sup>`}
+$('#bias').oninput=drawBias;drawBias();
+// ---------- exact decimals ----------
+const D10=s=>{const m=String(s).trim().replace(/[−–]/g,'-').match(/^([+-]?)(\d*)(?:\.(\d*))?$/);if(!m||(m[2]===''&&(m[3]||'')===''))return null;const f=m[3]||'';return {n:BigInt((m[1]==='-'?'-':'')+((m[2]||'0')+f)),s:f.length}};
+const P10=k=>10n**BigInt(k);
+function dfmt(d){let neg=d.n<0n,n=neg?-d.n:d.n;let str=n.toString().padStart(d.s+1,'0');let ip=str.slice(0,str.length-d.s),fp=d.s?str.slice(-d.s).replace(/0+$/,''):'';return (neg?'−':'')+ip+(fp?'.'+fp:'')}
+function sameScale(a,b){const s=Math.max(a.s,b.s);return [a.n*P10(s-a.s),b.n*P10(s-b.s),s]}
+const dadd=(a,b)=>{const [x,y,s]=sameScale(a,b);return {n:x+y,s}},dsub=(a,b)=>{const [x,y,s]=sameScale(a,b);return {n:x-y,s}};
+const dmul=(a,b)=>({n:a.n*b.n,s:a.s+b.s});
+function ddiv(a,b,P=10){const num=a.n*P10(b.s+P),den=b.n*P10(a.s);return {d:{n:num/den,s:P},exact:num%den===0n}}
+const shiftL=(d,k)=>({n:d.n,s:d.s+k});// divide by 10^k
+const shiftR=(d,k)=>d.s>=k?{n:d.n,s:d.s-k}:{n:d.n*P10(k-d.s),s:0};// multiply by 10^k
+const dabs=d=>({n:d.n<0n?-d.n:d.n,s:d.s});const dcmp=(a,b)=>{const [x,y]=sameScale(a,b);return x<y?-1:x>y?1:0};
+const sci=(m,e)=>`<span class="mono">${dfmt(m)} × 10<sup>${e}</sup></span>`;
+function normalise(m,e,out){if(m.n===0n){out.push(['Normalise','The result is 0: nothing to normalise.',sci(m,e)]);return [m,e]}let moved=0;const ten={n:10n,s:0},one={n:1n,s:0};
+  while(dcmp(dabs(m),ten)>=0){m=shiftL(m,1);e++;moved++}if(moved){out.push(['Normalise',`The significand is 10 or more: move the point ${moved} place${moved>1?'s':''} left and add ${moved} to the exponent.`,sci(m,e)]);return [m,e]}
+  while(dcmp(dabs(m),one)<0){m=shiftR(m,1);e--;moved++}out.push(['Normalise',moved?`The significand is smaller than 1: move the point ${moved} place${moved>1?'s':''} right and take ${moved} from the exponent.`:'1 ≤ significand < 10 already: it is normalised.',sci(m,e)]);return [m,e]}
+function runOp(){const A=D10($('#oA').value),B=D10($('#oB').value),ae=parseInt($('#oAe').value,10),be=parseInt($('#oBe').value,10),op=$('#oOp').value;
+  if(!A||!B||isNaN(ae)||isNaN(be)){$('#oSteps').innerHTML='<li><div>Type two numbers and two whole exponents.</div></li>';return}
+  const S=[['Start',`${op==='+'?'Add':op==='−'?'Subtract':op==='×'?'Multiply':'Divide'} the two numbers.`,`${sci(A,ae)} ${op} ${sci(B,be)}`]];let m,e;
+  if(op==='+'||op==='−'){let a=A,b=B,E=ae;if(ae!==be){const d=Math.abs(ae-be);if(ae<be){a=shiftL(A,d);E=be;S.push(['Align',`The exponents are different (${ae} and ${be}). Move the point of the first number ${d} place${d>1?'s':''} left so it also has exponent ${be}.`,`${sci(a,be)} ${op} ${sci(B,be)}`])}else{b=shiftL(B,d);S.push(['Align',`The exponents are different (${ae} and ${be}). Move the point of the second number ${d} place${d>1?'s':''} left so it also has exponent ${ae}.`,`${sci(A,ae)} ${op} ${sci(b,ae)}`])}}
+    else S.push(['Align','Same exponent already: no alignment needed.',`${sci(a,E)} ${op} ${sci(b,E)}`]);
+    m=op==='+'?dadd(a,b):dsub(a,b);e=E;S.push([op==='+'?'Add':'Subtract',`${op==='+'?'Add':'Subtract'} the significands only. The exponent stays ${E}.`,`${dfmt(a)} ${op} ${dfmt(b)} = ${dfmt(m)} → ${sci(m,e)}`])}
+  else if(op==='×'){m=dmul(A,B);e=ae+be;S.push(['Multiply','No alignment. Multiply the significands.',`${dfmt(A)} × ${dfmt(B)} = ${dfmt(m)}`]);S.push(['Add the exponents','',`${ae} + ${be} = ${e} → ${sci(m,e)}`])}
+  else{if(B.n===0n){S.push(['Error','Division by zero: the FPU reports an error.','']);draw();return}const r=ddiv(A,B);m=r.d;e=ae-be;S.push(['Divide',`No alignment. Divide the significands${r.exact?'':' (it does not stop: inexact result, rounded)'}.`,`${dfmt(A)} ÷ ${dfmt(B)} = ${dfmt(m)}`]);S.push(['Subtract the exponents','',`${ae} − ${be} = ${e} → ${sci(m,e)}`])}
+  normalise(m,e,S);draw();
+  function draw(){$('#oSteps').innerHTML=S.map(([l,t,x])=>`<li><div><span class="ln">${l}</span>${t?`<p>${t}</p>`:''}${x?`<p class="mono">${x}</p>`:''}</div></li>`).join('')}}
+$('#oGo').onclick=runOp;
+const OEX=[['2.34',3,'+','0.88',3],['6.22',8,'+','3.93',8],['6.44',4,'−','6.23',4],['2.4',-3,'×','6.3',2],['1.86',13,'÷','7.44',5],['9.5',2,'+','7.25',0]];
+$('#oEx').innerHTML=OEX.map((x,i)=>`<button data-ox="${i}">${x[0]}×10^${x[1]} ${x[2]} ${x[3]}×10^${x[4]}</button>`).join('');
+$$('[data-ox]').forEach(b=>b.onclick=()=>{const x=OEX[+b.dataset.ox];$('#oA').value=x[0];$('#oAe').value=x[1];$('#oOp').value=x[2];$('#oB').value=x[3];$('#oBe').value=x[4];runOp()});
+function runRem(){const s=D10($('#rS').value),t=D10($('#rT').value);if(!s||!t){$('#rOut').innerHTML='Type two numbers.';return}if(t.n===0n){$('#rOut').innerHTML='<b>Error</b><ol><li>t = 0: the division s / t is a divide-by-zero attempt.</li></ol>';return}
+  const [x,y]=sameScale(s,t);let q=x/y,r=x%y;if(r!==0n){const twice=2n*(r<0n?-r:r),ay=y<0n?-y:y;if(twice>ay||(twice===ay&&(q%2n!==0n)))q+=((x<0n)!==(y<0n))?-1n:1n}
+  const res=dsub(s,dmul(t,{n:q,s:0}));const ratio=ddiv(s,t,6);
+  $('#rOut').innerHTML=`<b>Step by step</b><ol><li>s / t = ${dfmt(s)} / ${dfmt(t)} = ${dfmt(ratio.d)}${ratio.exact?'':'…'}</li><li>NINT = nearest integer = <b>${q}</b></li><li>s − t × NINT = ${dfmt(s)} − ${dfmt(t)} × ${q} = <b>${dfmt(res)}</b></li></ol>`}
+$('#rGo').onclick=runRem;
+// ---------- FPU stack ----------
+const fmtN=x=>Number.isNaN(x)?'NaN':!isFinite(x)?(x>0?'+∞':'−∞'):String(+x.toPrecision(10));
+const tagOf=x=>x===undefined?'11':x===0?'01':!isFinite(x)||Number.isNaN(x)?'10':'00';
+const TAGW={'00':'valid','01':'zero','10':'invalid','11':'empty'};
+let ST=[],MEM={A:2,Two:2,MaxRelErr:5e-7,Xold:NaN,Xnew:NaN},FL={C3:0,C0:0},AH=null,pc=0,lastAct='',iter=0;
+const PROG=[['fld1','Xnew = 1.0'],['fstp Xnew',''],['REPEAT:',''],['fld Xnew','Xold = Xnew'],['fst Xold',''],['fld A','Xnew = (A/Xold + Xold) / 2'],['fld Xold',''],['fdiv',''],['fld Xold',''],['fadd',''],['fld Two',''],['fdiv',''],['fst Xnew',''],['fsub','test MaxRelErr*Xnew > |Xnew − Xold|'],['fabs',''],['fld MaxRelErr',''],['fld Xnew',''],['fmul',''],['fcompp',''],['fstsw TestResult','copy the FPU flags to the CPU flags'],['sahf',''],['jna REPEAT','UNTIL MaxRelErr*Xnew > |Xnew − Xold|'],['fld Xnew','return Xnew on the FPU stack'],['ret','']];
+function push(x){if(ST.length>=8)return 'Stack overflow: all 8 registers are full!';ST.unshift(x);return ''}
+function pop(){return ST.shift()}
+function exec(ins){const [op,arg]=ins.split(/\s+/);const t0=ST[0],t1=ST[1];let msg='';
+  const need=k=>{if(ST.length<k){msg=`Stack underflow: ${op} needs ${k} value${k>1?'s':''} on the stack.`;return false}return true};
+  switch(op){
+   case 'fld1':msg=push(1)||'Push 1.0 on top of the stack: ST(0) = 1. Everything else moves down one place.';break;
+   case 'fldz':msg=push(0)||'Push 0.0 on top: ST(0) = 0 (tag 01 = zero).';break;
+   case 'fld':{const v=MEM[arg];msg=push(v)||`Load ${arg} (${fmtN(v)}) from memory and push it on top: ST(0) = ${fmtN(v)}.`;break}
+   case 'fst':if(!need(1))break;MEM[arg]=t0;msg=`Copy ST(0) = ${fmtN(t0)} into ${arg}. The value stays on the stack (no pop).`;break;
+   case 'fstp':if(!need(1))break;MEM[arg]=pop();msg=`Store ST(0) = ${fmtN(t0)} into ${arg} and pop it: the stack moves up one place.`;break;
+   case 'fadd':if(!need(2))break;pop();ST[0]=t1+t0;msg=`Pop the top two values, add them, push the result: ${fmtN(t1)} + ${fmtN(t0)} = ${fmtN(ST[0])}.`;break;
+   case 'fsub':if(!need(2))break;pop();ST[0]=t1-t0;msg=`ST(1) − ST(0) = ${fmtN(t1)} − ${fmtN(t0)} = ${fmtN(ST[0])}. Two values out, one result in.`;break;
+   case 'fsubr':if(!need(2))break;pop();ST[0]=t0-t1;msg=`Reversed: ST(0) − ST(1) = ${fmtN(t0)} − ${fmtN(t1)} = ${fmtN(ST[0])}.`;break;
+   case 'fmul':if(!need(2))break;pop();ST[0]=t1*t0;msg=`ST(1) × ST(0) = ${fmtN(t1)} × ${fmtN(t0)} = ${fmtN(ST[0])}.`;break;
+   case 'fdiv':if(!need(2))break;pop();ST[0]=t1/t0;msg=t0===0?`Divide by zero! ${fmtN(t1)} / 0 = ${fmtN(ST[0])} (tag 10 = invalid).`:`ST(1) / ST(0) = ${fmtN(t1)} / ${fmtN(t0)} = ${fmtN(ST[0])}.`;break;
+   case 'fchs':if(!need(1))break;ST[0]=-t0;msg=`Change the sign of ST(0): ${fmtN(t0)} → ${fmtN(ST[0])}.`;break;
+   case 'fabs':if(!need(1))break;ST[0]=Math.abs(t0);msg=`Absolute value of ST(0): |${fmtN(t0)}| = ${fmtN(ST[0])}.`;break;
+   case 'fsqrt':if(!need(1))break;ST[0]=Math.sqrt(t0);msg=`Square root of ST(0): √${fmtN(t0)} = ${fmtN(ST[0])}${t0<0?' (negative → NaN, invalid)':''}.`;break;
+   case 'frndint':if(!need(1))break;ST[0]=Math.round(t0);msg=`Round ST(0) to the nearest integer: ${fmtN(t0)} → ${fmtN(ST[0])}.`;break;
+   case 'fxch':if(!need(2))break;[ST[0],ST[1]]=[t1,t0];msg=`Exchange ST(0) and ST(1): now ST(0) = ${fmtN(ST[0])}, ST(1) = ${fmtN(ST[1])}.`;break;
+   case 'fcompp':if(!need(2))break;FL={C3:t0===t1?1:0,C0:t0<t1?1:0};pop();pop();msg=`Compare ST(0) = ${fmtN(t0)} with ST(1) = ${fmtN(t1)}, then pop both. ${t0>t1?'ST(0) is greater (“above”): C3 = 0, C0 = 0.':t0<t1?'ST(0) is smaller: C0 = 1.':'They are equal: C3 = 1.'}`;break;
+   case 'fstsw':AH={...FL};msg=`Store the FPU status word (with C3 and C0) into TestResult, then mov ax, TestResult (fwait waits for the FPU).`;break;
+   case 'sahf':msg=`Copy AH into the CPU flags: ZF = C3 = ${FL.C3}, CF = C0 = ${FL.C0}. Now a normal jump can test the comparison.`;break;
+   case 'finit':ST=[];msg='finit: initialise the FPU. All registers are empty (tag 11).';break;
+   default:msg=''}
+  return msg}
+function stepProg(){if(pc>=PROG.length)return;const [ins]=PROG[pc];let msg='';
+  if(ins==='REPEAT:'){iter++;msg=`Label REPEAT: iteration ${iter} starts.`;pc++}
+  else if(ins.startsWith('jna')){const jump=FL.C0===1||FL.C3===1;msg=jump?`jna = jump if NOT above. MaxRelErr × Xnew was not above |Xnew − Xold|: the guess is not good enough yet → back to REPEAT.`:`MaxRelErr × Xnew is above |Xnew − Xold|: the answer is accurate enough. No jump: continue.`;pc=jump?PROG.findIndex(p=>p[0]==='REPEAT:'):pc+1}
+  else if(ins==='ret'){msg=`Done after ${iter} iteration${iter>1?'s':''}: ST(0) = Xnew = ${fmtN(MEM.Xnew)} ≈ √${fmtN(MEM.A)} (check: ${fmtN(Math.sqrt(MEM.A))}).`;pc++}
+  else{msg=exec(ins);pc++}
+  lastAct=`<b>${esc(ins)}</b><ol><li>${msg}</li></ol>`;drawF()}
+function resetF(){ST=[];MEM.Xold=NaN;MEM.Xnew=NaN;FL={C3:0,C0:0};pc=0;iter=0;lastAct='<b>Ready</b><ol><li>Press “Next instruction”. Change A in the memory box to find another square root.</li></ol>';drawF()}
+function drawF(){$('#stk').innerHTML='<tr><th>Register</th><th>Value</th><th>Tag</th></tr>'+[...Array(8).keys()].map(i=>{const v=ST[i];const t=tagOf(v);return `<tr class="${i===0&&v!==undefined?'top':''}"><td>ST(${i})${i===0?' ← top':i===7?' ← bottom':''}</td><td class="${v===undefined?'empty':''}">${v===undefined?'empty':fmtN(v)}</td><td>${t} <span class="muted">${TAGW[t]}</span></td></tr>`}).join('');
+  $('#memv').innerHTML=Object.entries(MEM).map(([k,v])=>`<label>${k}<input type="text" class="mono-in" data-mem="${k}" value="${Number.isNaN(v)?'?':fmtN(v)}" ${k==='Xold'||k==='Xnew'?'readonly':''}></label>`).join('');
+  $$('[data-mem]').forEach(i=>i.onchange=()=>{const v=parseFloat(i.value);if(!isNaN(v))MEM[i.dataset.mem]=v;resetF()});
+  $('#prog').innerHTML=PROG.map(([ins,c],i)=>`<div class="${i===pc?'cur':''} ${ins.endsWith(':')?'lbl':''}">${ins.endsWith(':')?esc(ins):'    '+esc(ins).padEnd(17)}${c?`<span class="c">; ${esc(c)}</span>`:''}</div>`).join('');
+  const cur=$('#prog .cur');if(cur)cur.scrollIntoView({block:'nearest'});$('#fAct').innerHTML=lastAct;$('#fStep').disabled=pc>=PROG.length}
+$('#fStep').onclick=stepProg;$('#fReset').onclick=resetF;$('#fRun').onclick=()=>{let g=0;while(pc<PROG.length&&g++<500)stepProg()};
+const FREE=['fld A','fld Two','fld1','fldz','fadd','fsub','fsubr','fmul','fdiv','fchs','fabs','fsqrt','frndint','fxch','fst Xnew','fstp Xnew','fld Xnew','finit'];
+$('#fBtns').innerHTML=FREE.map(f=>`<button class="btn ghost sm" data-fi="${f}">${f}</button>`).join('');
+$$('[data-fi]').forEach(b=>b.onclick=()=>{const m=exec(b.dataset.fi);lastAct=`<b>${esc(b.dataset.fi)}</b><ol><li>${m}</li></ol>`;drawF()});
+$$('[data-fm]').forEach(b=>b.onclick=()=>{$$('[data-fm]').forEach(x=>x.setAttribute('aria-pressed',x===b));const free=b.dataset.fm==='free';$('#fProg').hidden=free;$('#fFree').hidden=!free;resetF();if(free)lastAct='<b>Free play</b><ol><li>Push some values with fld, then try fadd, fdiv, fxch… Watch ST(0) and the tags.</li></ol>',drawF()});
+
+startD();startB();newP();runOp();runRem();resetF();tab(store.get('tab','p1'));
+</script>
+
+</body></html>

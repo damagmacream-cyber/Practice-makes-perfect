@@ -1,0 +1,294 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Logic Gates in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.15rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 12px;text-align:center;font-family:"JetBrains Mono",monospace}
+.try ul{margin:6px 0;padding-left:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Logic Gates in Your Computer</h1>
+  <p>CCA102 / CST131, Tutorial 4 in practice. AND, OR, NOT, XOR, the Boolean laws and K-maps are not only on paper: your calculator, Excel, Google and your phone storage use them every day. In each station, try it on your computer, then use the tool on the right.</p>
+</header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+
+<!-- 1 calculator -->
+<section class="st" data-t="1 · Programmer calculator" data-s="Gates on 8 bits at once">
+  <div class="left">
+    <h2>Your calculator has logic gates</h2>
+    <p class="where">The Windows calculator can apply AND, OR, NOT, NAND, NOR and XOR to whole numbers. It just applies the gate to each pair of bits, column by column.</p>
+    <span class="tag">Q1 · gates and truth tables</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="calc"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button><button data-v="p">Phone</button></div>
+      <div data-for="calc" data-v="w"><ol><li>Open <b>Calculator</b> → menu ☰ → <b>Programmer</b>. Click <b>BIN</b>.</li><li>Type <code>1100</code>, click <b>Bitwise</b> → <b>AND</b>, type <code>1010</code>, press <b>=</b>. You get <code>1000</code>.</li><li>Do the same with <b>OR</b>, <b>XOR</b>, <b>NAND</b>, <b>NOR</b>. Each column is one line of the truth table!</li></ol></div>
+      <div data-for="calc" data-v="m" hidden><ol><li>Open <b>Calculator</b> → <b>View → Programmer</b> (<kbd>⌘</kbd> <kbd>3</kbd>).</li><li>Use the <b>AND</b>, <b>OR</b>, <b>XOR</b>, <b>NOR</b> keys on two binary numbers.</li></ol></div>
+      <div data-for="calc" data-v="p" hidden><ol><li>Android/iPhone calculators usually have no bitwise keys. Use the tool on the right, or install a “programmer calculator” app.</li></ol></div>
+      <p class="note"><code>1100</code> AND <code>1010</code> tries the 4 lines of the truth table at once: 1·1, 1·0, 0·1, 0·0.</p>
+    </div>
+    <p class="think"><strong>Think:</strong> why do <code>1100</code> and <code>1010</code> give exactly the four rows (A, B) = (1,1), (1,0), (0,1), (0,0)? Write the AND, OR and XOR truth tables from the results.</p>
+  </div>
+  <div class="try"><h3>Try it here</h3>
+    <div class="row"><label>A <input type="text" id="cA" value="1100" maxlength="8" style="width:7em"></label><label>B <input type="text" id="cB" value="1010" maxlength="8" style="width:7em"></label>
+      <label>Gate <select id="cG"><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option></select></label></div>
+    <div id="cOut"></div>
+  </div>
+</section>
+
+<!-- 2 excel -->
+<section class="st" hidden data-t="2 · Excel" data-s="Truth tables with formulas">
+  <div class="left">
+    <h2>Build a truth table in Excel</h2>
+    <p class="where">Excel has the gates as functions: <code>AND()</code>, <code>OR()</code>, <code>NOT()</code>, <code>XOR()</code>. You can fill a whole truth table in one minute and check the laws yourself.</p>
+    <span class="tag">Q1 · truth tables</span><span class="tag">Q2 · commutative law</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <ol><li>In A1, B1, C1 type <code>A</code>, <code>B</code>, <code>Out</code>. In A2:B5 type the four rows 0 0, 0 1, 1 0, 1 1.</li>
+      <li>In C2 paste the formula from the tool, then drag it down to C5.</li>
+      <li>In D2 type the same formula with the inputs swapped (B2 before A2). Same column? That is the <b>commutative law</b>.</li></ol>
+      <p class="note">In Google Sheets the formulas are the same. On a French Excel: <code>ET()</code>, <code>OU()</code>, <code>NON()</code>, <code>OUX()</code>.</p>
+    </div>
+    <p class="think"><strong>Think:</strong> =AND(A2,B2) and =AND(B2,A2) give the same column. Which law is that? What about =AND(A2,A2)?</p>
+  </div>
+  <div class="try"><h3>Get the formula</h3>
+    <div class="row"><label>Gate <select id="xG"><option>AND</option><option>OR</option><option>NOT A</option><option>XOR</option><option>NAND</option><option>NOR</option><option>XNOR</option></select></label></div>
+    <div class="term"><button class="copy">Copy</button><span id="xF"></span></div>
+    <div id="xOut"></div>
+  </div>
+</section>
+
+<!-- 3 search -->
+<section class="st" hidden data-t="3 · Search filters" data-s="AND, OR, NOT in Google and the library">
+  <div class="left">
+    <h2>Boolean search</h2>
+    <p class="where">Google and the USM library databases understand AND, OR and NOT. The order of the words does not change the results: that is the commutative law, used every day.</p>
+    <span class="tag">Q2 · commutative and idempotent laws</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <ol><li>In Google, search <code>laptop OR tablet</code>, then <code>tablet OR laptop</code>: same results.</li>
+      <li>Search <code>laptop -gaming</code>: the minus sign means NOT.</li>
+      <li>In a library database (Advanced search), try <code>(cache OR memory) AND processor</code>.</li></ol>
+    </div>
+    <p class="think"><strong>Think:</strong> is <code>(memory OR cache) AND (cache OR memory)</code> any different from <code>memory OR cache</code>? Which two laws prove it?</p>
+  </div>
+  <div class="try"><h3>Filter these 8 campus items</h3>
+    <div class="row"><select id="sA"><option value="cheap">cheap</option><option value="food">food</option><option value="near">near the hostel</option></select>
+      <select id="sOp"><option>AND</option><option>OR</option></select>
+      <select id="sB"><option value="food">food</option><option value="cheap">cheap</option><option value="near">near the hostel</option></select>
+      <label><input type="checkbox" id="sNot"> NOT the second word</label></div>
+    <div id="sOut"></div>
+  </div>
+</section>
+
+<!-- 4 simulator -->
+<section class="st" hidden data-t="4 · Logic simulator" data-s="Truth table → K-map for free">
+  <div class="left">
+    <h2>Let a simulator check your K-map</h2>
+    <p class="where">Free logic simulators can build the K-map and the simplest expression from a truth table. Use them to check your answers, not to replace them!</p>
+    <span class="tag">Q3 · K-map 3 inputs</span><span class="tag">Q4 · K-map 4 inputs</span><span class="tag">Q5 · simplification</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="sim"><button class="on" data-v="c">CircuitVerse (browser)</button><button data-v="l">Logisim Evolution</button></div>
+      <div data-for="sim" data-v="c"><ol><li>Open <a href="https://circuitverse.org/simulator" target="_blank" rel="noopener">circuitverse.org/simulator</a> (no install).</li><li>Menu <b>Tools → Combinational Analysis</b>. Give the input names (A, B, C) and one output.</li><li>Click the output cells to copy your truth table, then <b>Generate circuit</b>: it draws the simplified circuit.</li></ol></div>
+      <div data-for="sim" data-v="l" hidden><ol><li>Install <b>Logisim Evolution</b> (free, Windows/Mac/Linux).</li><li><b>Project → Analyze circuit</b> (Combinational Analysis) → <b>Inputs</b>: A, B, C, D → <b>Outputs</b>: Out.</li><li><b>Table</b> tab: click the outputs. <b>Minimized</b> tab: you see the K-map with the groups and the expression.</li></ol></div>
+    </div>
+    <p class="think"><strong>Think:</strong> the simulator and your own K-map must give the same expression (maybe with the terms in another order). If not, which 1 did you forget to circle?</p>
+  </div>
+  <div class="try"><h3>Check an answer here</h3>
+    <p class="note" style="margin-top:0">Type the lines where Out = 1 and your simplified answer. Write NOT as <code>'</code> (A' = Ā).</p>
+    <div class="row"><label>Inputs <select id="kN"><option value="3">3 (A,B,C)</option><option value="4">4 (A,B,C,D)</option></select></label><label>Lines with Out = 1 <input type="text" id="kOnes" value="2,4,6" style="width:12em"></label></div>
+    <div class="row"><label>Your answer <input type="text" id="kAns" value="BC' + AC'" style="width:14em"></label><button class="btn" id="kGo">Check</button></div>
+    <div id="kOut"></div>
+  </div>
+</section>
+
+<!-- 5 NAND -->
+<section class="st" hidden data-t="5 · NAND everywhere" data-s="Your phone storage, and why simplify">
+  <div class="left">
+    <h2>NAND: the gate inside your phone</h2>
+    <p class="where">The storage of your phone and of SSD drives is called <b>NAND flash</b>. NAND is special: you can build every other gate with NAND only. Fewer gates = cheaper, smaller and cooler chips. That is why we simplify.</p>
+    <span class="tag">Q1 · NAND</span><span class="tag">Q5 · why simplify</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="ssd"><button class="on" data-v="w">Windows</button><button data-v="a">Android</button></div>
+      <div data-for="ssd" data-v="w"><ol><li>Press <kbd>Win</kbd> + <kbd>X</kbd> → <b>Device Manager</b> → <b>Disk drives</b>: if you see “SSD” or “NVMe”, your files live in NAND flash.</li><li>Or Task Manager → <b>Performance</b> → <b>Disk 0</b>: type <b>SSD</b>.</li></ol></div>
+      <div data-for="ssd" data-v="a" hidden><ol><li><b>Settings → Storage</b>: all that space is NAND flash memory.</li></ol></div>
+    </div>
+    <p class="think"><strong>Think:</strong> how many 2-input gates does an expression need before and after simplification? Try your Q5 answer in the counter on the right.</p>
+  </div>
+  <div class="try"><h3>Gate counter: before and after</h3>
+    <div class="row"><label>Expression <input type="text" id="gE" value="A'BC' + AB'C' + ABC'" style="width:16em"></label><button class="btn" id="gGo">Count</button></div>
+    <div id="gOut"></div>
+    <h3 style="margin-top:14px">Build every gate from NAND</h3>
+    <div class="row"><select id="nG"><option>NOT</option><option>AND</option><option>OR</option></select></div>
+    <div id="nOut"></div>
+  </div>
+</section>
+<footer>Practical companion for Tutorial 4. The examples here are not the tutorial answers: use them to check your own method.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').split('\n').filter(l=>!l.trim().startsWith('#')).join('\n').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+
+// ---------- logic core ----------
+const GRAY2=[0,1,3,2];
+function cubesOf(n){const out=[];const rec=(p)=>{if(p.length===n){out.push(p);return}for(const c of '01-')rec(p+c)};rec('');return out}
+function cubeMins(c){let m=[0];for(const ch of c){m=m.flatMap(x=>ch==='-'?[x*2,x*2+1]:[x*2+(+ch)])}return m}
+function contains(big,small){for(let i=0;i<big.length;i++)if(big[i]!=='-'&&big[i]!==small[i])return false;return true}
+function solveSOP(n,ones){const S=new Set(ones);if(!ones.length)return [];
+  const imps=cubesOf(n).filter(c=>cubeMins(c).every(m=>S.has(m)));
+  const primes=imps.filter(c=>!imps.some(d=>d!==c&&contains(d,c)));
+  const lits=c=>[...c].filter(x=>x!=='-').length;
+  // essential first, then brute force the rest
+  const ess=[];for(const m of ones){const cov=primes.filter(p=>cubeMins(p).includes(m));if(cov.length===1&&!ess.includes(cov[0]))ess.push(cov[0])}
+  const covered=new Set(ess.flatMap(cubeMins));const left=ones.filter(m=>!covered.has(m));
+  const rest=primes.filter(p=>!ess.includes(p));let best=null;
+  if(!left.length)best=[];else{for(let mask=1;mask<(1<<rest.length);mask++){const pick=rest.filter((_,i)=>mask>>i&1);const cv=new Set(pick.flatMap(cubeMins));if(!left.every(m=>cv.has(m)))continue;
+    const cost=[pick.length,pick.reduce((a,c)=>a+lits(c),0)];if(!best||cost[0]<best.cost[0]||(cost[0]===best.cost[0]&&cost[1]<best.cost[1]))best={pick,cost}}best=best.pick}
+  return [...ess,...best].sort((a,b)=>lits(a)-lits(b)||(a<b?-1:1))}
+function termHTML(c,V){if(!c.includes('0')&&!c.includes('1'))return '1';return [...c].map((ch,i)=>ch==='-'?'':ch==='1'?V[i]:`<span class="nb">${V[i]}</span>`).join('')}
+function sopHTML(cubes,V){return cubes.length?cubes.map(c=>termHTML(c,V)).join(' + '):'0'}
+// ---------- expression parser: + OR, juxtaposition or * or . AND, ' or ~ or ! NOT ----------
+function parseExpr(src){let s=src.replace(/\s+/g,'').replace(/[·•×]/g,'*').replace(/[’`]/g,"'"),i=0;
+  const peek=()=>s[i];const vars=new Set();
+  function expr(){let t=[term()];while(peek()==='+'){i++;t.push(term())}return t.length===1?t[0]:{op:'or',k:t}}
+  function term(){let f=[factor()];while(i<s.length&&(peek()==='*'||peek()==='.'||/[A-Za-z(~!01]/.test(peek()))){if(peek()==='*'||peek()==='.')i++;f.push(factor())}return f.length===1?f[0]:{op:'and',k:f}}
+  function factor(){let neg=0;while(peek()==='~'||peek()==='!'){neg++;i++}let a=atom();while(peek()==="'"){a={op:'not',k:[a]};i++}while(neg--)a={op:'not',k:[a]};return a}
+  function atom(){const c=peek();if(c==='('){i++;const e=expr();if(peek()!==')')throw Error('missing )');i++;return e}
+    if(c==='0'||c==='1'){i++;return {op:'c',v:+c}}if(c&&/[A-Za-z]/.test(c)){i++;vars.add(c.toUpperCase());return {op:'v',n:c.toUpperCase()}}throw Error(c?`unexpected “${c}”`:'expression ends too early')}
+  if(!s)throw Error('empty');const e=expr();if(i<s.length)throw Error(`unexpected “${s[i]}”`);return {e,vars:[...vars].sort()}}
+function evalE(e,env){switch(e.op){case 'c':return e.v;case 'v':return env[e.n]?1:0;case 'not':return 1-evalE(e.k[0],env);case 'and':return e.k.every(x=>evalE(x,env))?1:0;case 'or':return e.k.some(x=>evalE(x,env))?1:0}}
+function sameFn(a,b,extraVars=[]){const V=[...new Set([...a.vars,...b.vars,...extraVars])].sort();for(let m=0;m<(1<<V.length);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(V.length-1-j))&1);if(evalE(a.e,env)!==evalE(b.e,env))return {ok:false,env}}return {ok:true}}
+
+const GF={AND:(a,b)=>a&b,OR:(a,b)=>a|b,XOR:(a,b)=>a^b,NAND:(a,b)=>1-(a&b),NOR:(a,b)=>1-(a|b),XNOR:(a,b)=>1-(a^b)};
+function bitBox(s,hl){return `<div class="bitrow">${[...s].map((b,i)=>`<span class="${b==='1'?'one':''}">${b}</span>`).join('')}</div>`}
+function calc(){let A=$('#cA').value.replace(/[^01]/g,''),B=$('#cB').value.replace(/[^01]/g,'');const n=Math.max(A.length,B.length,1);A=A.padStart(n,'0');B=B.padStart(n,'0');const g=$('#cG').value;
+ const R=[...A].map((a,i)=>GF[g](+a,+B[i])).join('');const rows=new Map();[...A].forEach((a,i)=>rows.set(a+B[i],R[i]));
+ $('#cOut').innerHTML=`<p class="n" style="margin:6px 0">A</p>${bitBox(A)}<p class="n" style="margin:6px 0">B</p>${bitBox(B)}<p class="n" style="margin:6px 0">A ${g} B</p>${bitBox(R)}
+ <p>Each column is one line of the ${g} truth table:</p><table class="t"><tr><th>A</th><th>B</th><th>${g}</th></tr>${['00','01','10','11'].map(k=>`<tr><td>${k[0]}</td><td>${k[1]}</td><td>${rows.has(k)?'<b>'+rows.get(k)+'</b>':'<span style="color:var(--muted)">not tried</span>'}</td></tr>`).join('')}</table>
+ <p class="note">Decimal: ${parseInt(A,2)} ${g} ${parseInt(B,2)} = ${parseInt(R,2)}</p>`}
+['#cA','#cB'].forEach(s=>$(s).oninput=calc);$('#cG').onchange=calc;calc();
+const XF={AND:'=AND(A2,B2)*1',OR:'=OR(A2,B2)*1','NOT A':'=NOT(A2)*1',XOR:'=XOR(A2,B2)*1',NAND:'=NOT(AND(A2,B2))*1',NOR:'=NOT(OR(A2,B2))*1',XNOR:'=NOT(XOR(A2,B2))*1'};
+const XFN={AND:(a,b)=>a&b,OR:(a,b)=>a|b,'NOT A':a=>1-a,XOR:(a,b)=>a^b,NAND:(a,b)=>1-(a&b),NOR:(a,b)=>1-(a|b),XNOR:(a,b)=>1-(a^b)};
+function xl(){const g=$('#xG').value;$('#xF').textContent=XF[g];
+ $('#xOut').innerHTML=`<p>What Excel shows after you drag it down:</p><table class="t"><tr><th></th><th>A</th><th>B</th><th>C (Out)</th></tr>${[[0,0],[0,1],[1,0],[1,1]].map(([a,b],i)=>`<tr><td>${i+2}</td><td>${a}</td><td>${b}</td><td><b>${XFN[g](a,b)}</b></td></tr>`).join('')}</table><p class="note">The <code>*1</code> turns TRUE/FALSE into 1/0.${g==='NOT A'?'':' Swap A2 and B2: the column does not change (commutative law).'}</p>`}
+$('#xG').onchange=xl;xl();
+const ITEMS=[['Nasi lemak stall',{cheap:1,food:1,near:1}],['Campus bookshop',{cheap:0,food:0,near:1}],['Café near the library',{cheap:0,food:1,near:0}],['Photocopy shop',{cheap:1,food:0,near:1}],['Night market',{cheap:1,food:1,near:0}],['Gym',{cheap:1,food:0,near:0}],['Restaurant in town',{cheap:0,food:1,near:0}],['Laundry',{cheap:1,food:0,near:1}]];
+function sf(){const a=$('#sA').value,b=$('#sB').value,op=$('#sOp').value,nt=$('#sNot').checked;const W={cheap:'cheap',food:'food',near:'near the hostel'};
+ const f=x=>{const p=x[a],q=nt?1-x[b]:x[b];return op==='AND'?p&q:p|q};const sel=ITEMS.filter(i=>f(i[1]));
+ const q=`${W[a]} ${op} ${nt?'NOT ':''}${W[b]}`;
+ $('#sOut').innerHTML=`<p>Search: <b>${q}</b> → ${sel.length} result${sel.length===1?'':'s'}</p><ul>${ITEMS.map(i=>`<li style="${f(i[1])?'font-weight:700':'opacity:.45'}">${i[0]}</li>`).join('')}</ul>${a===b&&!nt?`<p class="note">“${W[a]} ${op} ${W[a]}” = “${W[a]}”: that is the <b>idempotent law</b> (X·X = X, X+X = X).</p>`:!nt?`<p class="note">Swap the two words: the results stay the same (<b>commutative law</b>).</p>`:''}`}
+['#sA','#sB','#sOp','#sNot'].forEach(s=>$(s).onchange=sf);sf();
+function kchk(){const n=+$('#kN').value,V=n===3?['A','B','C']:['A','B','C','D'];const ones=[...new Set($('#kOnes').value.split(/[^0-9]+/).filter(Boolean).map(Number))].filter(m=>m<(1<<n)).sort((a,b)=>a-b);
+ const sol=solveSOP(n,ones);let msg='';try{const p=parseExpr($('#kAns').value);const bad=p.vars.filter(v=>!V.includes(v));if(bad.length)throw Error('use only '+V.join(', '));
+  const S=new Set(ones);const wrong=[];for(let m=0;m<(1<<n);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(n-1-j))&1);if(evalE(p.e,env)!==(S.has(m)?1:0))wrong.push(m)}
+  const terms=p.e.op==='or'?p.e.k.length:1;msg=wrong.length?`<p style="color:var(--red);font-weight:700">Not the same function: wrong on line${wrong.length>1?'s':''} ${wrong.join(', ')}.</p>`:terms>sol.length?`<p style="color:var(--amber);font-weight:700">Correct, but not the shortest: the minimum has ${sol.length} term${sol.length>1?'s':''}.</p>`:`<p style="color:var(--green);font-weight:700">Correct and as short as possible.</p>`}catch(e){msg=`<p style="color:var(--red)">I cannot read your answer: ${e.message}</p>`}
+ $('#kOut').innerHTML=msg+`<p class="note">The simulator's minimum: <b>${sopTxt(sol,V)}</b> (the order of the terms does not matter).</p>`}
+function sopTxt(c,V){return c.length?c.map(x=>[...x].map((ch,j)=>ch==='-'?'':ch==='1'?V[j]:V[j]+"'").join('')||'1').join(' + '):'0'}
+$('#kGo').onclick=kchk;kchk();
+// gate counter: count 2-input AND/OR gates and NOT gates from the parsed tree
+function count(e,c){if(e.op==='v'||e.op==='c')return;if(e.op==='not'){c.not++;count(e.k[0],c);return}c[e.op]+=e.k.length-1;e.k.forEach(x=>count(x,c))}
+function gc(){let p;try{p=parseExpr($('#gE').value)}catch(e){$('#gOut').innerHTML=`<p style="color:var(--red)">${e.message}</p>`;return}
+ const c={and:0,or:0,not:0};count(p.e,c);const V=p.vars;const n=V.length;const ones=[];for(let m=0;m<(1<<n);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(n-1-j))&1);if(evalE(p.e,env))ones.push(m)}
+ const sol=n<=4?solveSOP(n,ones):null;let c2=null,st='';if(sol){st=sopTxt(sol,V);const q=parseExpr(st==='0'||st==='1'?st:st);c2={and:0,or:0,not:0};count(q.e,c2)}
+ const tot=x=>x.and+x.or+x.not;
+ $('#gOut').innerHTML=`<div class="bars"><div class="bar"><span>Before</span><div class="trk"><i style="width:100%;background:var(--red)"></i></div><b>${tot(c)} gates</b></div>${c2?`<div class="bar"><span>After: ${st}</span><div class="trk"><i style="width:${tot(c)?tot(c2)/tot(c)*100:0}%;background:var(--green)"></i></div><b>${tot(c2)} gates</b></div>`:''}</div><p class="note">Counted as 2-input AND, OR and NOT gates. Before: ${c.and} AND, ${c.or} OR, ${c.not} NOT.${c2?` After: ${c2.and} AND, ${c2.or} OR, ${c2.not} NOT.`:''}</p>`}
+$('#gGo').onclick=gc;gc();
+const NB={NOT:{f:'A NAND A = (A·A)\' = A\'',n:1,rows:[[0,'1'],[1,'0']],d:'Connect both inputs of one NAND to A.'},AND:{f:'(A NAND B) NAND (A NAND B) = A·B',n:2,d:'A NAND, then a second NAND used as NOT.'},OR:{f:'(A NAND A) NAND (B NAND B) = A + B',n:3,d:'Two NANDs make A\' and B\', a third NAND joins them (De Morgan).'}};
+function nb(){const g=$('#nG').value,x=NB[g];const T=g==='NOT'?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];const nand=(a,b)=>1-(a&b);
+ const out=r=>g==='NOT'?nand(r[0],r[0]):g==='AND'?nand(nand(r[0],r[1]),nand(r[0],r[1])):nand(nand(r[0],r[0]),nand(r[1],r[1]));
+ $('#nOut').innerHTML=`<p class="big" style="font-size:1.05rem">${x.f}</p><p>${x.d} <b>${x.n} NAND gate${x.n>1?'s':''}</b>.</p><table class="t"><tr>${(g==='NOT'?['A']:['A','B']).map(h=>`<th>${h}</th>`).join('')}<th>with NANDs</th><th>${g}</th></tr>${T.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}<td><b>${out(r)}</b></td><td>${g==='NOT'?1-r[0]:g==='AND'?r[0]&r[1]:r[0]|r[1]}</td></tr>`).join('')}</table>`}
+$('#nG').onchange=nb;nb();
+
+</script>
+</body>
+</html>
+</body></html>

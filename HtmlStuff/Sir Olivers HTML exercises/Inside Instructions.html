@@ -1,0 +1,548 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside Instructions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+
+.sv{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.sv text{font-family:var(--body);font-size:13px;fill:var(--ink)}
+.sv .m{fill:var(--muted)} .sv .b{font-weight:700} .sv .mono{font-family:var(--mono)} .sv .sm{font-size:11px} .sv .lg{font-size:16px}
+.sv .k{stroke:var(--ink);stroke-width:2;fill:none} .sv .w{stroke:var(--wire);stroke-width:2;fill:none}
+.sv .box{fill:var(--panel);stroke:var(--line);stroke-width:1.5} .sv .boxk{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.sv .on{fill:var(--on)} .sv .ons{fill:var(--on-s);stroke:var(--on);stroke-width:1.5}
+.sv .ac{fill:var(--accent)} .sv .acs{fill:var(--accent-s);stroke:var(--accent);stroke-width:1.5}
+.sv .oks{fill:var(--ok-s);stroke:var(--ok);stroke-width:1.5} .sv .bads{fill:var(--bad-s);stroke:var(--bad);stroke-width:1.5}
+.sv .okt{fill:var(--ok)} .sv .badt{fill:var(--bad)} .sv .act{fill:var(--accent)} .sv .ont{fill:var(--on)}
+.sv .sa{stroke:var(--accent);stroke-width:2;fill:none} .sv .so{stroke:var(--on);stroke-width:2.5;fill:none} .sv .sb{stroke:var(--bad);stroke-width:2;fill:none}
+.sv .dash{stroke-dasharray:4 4} .sv .soft{fill:var(--soft)}
+.figcap{margin:6px 0 0;color:var(--muted);font-size:.95rem;text-align:center}
+.bigidea{border:2px dashed var(--accent);border-radius:16px;padding:14px 18px;background:var(--accent-s)}
+.bigidea b.h{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+
+.phase{display:flex;gap:6px;flex-wrap:wrap}.phase span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem;color:var(--muted)}
+.phase span.cur{border-color:var(--accent);background:var(--accent-s);color:var(--ink);font-weight:700}.phase span.done{border-color:var(--ok);color:var(--ok)}
+.cpu{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.cells{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.cells div{border:2px solid var(--line);border-radius:10px;padding:5px 10px;text-align:center;font:700 1rem var(--mono);background:var(--panel);min-width:58px;transition:background .3s}
+.cells div small{display:block;font:500 .72rem var(--body);color:var(--muted)}
+.cells div.hot{border-color:var(--on);background:var(--on-s)}
+.bytes div.new{border-color:var(--on);background:var(--on-s)}.bytes div.wait{opacity:.35}
+.pl{display:grid;gap:10px}
+.pl .top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pl .vals{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pl .vals label{display:flex;gap:3px;align-items:center;font:600 .95rem var(--mono)}
+.pl .vals input{width:3.6em}
+.pl .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:560px){.pl .main{grid-template-columns:minmax(0,1fr)}}
+.pl .code{display:grid;gap:3px;align-content:start}
+.pl .code div{border:1px solid var(--line);border-radius:8px;padding:4px 10px;font:600 .95rem var(--mono);background:var(--panel)}
+.pl .code div.cur{border:2px solid var(--accent);background:var(--accent-s)}.pl .code div.done{opacity:.6}
+.plates{display:flex;flex-direction:column-reverse;gap:4px;align-items:center;border-bottom:4px solid var(--ink);padding:4px 0;min-height:44px}
+.plates span{border:2px solid var(--line);border-radius:20px;padding:3px 14px;font:700 .95rem var(--mono);background:var(--panel);text-align:center;max-width:100%}
+.plates span.top{border-color:var(--on);background:var(--on-s)}
+.plates span small{display:block;font:500 .78rem var(--mono);color:var(--muted)}
+.acd{border:3px solid var(--ink);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--soft);text-align:center}
+.acd small{display:block;font:500 .8rem var(--mono);color:var(--muted)}
+.cnt{display:grid;gap:4px}
+.cnt .r{display:grid;grid-template-columns:96px 1fr 28px;gap:8px;align-items:center;font-size:.9rem;cursor:pointer}
+.cnt .r i{display:block;height:16px;border-radius:5px;background:var(--line)}.cnt .r.sel i{background:var(--accent)}.cnt .r.sel{font-weight:700}
+.say{font-size:1rem}
+
+.wb{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#wT td,#wT th{white-space:nowrap;font-size:.88rem;padding:6px 8px}
+@media (max-width:520px){.wb .v{padding:6px 6px;min-width:0;font-size:1.05rem}.wb .v small{font-size:.6rem}}
+.wb .c{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wb .v{border:2px solid var(--line);border-radius:10px;padding:8px 12px;font:700 1.2rem var(--mono);background:var(--panel);min-width:58px;text-align:center}
+.wb .v.msb{border-color:var(--on);background:var(--on-s)}.wb .v.lsb{border-color:var(--accent);background:var(--accent-s)}.wb .v.hit{outline:3px solid var(--ink);outline-offset:2px}
+.wb .v small{display:block;font:500 .72rem var(--mono);color:var(--muted)}
+.wb button{border:2px solid var(--line);border-radius:8px;padding:2px 10px;font:700 .95rem var(--mono);background:var(--panel);color:var(--ink);cursor:pointer}
+</style>
+<div class="wrap">
+  <header><h1>Inside Instructions</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 6 (Memory Locations and Addressing). One tab per tutorial question: an everyday situation, the method, then a live demo.</p></header>
+  <div class="bigidea"><b class="h">The one idea of Tutorial 6</b>A program is a list of <b>orders</b> sitting in memory, and the CPU reads them one by one. Q1: what one order looks like. Q2: in which order the bytes of a number sit in memory. Q3 and Q4: how many addresses fit in one order, and how that changes the length of the program.</div>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="intro"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><figure id="qFigW" style="margin:0"><div id="qFig"></div><figcaption class="figcap" id="qFigCap"></figcaption></figure><p class="think" id="qThink"></p></div>
+
+  <section id="d1" class="wrap" style="gap:16px" hidden><div class="card">
+    <h2>Open an instruction</h2>
+    <p class="muted">A toy 16-bit processor. Click an instruction to see its parts, then press the button 3 times to watch the CPU <b>fetch</b>, <b>decode</b> and <b>execute</b> it.</p>
+    <div class="chips" id="ins"></div>
+    <div class="grid2"><div class="actbox" id="iAct"></div><div><h3>Its 16 bits</h3><div class="bytes" id="iBits"></div><p class="muted" style="font-size:.9rem">4 bits opcode · 4 bits register · 8 bits address or value</p></div></div>
+    <div class="row"><button class="btn" id="iRun">▶ Fetch</button><div class="phase" id="iPh"></div></div>
+    <div class="cpu" id="iCpu"></div>
+  </div>
+  <div class="card"><h2>Which family?</h2><p class="muted">An instruction set groups instructions by job. Sort these.</p><div id="fam"></div></div></section>
+  <section id="d2" class="wrap" style="gap:16px" hidden><div class="card">
+    <h2>One number, two orders in memory</h2>
+    <div class="row"><label for="ehex" class="muted">Value (hex)</label><input type="text" id="ehex" class="mono-in" value="CAFEBABE" style="width:12em"><label for="eadr" class="muted">at address</label><input type="number" id="eadr" class="mono-in" value="300" style="width:6em"></div>
+    <div class="grid2"><div><h3>Big-endian</h3><div class="bytes" id="eBig"></div></div><div><h3>Little-endian</h3><div class="bytes" id="eLit"></div></div></div>
+    <div class="actbox" id="eAct"></div>
+    <div class="row"><button class="btn" id="ePlay">▶ Store it byte by byte</button><span class="muted" id="eStep"></span></div>
+    <div class="note" id="eMe"></div>
+  </div>  <div class="card"><h2>Why is the first byte the “big end”?</h2>
+    <p class="muted">Same value as above. Press <b>+1</b> under one byte and see how much the whole number changes. The byte that changes it the most is the <b>most significant</b> one.</p>
+    <div class="wb" id="wB"></div>
+    <div class="scroll"><table class="t" id="wT"></table></div>
+    <div class="actbox" id="wAct"></div>
+    <div class="row"><button class="btn ghost sm" id="wR">↺ Back to the value above</button></div>
+  </div></section>
+  <section id="d3" class="wrap" style="gap:16px" hidden><div class="card"><h2>Watch a formula become a stack program</h2><p class="muted">Type any formula (not the tutorial one first), change the values, then press <b>Next</b> or <b>Play</b>. The plates show both the formula and the number.</p><div id="p3"></div>
+  <details><summary><b>Write your own program and test it</b></summary><div id="m3" style="margin-top:10px"></div></details></div></section>
+  <section id="d4" class="wrap" style="gap:16px" hidden><div class="card"><h2>One formula, four machines</h2><p class="muted">Type a formula, choose a machine, and watch its program run step by step. The bars compare the 4 machines.</p><div id="p4"></div>
+  <details><summary><b>Write your own programs and test them</b></summary><div id="m4" style="margin-top:10px"></div></details></div></section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+  <footer>The examples on this page are not the tutorial answers: use them to understand the method, then answer the tutorial yourself.</footer>
+</div><script>
+const PFX='in-';
+// ---------- n-address machine simulator ----------
+// kind: 0,1,2,3. Program: lines. Operands: names (memory) or #number (immediate).
+function parseProg(src){return src.split('\n').map((l,i)=>({n:i+1,raw:l.replace(/[;].*$/,'').trim()})).filter(x=>x.raw).map(x=>{const m=x.raw.match(/^([A-Za-z]+)\s*(.*)$/);if(!m)return {...x,err:'cannot read'};
+  const op=m[1].toUpperCase();let args=m[2].replace(/[←]/g,',').split(/\s*,\s*/).filter(Boolean);
+  // accept "X <- Y + Z" style: keep only names/numbers
+  if(args.length===1&&/[+\-×*\/]/.test(args[0])&&!/^#?-?\d/.test(args[0]))args=args[0].split(/[^A-Za-z0-9#.\-]+/).filter(Boolean);
+  return {...x,op,args}})}
+const OPS={ADD:(a,b)=>a+b,SUB:(a,b)=>a-b,MUL:(a,b)=>a*b,DIV:(a,b)=>a/b};
+const SYM={ADD:'+',SUB:'−',MUL:'×',DIV:'÷'};
+function runProg(kind,src,mem0){const P=parseProg(src);const mem={...mem0};const st={stack:[],ac:null};const trace=[];let err=null;
+  const val=a=>{if(/^#/.test(a))return Number(a.slice(1));if(/^-?\d+(\.\d+)?$/.test(a))return Number(a);if(!(a in mem))throw Error(`${a} has no value yet`);return mem[a]};
+  const need=(p,k)=>{if(p.args.length!==k)throw Error(`${p.op} needs ${k} operand${k===1?'':'s'} on a ${kind}-address machine`)};
+  for(const p of P){let msg='';try{
+    if(p.err)throw Error(p.err);
+    if(kind===0){if(p.op==='PUSH'){need(p,1);st.stack.push(val(p.args[0]));msg=`push ${p.args[0]} (${fmt(val(p.args[0]))})`}
+      else if(p.op==='POP'){need(p,1);if(!st.stack.length)throw Error('stack is empty');mem[p.args[0]]=st.stack.pop();msg=`pop the top into ${p.args[0]} = ${fmt(mem[p.args[0]])}`}
+      else if(OPS[p.op]){need(p,0);if(st.stack.length<2)throw Error(`${p.op} needs 2 values on the stack`);const b=st.stack.pop(),a=st.stack.pop();const r=OPS[p.op](a,b);st.stack.push(r);msg=`pop ${fmt(b)} and ${fmt(a)}, push ${fmt(a)} ${SYM[p.op]} ${fmt(b)} = ${fmt(r)}`}
+      else throw Error(`${p.op} is not a 0-address instruction`)}
+    else if(kind===1){if(p.op==='LOAD'){need(p,1);st.ac=val(p.args[0]);msg=`AC ← ${p.args[0]} = ${fmt(st.ac)}`}
+      else if(p.op==='STORE'){need(p,1);if(st.ac===null)throw Error('AC is empty');mem[p.args[0]]=st.ac;msg=`${p.args[0]} ← AC = ${fmt(st.ac)}`}
+      else if(OPS[p.op]){need(p,1);if(st.ac===null)throw Error('LOAD something first');const o=st.ac;st.ac=OPS[p.op](o,val(p.args[0]));msg=`AC ← AC ${SYM[p.op]} ${p.args[0]} = ${fmt(o)} ${SYM[p.op]} ${fmt(val(p.args[0]))} = ${fmt(st.ac)}`}
+      else throw Error(`${p.op} is not a 1-address instruction`)}
+    else if(kind===2){need(p,2);const [x,y]=p.args;if(/^#|^\d/.test(x))throw Error('the first operand must be a memory name');
+      if(p.op==='MOV'){mem[x]=val(y);msg=`${x} ← ${y} = ${fmt(mem[x])}`}else if(OPS[p.op]){const o=val(x);mem[x]=OPS[p.op](o,val(y));msg=`${x} ← ${x} ${SYM[p.op]} ${y} = ${fmt(o)} ${SYM[p.op]} ${fmt(val(y))} = ${fmt(mem[x])}`}else throw Error(`${p.op} is not a 2-address instruction`)}
+    else{if(p.op==='MOV'){need(p,2);mem[p.args[0]]=val(p.args[1]);msg=`${p.args[0]} ← ${p.args[1]} = ${fmt(mem[p.args[0]])}`}
+      else if(OPS[p.op]){need(p,3);const [x,y,z]=p.args;mem[x]=OPS[p.op](val(y),val(z));msg=`${x} ← ${y} ${SYM[p.op]} ${z} = ${fmt(val(y))} ${SYM[p.op]} ${fmt(val(z))} = ${fmt(mem[x])}`}else throw Error(`${p.op} is not a 3-address instruction`)}
+  }catch(e){err={line:p.n,msg:e.message};trace.push({p,msg:'',err:e.message,stack:[...st.stack],ac:st.ac,mem:{...mem}});break}
+  trace.push({p,msg,stack:[...st.stack],ac:st.ac,mem:{...mem}})}
+  return {trace,mem,err,count:P.length}}
+const fmt=x=>x===null||x===undefined?'—':Number.isInteger(x)?String(x):String(+x.toFixed(6));
+//={runProg,parseProg,fmt};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem(PFX+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}}};
+const nbar=x=>`<span class="nb">${x}</span>`;
+function setupTabs(QS){$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+  $$('[data-tab]').forEach(b=>b.onclick=()=>showQ(+b.dataset.tab));
+  window.showQ=i=>{i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));
+    QS.forEach(x=>{const el=$('#'+x.show);if(el)el.hidden=true});$('#'+q.show).hidden=false;
+    $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;$('#qFig').innerHTML=q.fig||'';$('#qFigCap').textContent=q.cap||'';$('#qFigW').hidden=!q.fig;
+    $('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');if(q.onShow)q.onShow();store.set('q',i)};
+  showQ(store.get('q',0))}
+// expression evaluator for A..Z single letters, + - * / × ÷ ^ ² ( )
+function evalArith(expr,vars){let s=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9.+\-*/^()]+$/.test(s))throw Error('use letters, numbers, + − × ÷ ^ and brackets');
+  s=s.replace(/\^/g,'**').replace(/([0-9)])([A-Za-z(])/g,'$1*$2').replace(/([A-Za-z])(?=[A-Za-z(])/g,'$1*');
+  const names=[...new Set(s.match(/[A-Za-z]+/g)||[])];for(const n of names)if(!(n in vars))throw Error(`no value for ${n}`);
+  return Function(...names,'return ('+s+')')(...names.map(n=>vars[n]))}
+// ---------- machine UI ----------
+const KNAMES={0:'0-address (stack)',1:'1-address (accumulator)',2:'2-address',3:'3-address'};
+const KHELP={0:'PUSH M · POP M · ADD · SUB · MUL · DIV (they use the two values on top: SUB = second − top)',1:'LOAD M · STORE M · ADD M · SUB M · MUL M · DIV M (AC ← AC op M)',2:'MOV X, Y · ADD X, Y (X ← X + Y) · SUB · MUL · DIV',3:'MOV X, Y · ADD X, Y, Z (X ← Y + Z) · SUB · MUL · DIV'};
+function mountMachine(root,cfg){const id=root.id;let kind=cfg.kinds[0];const progs={...cfg.programs};let mem={...cfg.mem};let res=null,k=-1;
+  root.innerHTML=`<div class="row"><span class="muted">Machine</span><div class="chips" role="group" aria-label="Machine type">${cfg.kinds.map(x=>`<button data-mk="${x}" aria-pressed="${x===kind}">${KNAMES[x]}</button>`).join('')}</div></div>
+  <p class="muted mhelp" style="font-size:.92rem"></p>
+  <div class="grid2"><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><label class="muted" for="${id}-src">Program (one instruction per line, ; for comments)</label><textarea id="${id}-src" rows="12" class="mono-in" style="width:100%;resize:vertical"></textarea>
+   <div class="row"><span class="muted">Values:</span><span class="row mvals"></span></div>
+   <div class="row"><label class="muted" for="${id}-ex">Check ${cfg.target} =</label><input type="text" id="${id}-ex" class="mono-in" style="width:min(100%,16em)" value="${esc(cfg.expr)}"></div>
+   <div class="row"><button class="btn mrun">Run all</button><button class="btn ghost mstep">Step ▶</button><button class="btn ghost mreset">Reset</button><button class="btn ghost sm mload">Load the example</button></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><div class="mstate"></div><div class="actbox mact"></div></div></div>
+  <div class="scroll"><table class="t mtrace"></table></div>`;
+  const q=s=>root.querySelector(s);const src=q('textarea');
+  function vals(){q('.mvals').innerHTML=Object.entries(mem).filter(([n])=>cfg.inputs.includes(n)).map(([n,v])=>`<label class="row" style="gap:4px">${n}<input type="number" data-mv="${n}" value="${v}" class="mono-in" style="width:4.5em"></label>`).join('');
+    root.querySelectorAll('[data-mv]').forEach(i=>i.oninput=()=>{mem[i.dataset.mv]=Number(i.value);reset()})}
+  function setKind(x){progs[kind]=src.value;kind=x;root.querySelectorAll('[data-mk]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mk===x));q('.mhelp').textContent='Instructions: '+KHELP[x];src.value=progs[x]||'';reset()}
+  function reset(){res=null;k=-1;draw()}
+  function compute(){res=runProg(kind,src.value,mem)}
+  function draw(){const tr=res?res.trace.slice(0,k+1):[];const last=tr[tr.length-1];
+    q('.mstate').innerHTML=kind===0?`<b>Stack</b> (top first)<div class="stackv">${last&&last.stack.length?[...last.stack].reverse().map((v,i)=>`<span class="${i===0?'top':''}">${fmt(v)}</span>`).join(''):'<span class="muted" style="border:0">empty</span>'}</div>`:kind===1?`<b>Accumulator AC</b><div class="big">${last?fmt(last.ac):'—'}</div>`:`<b>Memory</b><div class="big" style="font-size:1rem">${last?Object.entries(last.mem).filter(([n])=>!cfg.inputs.includes(n)).map(([n,v])=>`${n} = ${fmt(v)}`).join(' · ')||'—':'—'}</div>`;
+    q('.mtrace').innerHTML=tr.length?'<tr><th>#</th><th>Instruction</th><th>What happens</th></tr>'+tr.map((t,i)=>`<tr class="${i===tr.length-1?'top':''}"><td>${i+1}</td><td style="text-align:left">${esc(t.p.raw)}</td><td style="text-align:left;font-family:var(--body)">${t.err?`<b style="color:var(--bad)">Error: ${esc(t.err)}</b>`:esc(t.msg)}</td></tr>`).join(''):'';
+    let a='';if(!res)a='<b>Ready</b><ol><li>Write your program (or load the example), then press Step or Run all.</li></ol>';
+    else{const done=k>=res.trace.length-1;const X=res.mem[cfg.target];let want=null,werr='';try{want=evalArith(q('#'+id+'-ex').value,mem)}catch(e){werr=e.message}
+      a=`<b>${done?'Finished':'Running'}</b><ol><li>${tr.length} of ${res.count} instruction${res.count===1?'':'s'} done.</li>`;
+      if(res.err&&done)a+=`<li style="color:var(--bad)">Stopped at line ${res.err.line}: ${esc(res.err.msg)}</li>`;
+      else if(done){a+=`<li>${cfg.target} = <b>${fmt(X)}</b>. ${werr?`(${esc(werr)})`:`The formula gives <b>${fmt(want)}</b>: ${X!==undefined&&Math.abs(X-want)<1e-9?'<b style="color:var(--ok)">correct ✓</b>':'<b style="color:var(--bad)">not the same ✗</b>'}`}</li><li>Instructions used: <b>${res.count}</b>.</li>`}
+      a+='</ol>'}
+    q('.mact').innerHTML=a}
+  root.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>setKind(+b.dataset.mk));
+  q('.mrun').onclick=()=>{compute();k=res.trace.length-1;draw()};q('.mstep').onclick=()=>{if(!res)compute();if(k<res.trace.length-1)k++;draw()};q('.mreset').onclick=reset;
+  q('.mload').onclick=()=>{src.value=cfg.programs[kind]||'';reset()};src.oninput=reset;q('#'+id+'-ex').oninput=draw;
+  vals();q('.mhelp').textContent='Instructions: '+KHELP[kind];src.value=progs[kind]||'';reset();
+  return {setKinds(){}};}
+
+// Q1
+const INS=[['LOAD R1, 200','0001','1','11001000','Data transfer','Copy the value stored at memory address 200 into register R1.','Taking a book from shelf 200 to your desk.'],
+ ['STORE R2, 150','0010','2','10010110','Data transfer','Copy register R2 into memory address 150.','Putting your book back on shelf 150.'],
+ ['ADD R3, 25','0011','3','00011001','Arithmetic','R3 ← R3 + 25.','Adding RM 25 to your wallet.'],
+ ['AND R4, 15','0101','4','00001111','Logic','Keep only the last 4 bits of R4 (bit mask).','Keeping only the coins, not the notes.'],
+ ['JUMP 64','1000','0','01000000','Control (branch)','Continue the program at address 64 instead of the next line.','“Go to page 64” in a choose-your-adventure book.'],
+ ['IN R5, 7','1100','5','00000111','Input / output','Read a value from device number 7 (e.g. the keyboard) into R5.','Listening to someone at the door.']];
+$('#ins').innerHTML=INS.map((x,i)=>`<button data-in="${i}" aria-pressed="${i===0}">${x[0]}</button>`).join('');
+function iDraw(i){const x=INS[i];$$('[data-in]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.in===i));
+  $('#iAct').innerHTML=`<b>${esc(x[0])}</b><ol><li><b>Opcode</b> (what to do): <code>${x[0].split(' ')[0]}</code> = ${x[1]}</li><li><b>Operands</b> (on what): <code>${esc(x[0].split(' ').slice(1).join(' '))}</code></li><li><b>Family</b>: ${x[4]}</li><li>${x[5]}</li><li class="muted">Real life: ${x[6]}</li></ol>`;
+  $('#iBits').innerHTML=[[x[1],'opcode'],[x[2]==='0'?'0000':Number(x[2]).toString(2).padStart(4,'0'),'register'],[x[3],'address / value']].map(([b,n])=>`<div>${b}<small>${n}</small></div>`).join('')}
+$$('[data-in]').forEach(b=>b.onclick=()=>iDraw(+b.dataset.in));iDraw(0);
+const FAM=[['MOV R1, R2','Data transfer'],['MUL R1, R3','Arithmetic'],['OR R2, 8','Logic'],['CALL print','Control (branch)'],['OUT 3, R1','Input / output'],['CMP R1, 0','Arithmetic'],['RET','Control (branch)'],['PUSH R4','Data transfer']];
+const FN=['Data transfer','Arithmetic','Logic','Control (branch)','Input / output'];
+$('#fam').innerHTML=FAM.map(([t],i)=>`<div class="row" style="justify-content:space-between;border-bottom:1px dashed var(--line);padding:6px 0"><code style="min-width:9em">${t}</code><span class="chips">${FN.map(f=>`<button data-fa="${i}" data-f="${f}" aria-pressed="false">${f}</button>`).join('')}</span><span class="fb" id="fa${i}" style="width:1.5em"></span></div>`).join('');
+$$('[data-fa]').forEach(b=>b.onclick=()=>{const i=+b.dataset.fa,ok=FAM[i][1]===b.dataset.f;$$(`[data-fa="${i}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));$('#fa'+i).textContent=ok?'✓':'✗';$('#fa'+i).className='fb '+(ok?'ok':'no')});
+// Q2
+function eDraw(){let h=$('#ehex').value.replace(/^0x/i,'').replace(/\s/g,'').toUpperCase();const a=parseInt($('#eadr').value,10)||0;
+  if(!/^[0-9A-F]+$/.test(h)){$('#eAct').innerHTML='<b>?</b><ol><li>Type hex digits only (0–9, A–F).</li></ol>';return}if(h.length%2)h='0'+h;h=h.slice(0,16);const B=h.match(/../g);
+  const cell=(b,i,mark)=>`<div style="${mark?'border-color:var(--on);background:var(--on-s)':''}">${b}<small>addr ${a+i}</small></div>`;
+  $('#eBig').innerHTML=B.map((b,i)=>cell(b,i,i===0)).join('');$('#eLit').innerHTML=[...B].reverse().map((b,i)=>cell(b,i,i===0)).join('');
+  $('#eAct').innerHTML=`<b>What changes</b><ol><li>The value 0x${h} has ${B.length} bytes. The most significant byte is <b>${B[0]}</b>, the least significant is <b>${B[B.length-1]}</b>.</li><li><b>Big-endian</b>: the big end (${B[0]}) goes first, at the lowest address ${a}. You read the memory like the number.</li><li><b>Little-endian</b>: the little end (${B[B.length-1]}) goes first, at address ${a}. The bytes look reversed.</li><li>Inside each byte nothing changes: only the order of the bytes.</li></ol>`}
+['#ehex','#eadr'].forEach(s=>$(s).oninput=eDraw);eDraw();
+const le=new Uint8Array(new Uint32Array([0x11223344]).buffer)[0]===0x44;
+$('#eMe').innerHTML=`<b>Your own device, measured right now:</b> this page stored 0x11223344 and read the first byte back: it is <b>${le?'44 → little-endian':'11 → big-endian'}</b>. ${le?'Your processor is probably Intel/AMD (x86) or ARM.':''}`;
+// machines
+const VALS={A:6,B:3,C:4,D:9,E:5,F:2};
+mountMachine($('#m3'),{kinds:[0],target:'X',expr:'(A − B²) × (C + D)',inputs:['A','B','C','D','E'],mem:{...VALS},programs:{0:'PUSH A\nPUSH B\nPUSH B\nMUL      ; B²\nSUB      ; A − B²\nPUSH C\nPUSH D\nADD      ; C + D\nMUL\nPOP X'}});
+mountMachine($('#m4'),{kinds:[0,1,2,3],target:'X',expr:'(A × B + C) / (D − E)',inputs:['A','B','C','D','E','F'],mem:{...VALS},programs:{
+ 0:'PUSH A\nPUSH B\nMUL\nPUSH C\nADD      ; A×B + C\nPUSH D\nPUSH E\nSUB      ; D − E\nDIV\nPOP X',
+ 1:'LOAD D\nSUB E\nSTORE T  ; T = D − E\nLOAD A\nMUL B\nADD C\nDIV T\nSTORE X',
+ 2:'MOV X, A\nMUL X, B\nADD X, C  ; X = A×B + C\nMOV T, D\nSUB T, E  ; T = D − E\nDIV X, T',
+ 3:'MUL T, A, B\nADD T, T, C\nSUB U, D, E\nDIV X, T, U'}});
+// ---------- Q1: fetch, decode, execute the opened instruction ----------
+const CPU0=()=>({R:{R1:0,R2:15,R3:10,R4:182,R5:0},M:{200:42,150:0},PC:20,IR:'—',dev:9});
+let cpu=CPU0(),iSel=0,iPhase=-1,iHot=[];
+const OPN1={LOAD:'Data transfer',STORE:'Data transfer',ADD:'Arithmetic',AND:'Logic',JUMP:'Control (branch)',IN:'Input / output'};
+function iExec(x){const [op,args]=[x[0].split(' ')[0],x[0].split(' ').slice(1).join(' ')];const a=args.split(',').map(t=>t.trim());
+  if(op==='LOAD'){cpu.R[a[0]]=cpu.M[a[1]];iHot=[a[0]];return `${a[0]} ← memory[${a[1]}] = ${cpu.M[a[1]]}`}
+  if(op==='STORE'){cpu.M[a[1]]=cpu.R[a[0]];iHot=[a[1]];return `memory[${a[1]}] ← ${a[0]} = ${cpu.R[a[0]]}`}
+  if(op==='ADD'){cpu.R[a[0]]+=+a[1];iHot=[a[0]];return `${a[0]} ← ${a[0]} + ${a[1]} = ${cpu.R[a[0]]}`}
+  if(op==='AND'){const o=cpu.R[a[0]];cpu.R[a[0]]=o&+a[1];iHot=[a[0]];return `${a[0]} ← ${o.toString(2).padStart(8,'0')} AND ${(+a[1]).toString(2).padStart(8,'0')} = ${cpu.R[a[0]].toString(2).padStart(8,'0')} (${cpu.R[a[0]]})`}
+  if(op==='JUMP'){cpu.PC=+a[0];iHot=['PC'];return `PC ← ${a[0]}: the next instruction will come from address ${a[0]}, not ${21}`}
+  if(op==='IN'){cpu.R[a[0]]=cpu.dev;iHot=[a[0]];return `${a[0]} ← value from device ${a[1]} (the keyboard sends ${cpu.dev})`}}
+function iCpuDraw(){const hot=k=>iHot.includes(String(k))?'hot':'';
+  $('#iCpu').innerHTML=`<div><b>CPU</b><div class="cells"><div class="${hot('PC')}">${cpu.PC}<small>PC</small></div><div class="${iPhase===0?'hot':''}" style="min-width:120px">${esc(cpu.IR)}<small>IR (instruction)</small></div></div><div class="cells">${Object.entries(cpu.R).map(([k,v])=>`<div class="${hot(k)}">${v}<small>${k}</small></div>`).join('')}</div></div><div><b>Memory</b><div class="cells"><div>${esc(INS[iSel][0])}<small>addr 20</small></div>${Object.entries(cpu.M).map(([k,v])=>`<div class="${hot(k)}">${v}<small>addr ${k}</small></div>`).join('')}</div></div>`;
+  $('#iPh').innerHTML=['Fetch','Decode','Execute'].map((p,i)=>`<span class="${i===iPhase?'cur':i<iPhase?'done':''}">${p}</span>`).join('');
+  $('#iRun').textContent=iPhase===-1?'▶ Fetch':iPhase===0?'▶ Decode':iPhase===1?'▶ Execute':'↺ Again'}
+$('#iRun').onclick=()=>{const x=INS[iSel],op=x[0].split(' ')[0];
+  if(iPhase===2||iPhase===-1&&false){}
+  if(iPhase===2){iPhase=-1;cpu.PC=20;cpu.IR='—';iHot=[];iCpuDraw();return}
+  iPhase++;
+  if(iPhase===0){cpu.IR=x[0];cpu.PC=21;iHot=['PC'];$('#iAct').innerHTML=`<b>1 · Fetch</b><ol><li>The PC says the next instruction is at address 20.</li><li>The CPU copies its 16 bits into the IR: ${x[1]} ${x[2]==='0'?'0000':Number(x[2]).toString(2).padStart(4,'0')} ${x[3]}.</li><li>The PC moves on to 21.</li></ol>`}
+  if(iPhase===1){iHot=[];$('#iAct').innerHTML=`<b>2 · Decode</b><ol><li>First 4 bits <b>${x[1]}</b> = the <b>opcode</b> <code>${op}</code>: what to do.</li><li>The rest = the <b>operands</b> <code>${esc(x[0].split(' ').slice(1).join(' '))}</code>: on what.</li><li>Family: <b>${OPN1[op]}</b>.</li></ol>`}
+  if(iPhase===2){const r=iExec(x);$('#iAct').innerHTML=`<b>3 · Execute</b><ol><li>${r}.</li><li>${x[5]}</li><li class="muted">Real life: ${x[6]}</li></ol>`}
+  iCpuDraw()};
+$$('[data-in]').forEach(b=>b.addEventListener('click',()=>{iSel=+b.dataset.in;iPhase=-1;cpu.IR='—';cpu.PC=20;iHot=[];iCpuDraw()}));
+iCpuDraw();
+// ---------- Q2: store byte by byte ----------
+let eT=null;
+$('#ePlay').onclick=()=>{clearInterval(eT);let h=$('#ehex').value.replace(/^0x/i,'').replace(/\s/g,'').toUpperCase();if(!/^[0-9A-F]+$/.test(h))return;if(h.length%2)h='0'+h;h=h.slice(0,16);
+  const B=h.match(/../g),a=parseInt($('#eadr').value,10)||0,L=[...B].reverse();let k=-1;const lines=[];
+  const draw=()=>{const cell=(b,i)=>`<div class="${i===k?'new':i>k?'wait':''}">${i<=k?b:'··'}<small>addr ${a+i}</small></div>`;
+    $('#eBig').innerHTML=B.map(cell).join('');$('#eLit').innerHTML=L.map(cell).join('');
+    $('#eStep').textContent=k<0?'':`byte ${k+1} / ${B.length}`;
+    $('#eAct').innerHTML=`<b>Storing 0x${h}</b><ol>${lines.join('')}</ol>`};
+  lines.push(`<li>Split into bytes: ${B.join(' ')}. Most significant = <b>${B[0]}</b>, least significant = <b>${B[B.length-1]}</b>.</li>`);draw();
+  eT=setInterval(()=>{k++;lines.push(`<li>Address ${a+k}: big-endian writes <b>${B[k]}</b>, little-endian writes <b>${L[k]}</b>.</li>`);
+    if(k===B.length-1){clearInterval(eT);lines.push(`<li>Done. Big-endian reads like the number. Little-endian starts with the little end, so the bytes look reversed.</li>`)}draw()},1100)};
+['#ehex','#eadr'].forEach(x=>$(x).addEventListener('input',()=>{clearInterval(eT);$('#eStep').textContent=''}));
+// ---------- Q3 / Q4: formula player ----------
+const PR={'+':1,'−':1,'×':2,'÷':2},NUMF={'+':(a,b)=>a+b,'−':(a,b)=>a-b,'×':(a,b)=>a*b,'÷':(a,b)=>a/b},COMM={'+':1,'×':1},INSN={'+':'ADD','−':'SUB','×':'MUL','÷':'DIV'};
+function parseF(src){const t=src.replace(/\s+/g,'').replace(/\*/g,'×').replace(/\//g,'÷').replace(/-/g,'−').replace(/\^2/g,'²').toUpperCase();let i=0;
+  const peek=()=>t[i];
+  function prim(){let n;const c=peek();if(c==='('){i++;n=expr();if(peek()!==')')throw new Error('missing )');i++}else if(/[A-Z]/.test(c||'')){i++;n={v:c}}else throw new Error(c?`unexpected “${c}”`:'formula ends too early');
+    while(peek()==='²'){i++;n={o:'×',a:n,b:n}}return n}
+  function term(){let n=prim();while(peek()==='×'||peek()==='÷'){const o=t[i++];n={o,a:n,b:prim()}}return n}
+  function expr(){let n=term();while(peek()==='+'||peek()==='−'){const o=t[i++];n={o,a:n,b:term()}}return n}
+  const n=expr();if(i<t.length)throw new Error(`unexpected “${t[i]}”`);return n}
+const leaf=n=>'v' in n;
+function show(n,p=0){if(leaf(n))return n.v;if(n.o==='×'&&n.a===n.b&&leaf(n.a))return n.a.v+'²';const q=PR[n.o];const s=`${show(n.a,q)} ${n.o} ${show(n.b,q+(n.o==='−'||n.o==='÷'?.5:0))}`;return q<p?`(${s})`:s}
+function vars(n,S=new Set()){if(leaf(n))S.add(n.v);else{vars(n.a,S);vars(n.b,S)}return S}
+function gen(kind,root){const P=[],free=['T','U','V','W'],used=[];const tmp=()=>{const t=free.shift();used.push(t);return t},rel=t=>{if(t&&!vars(root).has(t)&&'TUVW'.includes(t))free.unshift(t)};
+  if(leaf(root)&&kind>=2)return [['MOV','X',root.v]];
+  if(kind===0){(function g(n){if(leaf(n)){P.push(['PUSH',n.v]);return}g(n.a);g(n.b);P.push([INSN[n.o]])})(root);P.push(['POP','X'])}
+  if(kind===3){(function g(n,dest){if(leaf(n))return n.v;const a=g(n.a),b=g(n.b);rel(a);rel(b);const d=dest||tmp();P.push([INSN[n.o],d,a,b]);return d})(root,'X')}
+  if(kind===2){(function g(n,dest){let a=n.a,b=n.b;if(COMM[n.o]&&leaf(a)&&!leaf(b))[a,b]=[b,a];
+      let r=null;if(!leaf(b))r=g(b,tmp());if(leaf(a))P.push(['MOV',dest,a.v]);else g(a,dest);P.push([INSN[n.o],dest,r||b.v]);if(r)rel(r);return dest})(root,'X')}
+  if(kind===1){(function g(n){if(leaf(n)){P.push(['LOAD',n.v]);return}let a=n.a,b=n.b;if(COMM[n.o]&&leaf(a)&&!leaf(b))[a,b]=[b,a];
+      if(leaf(b)){g(a);P.push([INSN[n.o],b.v])}else{g(b);const t=tmp();P.push(['STORE',t]);g(a);P.push([INSN[n.o],t]);rel(t)}})(root);P.push(['STORE','X'])}
+  return P}
+function simulate(kind,P,vals){const S={st:[],ac:null,m:{}};Object.entries(vals).forEach(([k,v])=>S.m[k]={s:{t:k,p:3},n:v});const snaps=[],say=[];
+  const cb=(a,o,b)=>{const q=PR[o];const wa=a.s.p<q,wb=b.s.p<q||(b.s.p===q&&(o==='−'||o==='÷'));let t=`${wa?'('+a.s.t+')':a.s.t} ${o} ${wb?'('+b.s.t+')':b.s.t}`;if(o==='×'&&a.s.t===b.s.t&&a.s.p===3)t=a.s.t+'²';return {s:{t,p:t.endsWith('²')&&a.s.p===3?3:q},n:NUMF[o](a.n,b.n)}};
+  const OP={ADD:'+',SUB:'−',MUL:'×',DIV:'÷'};const cl=o=>JSON.parse(JSON.stringify(o));
+  for(const [op,...ar] of P){let m;
+    if(kind===0){if(op==='PUSH'){S.st.push(S.m[ar[0]]);m=`PUSH ${ar[0]}: put ${ar[0]} (${fmt(S.m[ar[0]].n)}) on top of the stack.`}else if(op==='POP'){S.m[ar[0]]=S.st.pop();m=`POP ${ar[0]}: take the top plate off and store it in ${ar[0]}. Done.`}
+      else{const b=S.st.pop(),a=S.st.pop(),r=cb(a,OP[op],b);S.st.push(r);m=`${op}: take the 2 top plates, ${a.s.t} and ${b.s.t}, compute ${a.s.t} ${OP[op]} ${b.s.t}${op==='SUB'||op==='DIV'?' (second '+OP[op]+' top)':''} = ${fmt(r.n)}, put it back.`}}
+    if(kind===1){if(op==='LOAD'){S.ac=S.m[ar[0]];m=`LOAD ${ar[0]}: AC = ${ar[0]} = ${fmt(S.ac.n)}.`}else if(op==='STORE'){S.m[ar[0]]=S.ac;m=`STORE ${ar[0]}: save AC into ${ar[0]}${ar[0]==='X'?'. Done.':' to use it later.'}`}
+      else{S.ac=cb(S.ac,OP[op],S.m[ar[0]]);m=`${op} ${ar[0]}: AC = AC ${OP[op]} ${ar[0]} = ${fmt(S.ac.n)}.`}}
+    if(kind===2){if(op==='MOV'){S.m[ar[0]]=S.m[ar[1]];m=`MOV ${ar[0]}, ${ar[1]}: copy ${ar[1]} into ${ar[0]} first, so ${ar[1]} is not destroyed.`}
+      else{S.m[ar[0]]=cb(S.m[ar[0]],OP[op],S.m[ar[1]]);m=`${op} ${ar[0]}, ${ar[1]}: ${ar[0]} = ${ar[0]} ${OP[op]} ${ar[1]} = ${fmt(S.m[ar[0]].n)}. The result goes back into the first box.`}}
+    if(kind===3&&op==='MOV'){S.m[ar[0]]=S.m[ar[1]];m=`MOV ${ar[0]}, ${ar[1]}: copy ${ar[1]} into ${ar[0]}.`}
+    else if(kind===3){S.m[ar[0]]=cb(S.m[ar[1]],OP[op],S.m[ar[2]]);m=`${op} ${ar[0]}, ${ar[1]}, ${ar[2]}: ${ar[0]} = ${ar[1]} ${OP[op]} ${ar[2]} = ${fmt(S.m[ar[0]].n)}. One instruction, 3 addresses.`}
+    snaps.push(cl(S));say.push(m)}
+  return {snaps,say}}
+function mountPlayer(root,cfg){let kind=cfg.kinds[0],k=-1,tm=null,tree=null,vals={},P=[],sim=null;
+  const KN={0:'0-address',1:'1-address',2:'2-address',3:'3-address'};
+  root.innerHTML=`<div class="pl"><div class="top"><label class="muted" for="${root.id}f">X =</label><input id="${root.id}f" class="mono-in" style="width:min(100%,16em)" value="${cfg.expr}"><span class="muted sm">use + − × ÷ ² ( )</span></div>
+   <div class="vals"></div><p class="fb no perr" style="margin:0"></p>
+   ${cfg.kinds.length>1?'<div class="cnt"></div>':''}
+   <div class="row"><button class="btn ghost pb">◀</button><button class="btn pn">Next ▶</button><button class="btn ghost pp">Play</button><button class="btn ghost pr">↺</button><span class="muted ps"></span></div>
+   <div class="actbox say"></div>
+   <div class="main"><div class="code"></div><div class="state"></div></div></div>`;
+  const q=x=>root.querySelector(x);
+  function build(){try{tree=parseF(q('input').value);q('.perr').textContent=''}catch(e){q('.perr').textContent='I cannot read it: '+e.message;return}
+    const V=[...vars(tree)].sort();V.forEach((v,i)=>{if(vals[v]===undefined)vals[v]=[6,3,4,9,5,2,7,8][i%8]});Object.keys(vals).forEach(v=>{if(!V.includes(v))delete vals[v]});
+    q('.vals').innerHTML='<span class="muted">Values:</span>'+V.map(v=>`<label>${v}<input type="number" class="mono-in" data-pv="${v}" value="${vals[v]}"></label>`).join('');
+    root.querySelectorAll('[data-pv]').forEach(i=>i.oninput=()=>{vals[i.dataset.pv]=Number(i.value);re()});re()}
+  function re(){P=gen(kind,tree);sim=simulate(kind,P,vals);k=-1;stop();draw()}
+  function draw(){const n=P.length;q('.ps').textContent=`${Math.max(k+1,0)} / ${n}`;q('.pb').disabled=k<0;q('.pn').disabled=k>=n-1;
+    q('.code').innerHTML=`<b>${KN[kind]} program · ${n} instructions</b>`+P.map(([o,...a],i)=>`<div class="${i===k?'cur':i<k?'done':''}">${i+1}. ${o}${a.length?' '+a.join(', '):''}</div>`).join('');
+    const S=k>=0?sim.snaps[k]:{st:[],ac:null,m:Object.fromEntries(Object.entries(vals).map(([a,b])=>[a,{s:{t:a},n:b}]))};
+    const box=(t)=>S.m[t]?`<div class="${k>=0&&P[k]&&P[k][1]===t?'hot':''}">${esc(S.m[t].s.t)}<small>${t} = ${fmt(S.m[t].n)}</small></div>`:'';
+    const tmps=['X','T','U','V','W'].filter(t=>P.some(p=>p.includes(t)));
+    q('.state').innerHTML=(kind===0?`<b>Stack</b><div class="plates">${S.st.map((v,i)=>`<span class="${i===S.st.length-1?'top':''}">${esc(v.s.t)}<small>= ${fmt(v.n)}</small></span>`).join('')}</div>`:kind===1?`<b>Accumulator AC</b><div class="acd">${S.ac?esc(S.ac.s.t)+`<small>= ${fmt(S.ac.n)}</small>`:'empty'}</div>`:'')+`<b>Boxes</b><div class="cells">${tmps.map(t=>box(t)||`<div style="opacity:.5">–<small>${t}</small></div>`).join('')}</div>`;
+    q('.say').innerHTML=k<0?`<b>Ready</b><ol><li>X = ${esc(show(tree))}${(()=>{try{return ' = '+fmt(evalT(tree))}catch(e){return ''}})()}.</li><li>${kind===0?'Rule: PUSH the values, and do an operation as soon as its 2 values are on top.':kind===1?'Rule: everything goes through the accumulator. Save a part with STORE when you need it later.':kind===2?'Rule: the first box receives the result, so copy with MOV first.':'Rule: one instruction per operation: result, operand, operand.'}</li><li>Press Next or Play.</li></ol>`:`<b>Step ${k+1}</b><ol><li>${esc(sim.say[k])}</li>${k===n-1?`<li>X = ${fmt(sim.snaps[k].m.X.n)}, the formula gives ${fmt(evalT(tree))} ✓. Total: <b>${n} instructions</b>.</li>`:''}</ol>`;
+    if(cfg.kinds.length>1){const cs=cfg.kinds.map(kk=>[kk,gen(kk,tree).length]);const mx=Math.max(...cs.map(c=>c[1]));
+      q('.cnt').innerHTML=cs.map(([kk,c])=>`<div class="r ${kk===kind?'sel':''}" data-pk="${kk}" role="button" tabindex="0"><span>${KN[kk]}</span><i style="width:${c/mx*100}%"></i><b>${c}</b></div>`).join('')+'<p class="muted sm" style="margin:2px 0 0">Fewer addresses per instruction → more instructions. Click a bar to see that machine.</p>';
+      root.querySelectorAll('[data-pk]').forEach(r=>{r.onclick=()=>{kind=+r.dataset.pk;re()};r.onkeydown=e=>{if(e.key==='Enter')r.onclick()}})}}
+  function evalT(n){return leaf(n)?vals[n.v]:NUMF[n.o](evalT(n.a),evalT(n.b))}
+  function stop(){clearInterval(tm);tm=null;q('.pp').textContent='Play'}
+  q('.pn').onclick=()=>{stop();if(k<P.length-1){k++;draw()}};q('.pb').onclick=()=>{stop();if(k>=0){k--;draw()}};q('.pr').onclick=()=>{stop();k=-1;draw()};
+  q('.pp').onclick=()=>{if(tm){stop();return}if(k>=P.length-1)k=-1;q('.pp').textContent='Pause';tm=setInterval(()=>{if(k>=P.length-1){stop();return}k++;draw()},1300)};
+  q('input').oninput=build;build()}
+mountPlayer($('#p3'),{kinds:[0],expr:'(A − B²) × (C + D)'});
+mountPlayer($('#p4'),{kinds:[3,2,1,0],expr:'(A × B + C) / (D − E)'});
+
+// ---------- Q2: why is the first byte the big end ----------
+let wB=[],wLast=null;
+const big=a=>a.reduce((t,b)=>t*256n+BigInt(b),0n),grp=x=>x.toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function wFrom(){let h=$('#ehex').value.replace(/^0x/i,'').replace(/\s/g,'').toUpperCase();if(!/^[0-9A-F]+$/.test(h))return false;if(h.length%2)h='0'+h;h=h.slice(0,16);wB=h.match(/../g).map(x=>parseInt(x,16));wLast=null;return true}
+function wDraw(msg){const n=wB.length,hx=b=>b.toString(16).toUpperCase().padStart(2,'0'),V=big(wB);
+  $('#wB').innerHTML=wB.map((b,i)=>`<div class="c"><div class="v ${i===0?'msb':i===n-1?'lsb':''} ${wLast===i?'hit':''}">${hx(b)}<small>${b.toString(2).padStart(8,'0')}</small></div><button data-wp="${i}" aria-label="Add 1 to byte ${hx(b)}">+1</button></div>`).join('');
+  $('#wT').innerHTML='<tr><th>Byte</th><th>= decimal</th><th>× weight</th><th>= value</th></tr>'+wB.map((b,i)=>{const k=n-1-i,w=256n**BigInt(k);return `<tr class="${wLast===i?'top':''}"><td><b>${hx(b)}</b></td><td>${b}</td><td>256<sup>${k}</sup> = ${grp(w)}</td><td>${grp(BigInt(b)*w)}</td></tr>`}).join('')+`<tr><th colspan="3" style="text-align:right">Total 0x${wB.map(hx).join('')} =</th><th>${grp(V)}</th></tr>`;
+  $$('[data-wp]').forEach(b=>b.onclick=()=>{const i=+b.dataset.wp,old=big(wB);if(wB[i]===255){wDraw(`<b>This byte is already FF (255)</b><ol><li>One byte holds 0 to 255. Try another byte.</li></ol>`);return}
+    wB[i]++;wLast=i;const d=big(wB)-old,k=n-1-i;
+    wDraw(`<b>+1 on byte ${i+1} (from the left)</b><ol><li>The number went from ${grp(old)} to ${grp(big(wB))}: it grew by <b>${grp(d)}</b> = 256<sup>${k}</sup>.</li><li>${i===0?'That is the biggest jump: the left byte is the <b>most significant byte</b>, the “big end”.':i===n-1?'That is the smallest jump: the right byte is the <b>least significant byte</b>, the “little end”.':'A middle byte: bigger than the right one, smaller than the left one.'}</li><li>Same idea as 2026: the 2 counts 2000, the 6 counts only 6. The position decides, not the value of the byte.</li></ol>`)});
+  if(msg)$('#wAct').innerHTML=msg}
+function wStart(){if(!wFrom())return;const n=wB.length;wDraw(`<b>How to read it</b><ol><li>2 hex digits = 8 bits = <b>1 byte</b>. Cut the value into pairs, starting from the right: ${n} byte${n>1?'s':''}.</li><li>Each byte is worth 256 times more than the byte on its right (like each decimal digit is worth 10 times more).</li><li>Press +1 under the first byte, then under the last one, and compare.</li></ol>`)}
+$('#ehex').addEventListener('input',wStart);$('#wR').onclick=wStart;wStart();
+
+const FIGS={"t6q1": "<svg class=\"sv\" viewBox=\"0 0 400 388\" role=\"img\" aria-label=\"An instruction ADD R3, R1 split into opcode and operands, stored as bits; an instruction set shown as a menu\"><defs><marker id=\"arf\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"araf\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"20\" class=\"b\" text-anchor=\"start\">One instruction = one order to the CPU</text><rect x=\"30\" y=\"34\" width=\"110\" height=\"46\" rx=\"6\" class=\"ons\"/><rect x=\"140\" y=\"34\" width=\"115\" height=\"46\" rx=\"0\" class=\"acs\"/><rect x=\"255\" y=\"34\" width=\"115\" height=\"46\" rx=\"6\" class=\"acs\"/><text x=\"85\" y=\"64\" class=\"mono b lg\" text-anchor=\"middle\">ADD</text><text x=\"197\" y=\"64\" class=\"mono b lg\" text-anchor=\"middle\">R3</text><text x=\"312\" y=\"64\" class=\"mono b lg\" text-anchor=\"middle\">R1</text><text x=\"85\" y=\"100\" class=\"b ont\" text-anchor=\"middle\">opcode</text><text x=\"85\" y=\"115\" class=\"sm\" text-anchor=\"middle\">the verb</text><text x=\"85\" y=\"128\" class=\"sm\" text-anchor=\"middle\">(what to do)</text><path d=\"M145,88 v6 h220 v-6\" class=\"sa\"/><text x=\"255\" y=\"110\" class=\"b act\" text-anchor=\"middle\">operands</text><text x=\"255\" y=\"125\" class=\"sm\" text-anchor=\"middle\">on what: registers,</text><text x=\"255\" y=\"138\" class=\"sm\" text-anchor=\"middle\">memory, numbers</text><text x=\"200\" y=\"156\" class=\"m\" text-anchor=\"middle\">In memory it is just bits, like data:</text><rect x=\"60\" y=\"164\" width=\"80\" height=\"28\" rx=\"4\" class=\"ons\"/><text x=\"100.0\" y=\"183\" class=\"mono b\" text-anchor=\"middle\">0001</text><rect x=\"170\" y=\"164\" width=\"60\" height=\"28\" rx=\"4\" class=\"acs\"/><text x=\"200.0\" y=\"183\" class=\"mono b\" text-anchor=\"middle\">011</text><rect x=\"260\" y=\"164\" width=\"60\" height=\"28\" rx=\"4\" class=\"acs\"/><text x=\"290.0\" y=\"183\" class=\"mono b\" text-anchor=\"middle\">001</text><text x=\"200\" y=\"216\" class=\"b\" text-anchor=\"middle\">Instruction set = the full menu of orders</text><text x=\"200\" y=\"232\" class=\"b\" text-anchor=\"middle\">that one CPU understands</text><rect x=\"110\" y=\"240\" width=\"180\" height=\"118\" rx=\"10\" class=\"box\"/><text x=\"200\" y=\"260\" class=\"b m\" text-anchor=\"middle\">MENU</text><text x=\"200\" y=\"282\" class=\"mono sm\" text-anchor=\"middle\">ADD …   SUB …</text><text x=\"200\" y=\"299\" class=\"mono sm\" text-anchor=\"middle\">LOAD …   STORE …</text><text x=\"200\" y=\"316\" class=\"mono sm\" text-anchor=\"middle\">AND …   OR …</text><text x=\"200\" y=\"333\" class=\"mono sm\" text-anchor=\"middle\">JMP …   CALL …</text><text x=\"200\" y=\"350\" class=\"mono sm\" text-anchor=\"middle\">… (hundreds more)</text><text x=\"200\" y=\"378\" class=\"m sm\" text-anchor=\"middle\">Different CPU families = different menus (x86, ARM, RISC-V…)</text></svg>", "t6q2": "<svg class=\"sv\" viewBox=\"0 0 400 356\" role=\"img\" aria-label=\"Dates written biggest part first or smallest first; the number 0x0A0B0C0D stored at addresses 200 to 203 in big-endian and little-endian order\"><defs><marker id=\"arg\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arag\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"20\" class=\"b\" text-anchor=\"start\">Same date, two orders</text><rect x=\"20\" y=\"30\" width=\"170\" height=\"40\" rx=\"8\" class=\"ons\"/><text x=\"105\" y=\"56\" class=\"mono b lg\" text-anchor=\"middle\">2026 · 11 · 10</text><text x=\"105\" y=\"86\" class=\"sm\" text-anchor=\"middle\">biggest part first</text><rect x=\"210\" y=\"30\" width=\"170\" height=\"40\" rx=\"8\" class=\"acs\"/><text x=\"295\" y=\"56\" class=\"mono b lg\" text-anchor=\"middle\">10 · 11 · 2026</text><text x=\"295\" y=\"86\" class=\"sm\" text-anchor=\"middle\">smallest part first</text><text x=\"10\" y=\"122\" class=\"b\" text-anchor=\"start\">Same number 0x0A0B0C0D, two orders in memory</text><text x=\"10\" y=\"174\" class=\"b sm\" text-anchor=\"start\">Big-endian</text><rect x=\"110\" y=\"150\" width=\"62\" height=\"36\" rx=\"6\" class=\"ons\"/><text x=\"141\" y=\"174\" class=\"mono b\" text-anchor=\"middle\">0A</text><text x=\"141\" y=\"202\" class=\"mono sm m\" text-anchor=\"middle\">addr 200</text><rect x=\"178\" y=\"150\" width=\"62\" height=\"36\" rx=\"6\" class=\"box\"/><text x=\"209\" y=\"174\" class=\"mono b\" text-anchor=\"middle\">0B</text><text x=\"209\" y=\"202\" class=\"mono sm m\" text-anchor=\"middle\">addr 201</text><rect x=\"246\" y=\"150\" width=\"62\" height=\"36\" rx=\"6\" class=\"box\"/><text x=\"277\" y=\"174\" class=\"mono b\" text-anchor=\"middle\">0C</text><text x=\"277\" y=\"202\" class=\"mono sm m\" text-anchor=\"middle\">addr 202</text><rect x=\"314\" y=\"150\" width=\"62\" height=\"36\" rx=\"6\" class=\"acs\"/><text x=\"345\" y=\"174\" class=\"mono b\" text-anchor=\"middle\">0D</text><text x=\"345\" y=\"202\" class=\"mono sm m\" text-anchor=\"middle\">addr 203</text><text x=\"10\" y=\"246\" class=\"b sm\" text-anchor=\"start\">Little-endian</text><rect x=\"110\" y=\"222\" width=\"62\" height=\"36\" rx=\"6\" class=\"acs\"/><text x=\"141\" y=\"246\" class=\"mono b\" text-anchor=\"middle\">0D</text><text x=\"141\" y=\"274\" class=\"mono sm m\" text-anchor=\"middle\">addr 200</text><rect x=\"178\" y=\"222\" width=\"62\" height=\"36\" rx=\"6\" class=\"box\"/><text x=\"209\" y=\"246\" class=\"mono b\" text-anchor=\"middle\">0C</text><text x=\"209\" y=\"274\" class=\"mono sm m\" text-anchor=\"middle\">addr 201</text><rect x=\"246\" y=\"222\" width=\"62\" height=\"36\" rx=\"6\" class=\"box\"/><text x=\"277\" y=\"246\" class=\"mono b\" text-anchor=\"middle\">0B</text><text x=\"277\" y=\"274\" class=\"mono sm m\" text-anchor=\"middle\">addr 202</text><rect x=\"314\" y=\"222\" width=\"62\" height=\"36\" rx=\"6\" class=\"ons\"/><text x=\"345\" y=\"246\" class=\"mono b\" text-anchor=\"middle\">0A</text><text x=\"345\" y=\"274\" class=\"mono sm m\" text-anchor=\"middle\">addr 203</text><rect x=\"110\" y=\"290\" width=\"16\" height=\"12\" rx=\"3\" class=\"ons\"/><text x=\"132\" y=\"300\" class=\"sm\" text-anchor=\"start\">0A = most significant byte (the “big end”)</text><rect x=\"110\" y=\"310\" width=\"16\" height=\"12\" rx=\"3\" class=\"acs\"/><text x=\"132\" y=\"320\" class=\"sm\" text-anchor=\"start\">0D = least significant byte (the “little end”)</text><text x=\"200\" y=\"346\" class=\"b\" text-anchor=\"middle\">The question: which byte sits at the lowest address?</text></svg>", "t6q3": "<svg class=\"sv\" viewBox=\"0 0 400 240\" role=\"img\" aria-label=\"A stack drawn as plates through six steps: push 9, push 4, subtract to 5, push 3, multiply to 15, pop into Y\"><defs><marker id=\"arh\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arah\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"20\" class=\"b\" text-anchor=\"start\">Example: Y = (P − Q) × R with P = 9, Q = 4, R = 3</text><g transform=\"translate(0,-60)\"><line x1=\"12\" y1=\"172\" x2=\"66\" y2=\"172\" class=\"k\"/><rect x=\"14\" y=\"148\" width=\"50\" height=\"22\" rx=\"11\" class=\"ons\"/><text x=\"39\" y=\"164\" class=\"mono b\" text-anchor=\"middle\">9</text><text x=\"39\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">PUSH P</text><line x1=\"77\" y1=\"172\" x2=\"131\" y2=\"172\" class=\"k\"/><rect x=\"79\" y=\"148\" width=\"50\" height=\"22\" rx=\"11\" class=\"box\"/><text x=\"104\" y=\"164\" class=\"mono b\" text-anchor=\"middle\">9</text><rect x=\"79\" y=\"122\" width=\"50\" height=\"22\" rx=\"11\" class=\"ons\"/><text x=\"104\" y=\"138\" class=\"mono b\" text-anchor=\"middle\">4</text><text x=\"104\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">PUSH Q</text><line x1=\"142\" y1=\"172\" x2=\"196\" y2=\"172\" class=\"k\"/><rect x=\"144\" y=\"148\" width=\"50\" height=\"22\" rx=\"11\" class=\"ons\"/><text x=\"169\" y=\"164\" class=\"mono b\" text-anchor=\"middle\">5</text><text x=\"169\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">SUB</text><line x1=\"207\" y1=\"172\" x2=\"261\" y2=\"172\" class=\"k\"/><rect x=\"209\" y=\"148\" width=\"50\" height=\"22\" rx=\"11\" class=\"box\"/><text x=\"234\" y=\"164\" class=\"mono b\" text-anchor=\"middle\">5</text><rect x=\"209\" y=\"122\" width=\"50\" height=\"22\" rx=\"11\" class=\"ons\"/><text x=\"234\" y=\"138\" class=\"mono b\" text-anchor=\"middle\">3</text><text x=\"234\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">PUSH R</text><line x1=\"272\" y1=\"172\" x2=\"326\" y2=\"172\" class=\"k\"/><rect x=\"274\" y=\"148\" width=\"50\" height=\"22\" rx=\"11\" class=\"ons\"/><text x=\"299\" y=\"164\" class=\"mono b\" text-anchor=\"middle\">15</text><text x=\"299\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">MUL</text><line x1=\"337\" y1=\"172\" x2=\"391\" y2=\"172\" class=\"k\"/><text x=\"364\" y=\"140\" class=\"m sm\" text-anchor=\"middle\">empty</text><text x=\"364\" y=\"112\" class=\"mono b act\" text-anchor=\"middle\">Y = 15</text><text x=\"364\" y=\"194\" class=\"mono b sm\" text-anchor=\"middle\">POP Y</text><text x=\"160\" y=\"214\" class=\"sm badt\" text-anchor=\"middle\">9 − 4: second − top</text><text x=\"290\" y=\"214\" class=\"sm badt\" text-anchor=\"middle\">5 × 3</text></g><rect x=\"20\" y=\"168\" width=\"360\" height=\"64\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"187\" class=\"\" text-anchor=\"middle\">PUSH puts a plate on top.</text><text x=\"200\" y=\"204\" class=\"\" text-anchor=\"middle\">ADD SUB MUL DIV take the 2 top plates</text><text x=\"200\" y=\"221\" class=\"\" text-anchor=\"middle\">and put back ONE result. POP saves the top.</text></svg>", "t6q4": "<svg class=\"sv\" viewBox=\"0 0 400 398\" role=\"img\" aria-label=\"Four panels showing what ADD means on a 3-address, 2-address, 1-address accumulator and 0-address stack machine\"><defs><marker id=\"ari\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arai\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"200\" y=\"18\" class=\"b\" text-anchor=\"middle\">How ADD works on each machine</text><rect x=\"8\" y=\"28\" width=\"188\" height=\"150\" rx=\"12\" class=\"box\"/><text x=\"102\" y=\"48\" class=\"b\" text-anchor=\"middle\">3 addresses</text><text x=\"102\" y=\"68\" class=\"mono b ont\" text-anchor=\"middle\">ADD X, Y, Z</text><rect x=\"26\" y=\"82\" width=\"40\" height=\"24\" rx=\"5\" class=\"acs\"/><text x=\"46\" y=\"99\" class=\"mono\" text-anchor=\"middle\">Y</text><rect x=\"138\" y=\"82\" width=\"40\" height=\"24\" rx=\"5\" class=\"acs\"/><text x=\"158\" y=\"99\" class=\"mono\" text-anchor=\"middle\">Z</text><circle cx=\"102\" cy=\"112\" r=\"12\" class=\"ons\"/><text x=\"102\" y=\"117\" class=\"b\" text-anchor=\"middle\">+</text><line x1=\"66\" y1=\"98\" x2=\"90\" y2=\"110\" class=\"k\" marker-end=\"url(#ari)\"/><line x1=\"138\" y1=\"98\" x2=\"114\" y2=\"110\" class=\"k\" marker-end=\"url(#ari)\"/><rect x=\"82\" y=\"132\" width=\"40\" height=\"24\" rx=\"5\" class=\"oks\"/><text x=\"102\" y=\"149\" class=\"mono b\" text-anchor=\"middle\">X</text><line x1=\"102\" y1=\"124\" x2=\"102\" y2=\"131\" class=\"k\" marker-end=\"url(#ari)\"/><text x=\"102\" y=\"170\" class=\"mono sm\" text-anchor=\"middle\">X = Y + Z</text><rect x=\"204\" y=\"28\" width=\"188\" height=\"150\" rx=\"12\" class=\"box\"/><text x=\"298\" y=\"48\" class=\"b\" text-anchor=\"middle\">2 addresses</text><text x=\"298\" y=\"68\" class=\"mono b ont\" text-anchor=\"middle\">ADD X, Y</text><rect x=\"222\" y=\"88\" width=\"40\" height=\"24\" rx=\"5\" class=\"oks\"/><text x=\"242\" y=\"105\" class=\"mono b\" text-anchor=\"middle\">X</text><rect x=\"334\" y=\"88\" width=\"40\" height=\"24\" rx=\"5\" class=\"acs\"/><text x=\"354\" y=\"105\" class=\"mono\" text-anchor=\"middle\">Y</text><circle cx=\"298\" cy=\"100\" r=\"12\" class=\"ons\"/><text x=\"298\" y=\"105\" class=\"b\" text-anchor=\"middle\">+</text><line x1=\"262\" y1=\"100\" x2=\"285\" y2=\"100\" class=\"k\" marker-end=\"url(#ari)\"/><line x1=\"334\" y1=\"100\" x2=\"311\" y2=\"100\" class=\"k\" marker-end=\"url(#ari)\"/><path d=\"M298,113 v22 h-56 v-21\" class=\"sa\" marker-end=\"url(#arai)\"/><text x=\"298\" y=\"150\" class=\"sm act\" text-anchor=\"middle\">result goes back into X</text><text x=\"298\" y=\"170\" class=\"mono sm\" text-anchor=\"middle\">X = X + Y</text><rect x=\"8\" y=\"186\" width=\"188\" height=\"150\" rx=\"12\" class=\"box\"/><text x=\"102\" y=\"206\" class=\"b\" text-anchor=\"middle\">1 address</text><text x=\"102\" y=\"226\" class=\"mono b ont\" text-anchor=\"middle\">ADD Y</text><rect x=\"28\" y=\"240\" width=\"90\" height=\"34\" rx=\"6\" class=\"ons\"/><text x=\"73\" y=\"256\" class=\"mono b\" text-anchor=\"middle\">AC</text><text x=\"73\" y=\"269\" class=\"sm\" text-anchor=\"middle\">the display</text><rect x=\"140\" y=\"244\" width=\"40\" height=\"24\" rx=\"5\" class=\"acs\"/><text x=\"160\" y=\"261\" class=\"mono\" text-anchor=\"middle\">Y</text><line x1=\"140\" y1=\"256\" x2=\"119\" y2=\"256\" class=\"k\" marker-end=\"url(#ari)\"/><text x=\"102\" y=\"294\" class=\"sm\" text-anchor=\"middle\">LOAD fills AC, STORE saves it</text><text x=\"102\" y=\"328\" class=\"mono sm\" text-anchor=\"middle\">AC = AC + Y</text><rect x=\"204\" y=\"186\" width=\"188\" height=\"150\" rx=\"12\" class=\"box\"/><text x=\"298\" y=\"206\" class=\"b\" text-anchor=\"middle\">0 addresses</text><text x=\"298\" y=\"226\" class=\"mono b ont\" text-anchor=\"middle\">ADD</text><rect x=\"234\" y=\"278\" width=\"50\" height=\"20\" rx=\"10\" class=\"box\"/><text x=\"259\" y=\"292\" class=\"mono\" text-anchor=\"middle\">a</text><rect x=\"234\" y=\"256\" width=\"50\" height=\"20\" rx=\"10\" class=\"ons\"/><text x=\"259\" y=\"270\" class=\"mono\" text-anchor=\"middle\">b</text><line x1=\"230\" y1=\"302\" x2=\"288\" y2=\"302\" class=\"k\"/><text x=\"296\" y=\"268\" class=\"b\" text-anchor=\"start\">→</text><rect x=\"316\" y=\"278\" width=\"50\" height=\"20\" rx=\"10\" class=\"ons\"/><text x=\"341\" y=\"292\" class=\"mono\" text-anchor=\"middle\">a+b</text><line x1=\"312\" y1=\"302\" x2=\"370\" y2=\"302\" class=\"k\"/><text x=\"298\" y=\"328\" class=\"mono sm\" text-anchor=\"middle\">pop 2, push the sum</text><rect x=\"8\" y=\"346\" width=\"384\" height=\"44\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"365\" class=\"\" text-anchor=\"middle\">Fewer addresses: each instruction is shorter,</text><text x=\"200\" y=\"382\" class=\"b\" text-anchor=\"middle\">but you need more of them. Count them!</text></svg>"};
+setupTabs([
+ {tab:'Q1',fig:FIGS.t6q1,cap:"Opcode + operands = one instruction. All of them together = the instruction set.",sub:'Instruction set',title:'What is an instruction? An instruction set?',show:'d1',life:"Ordering at the canteen: each order is one line, a verb and the things (“give me 2 teh tarik”). The menu is the full list of orders the canteen understands. For a CPU: one order = an <b>instruction</b>, the menu = the <b>instruction set</b>.",how:['An instruction = opcode (what to do) + operands (on what).','It is stored in binary in memory, like data.','The instruction set = all the instructions one processor understands, grouped in families.'],think:'Open a few instructions below. Then explain “instruction” and “instruction set” in your own words, with the families.',frame:['Definition of an instruction (opcode + operands, binary).','Definition of an instruction set (ISA).','The main families with one example each.','One real ISA name (x86, ARM…).']},
+ {tab:'Q2',fig:FIGS.t6q2,cap:"Look at which byte sits at address 200 in each row.",sub:'Big vs little endian',title:'In which order are the bytes stored?',show:'d2',life:"Writing a date: 2026-11-10 (biggest part first) or 10-11-2026 (smallest part first). Same date, two orders. Computers have the same choice for the bytes of a number.",how:['Split the value into bytes (2 hex digits each).','Big-endian: the most significant byte at the lowest address.','Little-endian: the least significant byte at the lowest address.','Then: which processors use which order?'],think:'Type your own value below and compare. Then build the comparison table for the tutorial: memory access and common architectures.',frame:['Definition of each order with one memory picture.','Table: byte at the lowest address, reading a dump, an advantage of each.','Common architectures for each order.']},
+ {tab:'Q3',fig:FIGS.t6q3,cap:"Follow the plates from left to right. Your tutorial formula works the same way, only longer.",sub:'Stack program',title:'Programming a stack machine',show:'d3',life:'A stack of plates: you can only put a plate on top or take the top one. An operation takes the two top plates and puts back one result.',how:['Rewrite the formula so you know what to compute first (powers and brackets).','PUSH the values, then use the operation as soon as its two values are on top.','SUB and DIV use “second − top” and “second ÷ top”.','POP the final result into X.'],think:'Run the example step by step, watch the stack, then write the tutorial program yourself and test it here: change the formula in “Check X =”.',frame:['The program, one instruction per line.','A comment after each operation (what is on top now).','Check with small numbers.']},
+ {tab:'Q4',fig:FIGS.t6q4,cap:"Same job (an addition), four ways to write it.",sub:'0, 1, 2, 3 addresses',title:'One formula, four kinds of machines',show:'d4',life:"Four ways to write the same calculation: a full sentence that says where the result goes (3 addresses), “add this to that” like += (2 addresses), a calculator with one display (1 address, the accumulator), or a stack of plates (0 addresses).",how:['0 address: everything goes through the stack (PUSH / POP).','1 address: everything goes through the accumulator (LOAD / STORE).','2 addresses: the first operand is also where the result goes.','3 addresses: result, operand, operand in one instruction.','Count the instructions for each machine.'],think:'Switch between the four machines with the example. Then write the four tutorial programs and test each one by changing “Check X =”.',frame:['The four programs, side by side.','The number of instructions for each.','Conclusion: more addresses = fewer but longer instructions.']}]);
+
+</script>
+</body></html>

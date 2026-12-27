@@ -1,0 +1,867 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside Flip-Flops</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+
+.sv{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
+.sv text{font-family:var(--body);font-size:13px;fill:var(--ink)}
+.sv .m{fill:var(--muted)} .sv .b{font-weight:700} .sv .mono{font-family:var(--mono)} .sv .sm{font-size:11px} .sv .lg{font-size:16px}
+.sv .k{stroke:var(--ink);stroke-width:2;fill:none} .sv .w{stroke:var(--wire);stroke-width:2;fill:none}
+.sv .box{fill:var(--panel);stroke:var(--line);stroke-width:1.5} .sv .boxk{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.sv .on{fill:var(--on)} .sv .ons{fill:var(--on-s);stroke:var(--on);stroke-width:1.5}
+.sv .ac{fill:var(--accent)} .sv .acs{fill:var(--accent-s);stroke:var(--accent);stroke-width:1.5}
+.sv .oks{fill:var(--ok-s);stroke:var(--ok);stroke-width:1.5} .sv .bads{fill:var(--bad-s);stroke:var(--bad);stroke-width:1.5}
+.sv .okt{fill:var(--ok)} .sv .badt{fill:var(--bad)} .sv .act{fill:var(--accent)} .sv .ont{fill:var(--on)}
+.sv .sa{stroke:var(--accent);stroke-width:2;fill:none} .sv .so{stroke:var(--on);stroke-width:2.5;fill:none} .sv .sb{stroke:var(--bad);stroke-width:2;fill:none}
+.sv .dash{stroke-dasharray:4 4} .sv .soft{fill:var(--soft)}
+.figcap{margin:6px 0 0;color:var(--muted);font-size:.95rem;text-align:center}
+.bigidea{border:2px dashed var(--accent);border-radius:16px;padding:14px 18px;background:var(--accent-s)}
+.bigidea b.h{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+
+.stn{display:flex;gap:10px;align-items:center}.stn h2{margin:0}
+.sn{width:30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font:700 1rem var(--mono);flex:none}
+.ffrow{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:center;padding:6px 0}
+.dev{display:flex;flex-direction:column;align-items:center;gap:6px}
+.tog.big{font-size:1.15rem;padding:10px 18px}
+.missions{margin:0;padding-left:0;list-style:none;display:grid;gap:6px}
+.missions li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;background:var(--panel)}
+.missions li .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;font-weight:700}
+.missions li.done{border-color:var(--ok);background:var(--ok-s)}.missions li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
+.missions li.cur{border-color:var(--accent);border-width:2px}
+.missions li.wait{opacity:.55}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.dev2{border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--panel);transition:border-color .2s}
+.dev2.hot{border-color:var(--on)}
+.dh{display:flex;gap:8px;align-items:center;align-self:stretch}
+.dh svg{width:44px;height:44px;flex:none}
+.dst{font-weight:700;text-align:center;min-height:2.6em;font-size:.95rem}
+.sm{font-size:.85rem}
+.wave .c.now{outline:3px solid var(--ink);outline-offset:-1px}
+.wave .c.fut{background:transparent;color:transparent;border:1px dashed var(--line)}
+.wave .c.edge{box-shadow:inset 0 -4px 0 var(--ink)}
+.sort{display:grid;gap:8px}
+.srt{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);display:grid;gap:8px}
+.srt .opts3{display:flex;flex-wrap:wrap;gap:6px}
+.srt .opts3 button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;font-weight:700;cursor:pointer}
+.srt.ok{border-color:var(--ok);background:var(--ok-s)}.srt.bad{border-color:var(--bad);background:var(--bad-s)}
+.srt .opts3 button.pick{border-color:var(--ink)}
+.srt .why{margin:0;font-size:.95rem}
+.a4{display:grid;gap:10px;justify-items:center;padding:8px 0}
+.a4 .cells{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.a4 .cell{display:flex;flex-direction:column;align-items:center;gap:4px}
+.a4 .lamp{width:52px;height:52px;font-size:1.2rem}
+.a4 .big{font:700 1.3rem var(--mono)}
+.a4 .tog{padding:6px 8px;font-size:.85rem}
+.a4 .cells{gap:6px}
+@media (max-width:520px){.duo{grid-template-columns:minmax(0,1fr)}}
+
+.pq{display:grid;gap:10px}
+.pq .qrow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font:600 1.1rem var(--mono)}
+.pq .pill{border:2px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--panel)}
+.pq .pill.on{border-color:var(--on);background:var(--on-s)}
+.lockers{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.lockers div{border:2px solid var(--line);border-radius:6px;padding:14px 2px 4px;text-align:center;font:600 .78rem var(--mono);background:var(--panel);position:relative}
+.lockers div::before{content:"";position:absolute;right:6px;top:6px;width:5px;height:5px;border-radius:50%;background:var(--on)}
+.lockers div.new{border-color:var(--on);background:var(--on-s)}
+.big{font:700 1.3rem var(--mono)}
+.wires{display:grid;gap:8px}
+.wires .wg{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--panel)}
+.wires select{padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font:600 1rem var(--mono)}
+table.t td.ok{background:var(--ok-s)} table.t td.bad{background:var(--bad-s)}
+table.t td.fcell{cursor:pointer;font-weight:700;min-width:2.4em}
+table.t tr.rowbad td{background:var(--bad-s)}
+.kcell{width:52px;height:48px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.2rem var(--mono);color:var(--ink);display:grid;place-items:center;position:relative}
+.kcell small{position:absolute;left:4px;top:2px;font-size:.62rem;color:var(--muted);font-weight:500}
+.kcell.v1{background:var(--on-s);border-color:var(--on)} .kcell.bad{border-color:var(--bad);border-width:3px}
+.lb{border:2px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel);font-weight:700;cursor:pointer}
+.lb.keep{border-color:var(--ok);background:var(--ok-s)} .lb.drop{border-color:var(--bad);background:var(--bad-s);text-decoration:line-through}
+
+.tf{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.slots{display:grid;gap:10px}
+.slotrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.slot{width:64px;border:2px solid var(--line);border-radius:12px;padding:6px 4px;text-align:center;background:var(--panel)}
+.slot .l{font:700 1.2rem var(--mono)} .slot .v{font:700 1.3rem var(--mono)} .slot .w{font-size:.75rem;color:var(--muted)}
+.slot.fix{border-color:var(--accent);background:var(--accent-s)} .slot.free{border-style:dashed;border-color:var(--on);background:var(--on-s)}
+.rowsout{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rowsout .ro{border:2px solid var(--ok);background:var(--ok-s);border-radius:10px;padding:6px 12px;font:700 1rem var(--mono);text-align:center}
+.rowsout .ro small{display:block;font:500 .78rem var(--body);color:var(--muted)}
+table.t tr.hit td{outline:2px solid var(--accent);outline-offset:-2px}
+table.t td.rnum{cursor:pointer;text-decoration:underline dotted}
+.snip{font:500 .92rem/1.5 var(--mono);background:var(--soft);border-radius:10px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.sv.bigt text{font-size:18px}
+.steptrack{display:flex;flex-wrap:wrap;gap:6px}.steptrack span{border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem;color:var(--muted)}
+.steptrack span.done{border-color:var(--ok);color:var(--ok)}.steptrack span.cur{border-color:var(--accent);background:var(--accent-s);color:var(--ink);font-weight:700}
+</style>
+<div class="wrap">
+  <header><h1>Inside Flip-Flops</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 5 (Digital Logic II). One tab per tutorial question: an everyday situation, the method, then a live demo.</p></header>
+  <div class="bigidea"><b class="h">The one idea of Tutorial 5</b>In Tutorial 4, a gate forgets: its output depends only on its inputs right now. In Tutorial 5, a flip-flop <b>remembers 1 bit</b>, like a lamp that stays on after you take your finger off the switch. Every question is about this memory: how it changes (Q1, Q5), how many bits you need to number the memory (Q2), and how to build circuits with one kind of gate (Q3, Q4).</div>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="intro"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><figure id="qFigW" style="margin:0"><div id="qFig"></div><figcaption class="figcap" id="qFigCap"></figcaption></figure><p class="think" id="qThink"></p></div>
+
+  <section id="d1" class="wrap" style="gap:16px" hidden>
+  <div class="card"><div class="stn"><span class="sn">1</span><h2>Meet the JK lamp</h2></div>
+    <p class="muted">J asks “switch ON”, K asks “switch OFF”. The flip-flop obeys only at the tick. Do the 4 missions.</p>
+    <div class="ffrow">
+      <div class="dev"><span class="muted">J (ON)</span><button class="tog big" id="jB" aria-pressed="false">J = 0</button></div>
+      <div class="dev"><span class="muted">K (OFF)</span><button class="tog big" id="kB" aria-pressed="false">K = 0</button></div>
+      <div class="dev"><span class="muted">Clock</span><button class="btn" id="clk">Tick ↑</button></div>
+      <div class="dev"><span class="muted">Output</span><div class="lamp" id="qLed">0</div><b>Q</b></div>
+    </div>
+    <ol class="missions" id="j1Mis"></ol>
+    <div class="actbox" id="jkAct"></div>
+    <div class="scroll"><div class="wave" id="j1W"></div></div>
+    <div class="row"><button class="btn ghost sm" id="jkReset">Start again</button></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">2</span><h2>Prove it: fill the truth table by experiment</h2></div>
+    <p class="muted">Every tick you make in station 1 writes one row here. Try all 8 situations (J, K and the lamp before the tick).</p>
+    <div class="scroll"><table class="t" id="j2T"></table></div>
+    <p class="fb" id="j2Fb"></p>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">3</span><h2>Predict before the tick</h2></div>
+    <p class="muted">Read J, K and the lamp. What will Q be after the tick?</p>
+    <div id="j3Q" class="pq"></div>
+    <p class="fb" id="j3Fb"></p>
+  </div>
+</section>
+<section id="d2" class="wrap" style="gap:16px" hidden>
+  <div class="card"><div class="stn"><span class="sn">1</span><h2>Lockers and bits</h2></div>
+    <p class="muted">Each locker needs its own binary number (its address). Add or remove a bit and watch the lockers.</p>
+    <div class="row" style="justify-content:center"><button class="btn ghost" id="l1M">− 1 bit</button><div class="big" id="l1N"></div><button class="btn" id="l1P">+ 1 bit</button></div>
+    <div class="lockers" id="l1G"></div>
+    <ol class="missions" id="l1Mis"></ol>
+    <div class="actbox" id="l1Act"></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">2</span><h2>The working, step by step</h2></div>
+    <p class="muted">Type a memory size (not the tutorial one) and read the steps you will write on your paper.</p>
+    <div class="row"><label for="msz" class="muted">Memory size</label><input type="text" id="msz" class="mono-in" value="2K" style="width:7em"><span class="chips" id="mszEx"></span></div>
+    <div class="actbox" id="mAct"></div>
+    <div class="scroll"><table class="t" id="mLad"></table></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">3</span><h2>Your turn</h2></div>
+    <div id="l3Q" class="pq"></div>
+    <p class="fb" id="l3Fb"></p>
+  </div>
+</section>
+<section id="d3" class="wrap" style="gap:16px" hidden>
+  <div class="card"><div class="stn"><span class="sn">1</span><h2>Meet the NAND gate</h2></div>
+    <p class="muted">NAND = NOT AND. Flip A and B and find the only input that switches the lamp off.</p>
+    <div class="ffrow">
+      <div class="dev"><span class="muted">A</span><button class="tog big" id="n1A" aria-pressed="false">A = 0</button></div>
+      <div class="dev"><span class="muted">B</span><button class="tog big" id="n1B" aria-pressed="false">B = 0</button></div>
+      <div class="dev"><span class="muted">A NAND B</span><div class="lamp" id="n1Q">1</div></div>
+    </div>
+    <div class="scroll"><table class="t" id="n1T"></table></div>
+    <div class="actbox" id="n1Act"></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">2</span><h2>Wire it yourself</h2></div>
+    <p class="muted">Use only one kind of gate. Choose what goes into each gate. The last gate is the output. Make your column match the target column.</p>
+    <div class="row"><span class="muted">Only</span><div class="chips" id="b2U" role="group" aria-label="Universal gate"></div><span class="muted">build</span><div class="chips" id="b2T" role="group" aria-label="Target gate"></div></div>
+    <div class="row"><span class="muted">Gates:</span><div class="chips" id="b2N" role="group" aria-label="Number of gates"></div></div>
+    <div id="b2G" class="wires"></div>
+    <div class="scroll"><table class="t" id="b2Tab"></table></div>
+    <div class="actbox" id="b2Act"></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">3</span><h2>Stuck? Compare with one solution</h2></div>
+    <details><summary><b>Show one solution</b> (try station 2 first)</summary>
+    <div class="row" style="margin-top:8px"><span class="muted">Only</span><div class="chips" role="group" aria-label="Universal gate"><button data-ug="NAND" aria-pressed="true">NAND</button><button data-ug="NOR" aria-pressed="false">NOR</button></div><span class="muted">build</span><div class="chips" role="group" aria-label="Target"><button data-tg="NOT" aria-pressed="true">NOT</button><button data-tg="AND" aria-pressed="false">AND</button><button data-tg="OR" aria-pressed="false">OR</button></div></div>
+    <div class="actbox" id="uAct"></div><div class="scroll"><table class="t" id="uT"></table></div></details>
+  </div>
+</section>
+<section id="d4" class="wrap" style="gap:16px" hidden>
+  <div class="card"><p style="margin:0">Practice function (same shape as the tutorial, other letters): <b class="term">F = ABD + BC'D + A'BD</b></p><p class="muted" style="margin:6px 0 0">Do the 4 steps in order, exactly as on your exam paper. Then do the tutorial function the same way.</p></div>
+  <div class="card"><div class="stn"><span class="sn">1</span><h2>i) Truth table: find the rows where F = 1</h2></div>
+    <div class="actbox" id="g1Act"></div>
+    <div class="tf"><span class="muted">Pick a term:</span><div class="chips" id="g1Terms" role="group" aria-label="Terms of F"></div></div>
+    <div id="g1Slot" class="slots"></div>
+    <div class="scroll" style="max-height:460px"><table class="t" id="g1T"></table></div>
+    <div class="row"><button class="btn" id="g1C">Check my table</button><p class="fb" id="g1Fb" style="margin:0"></p></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">2</span><h2>ii-a) Put the 1s in the K-map</h2></div>
+    <div class="actbox" id="g2Act"></div>
+    <div class="scroll"><table class="kmap" id="g2K"></table></div>
+    <div class="row"><button class="btn" id="g2C">Check my K-map</button><p class="fb" id="g2Fb" style="margin:0"></p></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">3</span><h2>ii-b) Group them: which letters stay?</h2></div>
+    <div class="actbox" id="g3Act"></div>
+    <div class="scroll"><table class="t" id="g3T"></table></div>
+    <div class="row"><button class="btn" id="g3C">Check</button><p class="fb" id="g3Fb" style="margin:0"></p></div>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">4</span><h2>iii) NAND gates only, step by step</h2></div>
+    <p class="muted" style="margin:0">We found F = BD. Now build it with NAND gates only. Press <b>Next step</b> and watch the table: green = same as F, red = wrong.</p>
+    <div class="row"><button class="btn ghost" id="g4P">◀ Back</button><button class="btn" id="g4N">Next step ▶</button><span class="muted" id="g4S"></span></div>
+    <div id="g4Svg"></div>
+    <div class="scroll"><table class="t" id="g4T"></table></div>
+    <div class="actbox" id="g4Act"></div>
+    <div id="g4Q" hidden><p style="margin:0"><b>Check yourself: how many NAND gates for F = BD?</b></p>
+    <div class="chips" id="g4O" role="group" aria-label="Number of NAND gates"></div>
+    <p class="fb" id="g4Fb"></p></div>
+    <details><summary><b>Why simplify first?</b> The same F without the K-map</summary>
+    <div class="actbox" style="margin-top:8px"><b>F = ABD + BC'D + A'BD with NAND only</b><ol><li>Make the barred letters: C' = NAND(C, C) and A' = NAND(A, A) → 2 gates.</li><li>Level 1, one NAND per term: NAND(A, B, D), NAND(B, C', D), NAND(A', B, D) → 3 gates (each with 3 inputs).</li><li>Level 2, one NAND joins the 3 terms → 1 gate.</li><li>Total: <b>6 gates</b>, against <b>2</b> after the K-map. Same lamp, same answer, one third of the gates.</li></ol></div></details>
+  </div>
+  <div class="card"><div class="stn"><span class="sn">5</span><h2>Lab: any function, step by step</h2></div>
+    <p class="muted">Type a function (not the tutorial one), press <b>Start</b>, then <b>Next step</b>. You will see how it becomes a truth table, then a K-map, then a short answer and NAND gates.</p>
+    <div class="row"><label for="fx" class="muted">F =</label><input type="text" id="fx" class="mono-in" style="width:min(100%,22em)" value="AB'D + ABD + A'BCD"><button class="btn" id="fGo">Start</button><span class="muted" style="font-size:.9rem">Write NOT as ' (A' = Ā)</span></div>
+    <div class="chips" id="fEx" role="group" aria-label="Examples"></div>
+    <p class="fb no" id="fErr"></p>
+    <div class="row"><button class="btn ghost" id="lbP">◀ Back</button><button class="btn" id="lbN">Next step ▶</button><span class="muted" id="lbS"></span></div>
+    <div class="steptrack" id="lbTrack"></div>
+    <div class="actbox" id="lbAct"></div>
+    <div id="lbSlot" class="slots"></div>
+    <div class="grid2"><div><h3>i) Truth table</h3><div class="scroll" style="max-height:460px"><table class="t" id="fTT"></table></div></div>
+    <div><h3>ii) K-map</h3><div class="scroll"><table class="kmap" id="fKM"></table></div><div class="groups" id="fG"></div><p class="term" id="fR"></p></div></div>
+  </div>
+</section>
+  <section id="d5" class="wrap" style="gap:16px" hidden>
+  <div class="card">
+    <div class="stn"><span class="sn">1</span><h2>A flip-flop is a 1-bit memory</h2></div>
+    <p class="muted">D is what you want to store. The camera button is the clock tick. Q is what the flip-flop remembers. Do the 3 missions in order.</p>
+    <div class="ffrow">
+      <div class="dev"><span class="muted">Input</span><button class="tog big" id="m1D" aria-pressed="false">D = 0</button></div>
+      <div class="dev"><span class="muted">Clock</span><button class="btn" id="m1C">📸 Tick ↑</button></div>
+      <div class="dev"><span class="muted">Output</span><div class="lamp" id="m1Q">0</div><b>Q</b></div>
+    </div>
+    <ol class="missions" id="m1Mis"></ol>
+    <div class="actbox" id="m1Act"></div>
+  </div>
+
+  <div class="card">
+    <div class="stn"><span class="sn">2</span><h2>Latch vs flip-flop, step by step</h2></div>
+    <p class="muted">Press <b>Next step</b> to move time forward. Change <b>D</b> whenever you like, even in the middle of a step. Watch who reacts.</p>
+    <div class="row"><button class="btn" id="r2N">Next step ▶</button><button class="tog" id="r2D" aria-pressed="false">D = 0</button><button class="btn ghost sm" id="r2P">Auto play</button><button class="btn ghost sm" id="r2R">Restart</button><span class="muted" id="r2T"></span></div>
+    <div class="duo">
+      <div class="dev2" id="r2LatC"><div class="dh"><span id="r2Door"></span><div><b>D latch</b><div class="muted sm">the door</div></div></div><div class="lamp" id="r2L">0</div><div class="dst" id="r2Ls"></div></div>
+      <div class="dev2" id="r2FfC"><div class="dh"><span id="r2Cam"></span><div><b>D flip-flop</b><div class="muted sm">the camera</div></div></div><div class="lamp" id="r2F">0</div><div class="dst" id="r2Fs"></div></div>
+    </div>
+    <div class="actbox" id="r2Act"></div>
+    <div class="scroll"><div class="wave" id="r2W"></div></div>
+    <p class="muted sm" style="margin:0">Columns = time steps. Shaded column = now. Clock high = the door is open; the camera clicks only where the clock goes 0 → 1.</p>
+  </div>
+
+  <div class="card">
+    <div class="stn"><span class="sn">3</span><h2>Build the difference table</h2></div>
+    <p class="muted">For each sentence, choose who it describes. You will get the reason after each click. This is the table you write on your exam paper.</p>
+    <div id="s3" class="sort"></div>
+    <p class="fb" id="s3Fb"></p>
+  </div>
+
+  <div class="card">
+    <div class="stn"><span class="sn">4</span><h2>Where flip-flops work: try 3 of them</h2></div>
+    <div class="chips" id="a4T" role="group" aria-label="Applications"></div>
+    <div id="a4Box" class="a4"></div>
+    <div class="actbox" id="a4Act"></div>
+    <h3 style="margin:6px 0 0">More places with flip-flops</h3>
+    <div class="laws" id="apps"></div>
+  </div>
+</section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+  <footer>The examples on this page are not the tutorial answers: use them to understand the method, then answer the tutorial yourself.</footer>
+</div><script>
+const PFX='ff-';
+// ---------- logic core ----------
+const GRAY2=[0,1,3,2];
+function cubesOf(n){const out=[];const rec=(p)=>{if(p.length===n){out.push(p);return}for(const c of '01-')rec(p+c)};rec('');return out}
+function cubeMins(c){let m=[0];for(const ch of c){m=m.flatMap(x=>ch==='-'?[x*2,x*2+1]:[x*2+(+ch)])}return m}
+function contains(big,small){for(let i=0;i<big.length;i++)if(big[i]!=='-'&&big[i]!==small[i])return false;return true}
+function solveSOP(n,ones){const S=new Set(ones);if(!ones.length)return [];
+  const imps=cubesOf(n).filter(c=>cubeMins(c).every(m=>S.has(m)));
+  const primes=imps.filter(c=>!imps.some(d=>d!==c&&contains(d,c)));
+  const lits=c=>[...c].filter(x=>x!=='-').length;
+  // essential first, then brute force the rest
+  const ess=[];for(const m of ones){const cov=primes.filter(p=>cubeMins(p).includes(m));if(cov.length===1&&!ess.includes(cov[0]))ess.push(cov[0])}
+  const covered=new Set(ess.flatMap(cubeMins));const left=ones.filter(m=>!covered.has(m));
+  const rest=primes.filter(p=>!ess.includes(p));let best=null;
+  if(!left.length)best=[];else{for(let mask=1;mask<(1<<rest.length);mask++){const pick=rest.filter((_,i)=>mask>>i&1);const cv=new Set(pick.flatMap(cubeMins));if(!left.every(m=>cv.has(m)))continue;
+    const cost=[pick.length,pick.reduce((a,c)=>a+lits(c),0)];if(!best||cost[0]<best.cost[0]||(cost[0]===best.cost[0]&&cost[1]<best.cost[1]))best={pick,cost}}best=best.pick}
+  return [...ess,...best].sort((a,b)=>lits(a)-lits(b)||(a<b?-1:1))}
+function termHTML(c,V){if(!c.includes('0')&&!c.includes('1'))return '1';return [...c].map((ch,i)=>ch==='-'?'':ch==='1'?V[i]:`<span class="nb">${V[i]}</span>`).join('')}
+function sopHTML(cubes,V){return cubes.length?cubes.map(c=>termHTML(c,V)).join(' + '):'0'}
+// ---------- expression parser: + OR, juxtaposition or * or . AND, ' or ~ or ! NOT ----------
+function parseExpr(src){let s=src.replace(/\s+/g,'').replace(/[·•×]/g,'*').replace(/[’`]/g,"'"),i=0;
+  const peek=()=>s[i];const vars=new Set();
+  function expr(){let t=[term()];while(peek()==='+'){i++;t.push(term())}return t.length===1?t[0]:{op:'or',k:t}}
+  function term(){let f=[factor()];while(i<s.length&&(peek()==='*'||peek()==='.'||/[A-Za-z(~!01]/.test(peek()))){if(peek()==='*'||peek()==='.')i++;f.push(factor())}return f.length===1?f[0]:{op:'and',k:f}}
+  function factor(){let neg=0;while(peek()==='~'||peek()==='!'){neg++;i++}let a=atom();while(peek()==="'"){a={op:'not',k:[a]};i++}while(neg--)a={op:'not',k:[a]};return a}
+  function atom(){const c=peek();if(c==='('){i++;const e=expr();if(peek()!==')')throw Error('missing )');i++;return e}
+    if(c==='0'||c==='1'){i++;return {op:'c',v:+c}}if(c&&/[A-Za-z]/.test(c)){i++;vars.add(c.toUpperCase());return {op:'v',n:c.toUpperCase()}}throw Error(c?`unexpected “${c}”`:'expression ends too early')}
+  if(!s)throw Error('empty');const e=expr();if(i<s.length)throw Error(`unexpected “${s[i]}”`);return {e,vars:[...vars].sort()}}
+function evalE(e,env){switch(e.op){case 'c':return e.v;case 'v':return env[e.n]?1:0;case 'not':return 1-evalE(e.k[0],env);case 'and':return e.k.every(x=>evalE(x,env))?1:0;case 'or':return e.k.some(x=>evalE(x,env))?1:0}}
+function sameFn(a,b,extraVars=[]){const V=[...new Set([...a.vars,...b.vars,...extraVars])].sort();for(let m=0;m<(1<<V.length);m++){const env={};V.forEach((v,j)=>env[v]=(m>>(V.length-1-j))&1);if(evalE(a.e,env)!==evalE(b.e,env))return {ok:false,env}}return {ok:true}}
+//={solveSOP,cubeMins,parseExpr,sameFn,evalE,sopHTML};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem(PFX+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}}};
+const nbar=x=>`<span class="nb">${x}</span>`;
+function setupTabs(QS){$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+  $$('[data-tab]').forEach(b=>b.onclick=()=>showQ(+b.dataset.tab));
+  window.showQ=i=>{i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));
+    QS.forEach(x=>{const el=$('#'+x.show);if(el)el.hidden=true});$('#'+q.show).hidden=false;
+    $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;$('#qFig').innerHTML=q.fig||'';$('#qFigCap').textContent=q.cap||'';$('#qFigW').hidden=!q.fig;
+    $('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');if(q.onShow)q.onShow();store.set('q',i)};
+  showQ(store.get('q',0))}
+// expression evaluator for A..Z single letters, + - * / × ÷ ^ ² ( )
+function evalArith(expr,vars){let s=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9.+\-*/^()]+$/.test(s))throw Error('use letters, numbers, + − × ÷ ^ and brackets');
+  s=s.replace(/\^/g,'**').replace(/([0-9)])([A-Za-z(])/g,'$1*$2').replace(/([A-Za-z])(?=[A-Za-z(])/g,'$1*');
+  const names=[...new Set(s.match(/[A-Za-z]+/g)||[])];for(const n of names)if(!(n in vars))throw Error(`no value for ${n}`);
+  return Function(...names,'return ('+s+')')(...names.map(n=>vars[n]))}
+// ---------- machine UI ----------
+const KNAMES={0:'0-address (stack)',1:'1-address (accumulator)',2:'2-address',3:'3-address'};
+const KHELP={0:'PUSH M · POP M · ADD · SUB · MUL · DIV (they use the two values on top: SUB = second − top)',1:'LOAD M · STORE M · ADD M · SUB M · MUL M · DIV M (AC ← AC op M)',2:'MOV X, Y · ADD X, Y (X ← X + Y) · SUB · MUL · DIV',3:'MOV X, Y · ADD X, Y, Z (X ← Y + Z) · SUB · MUL · DIV'};
+function mountMachine(root,cfg){const id=root.id;let kind=cfg.kinds[0];const progs={...cfg.programs};let mem={...cfg.mem};let res=null,k=-1;
+  root.innerHTML=`<div class="row"><span class="muted">Machine</span><div class="chips" role="group" aria-label="Machine type">${cfg.kinds.map(x=>`<button data-mk="${x}" aria-pressed="${x===kind}">${KNAMES[x]}</button>`).join('')}</div></div>
+  <p class="muted mhelp" style="font-size:.92rem"></p>
+  <div class="grid2"><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><label class="muted" for="${id}-src">Program (one instruction per line, ; for comments)</label><textarea id="${id}-src" rows="12" class="mono-in" style="width:100%;resize:vertical"></textarea>
+   <div class="row"><span class="muted">Values:</span><span class="row mvals"></span></div>
+   <div class="row"><label class="muted" for="${id}-ex">Check ${cfg.target} =</label><input type="text" id="${id}-ex" class="mono-in" style="width:min(100%,16em)" value="${esc(cfg.expr)}"></div>
+   <div class="row"><button class="btn mrun">Run all</button><button class="btn ghost mstep">Step ▶</button><button class="btn ghost mreset">Reset</button><button class="btn ghost sm mload">Load the example</button></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><div class="mstate"></div><div class="actbox mact"></div></div></div>
+  <div class="scroll"><table class="t mtrace"></table></div>`;
+  const q=s=>root.querySelector(s);const src=q('textarea');
+  function vals(){q('.mvals').innerHTML=Object.entries(mem).filter(([n])=>cfg.inputs.includes(n)).map(([n,v])=>`<label class="row" style="gap:4px">${n}<input type="number" data-mv="${n}" value="${v}" class="mono-in" style="width:4.5em"></label>`).join('');
+    root.querySelectorAll('[data-mv]').forEach(i=>i.oninput=()=>{mem[i.dataset.mv]=Number(i.value);reset()})}
+  function setKind(x){progs[kind]=src.value;kind=x;root.querySelectorAll('[data-mk]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mk===x));q('.mhelp').textContent='Instructions: '+KHELP[x];src.value=progs[x]||'';reset()}
+  function reset(){res=null;k=-1;draw()}
+  function compute(){res=runProg(kind,src.value,mem)}
+  function draw(){const tr=res?res.trace.slice(0,k+1):[];const last=tr[tr.length-1];
+    q('.mstate').innerHTML=kind===0?`<b>Stack</b> (top first)<div class="stackv">${last&&last.stack.length?[...last.stack].reverse().map((v,i)=>`<span class="${i===0?'top':''}">${fmt(v)}</span>`).join(''):'<span class="muted" style="border:0">empty</span>'}</div>`:kind===1?`<b>Accumulator AC</b><div class="big">${last?fmt(last.ac):'—'}</div>`:`<b>Memory</b><div class="big" style="font-size:1rem">${last?Object.entries(last.mem).filter(([n])=>!cfg.inputs.includes(n)).map(([n,v])=>`${n} = ${fmt(v)}`).join(' · ')||'—':'—'}</div>`;
+    q('.mtrace').innerHTML=tr.length?'<tr><th>#</th><th>Instruction</th><th>What happens</th></tr>'+tr.map((t,i)=>`<tr class="${i===tr.length-1?'top':''}"><td>${i+1}</td><td style="text-align:left">${esc(t.p.raw)}</td><td style="text-align:left;font-family:var(--body)">${t.err?`<b style="color:var(--bad)">Error: ${esc(t.err)}</b>`:esc(t.msg)}</td></tr>`).join(''):'';
+    let a='';if(!res)a='<b>Ready</b><ol><li>Write your program (or load the example), then press Step or Run all.</li></ol>';
+    else{const done=k>=res.trace.length-1;const X=res.mem[cfg.target];let want=null,werr='';try{want=evalArith(q('#'+id+'-ex').value,mem)}catch(e){werr=e.message}
+      a=`<b>${done?'Finished':'Running'}</b><ol><li>${tr.length} of ${res.count} instruction${res.count===1?'':'s'} done.</li>`;
+      if(res.err&&done)a+=`<li style="color:var(--bad)">Stopped at line ${res.err.line}: ${esc(res.err.msg)}</li>`;
+      else if(done){a+=`<li>${cfg.target} = <b>${fmt(X)}</b>. ${werr?`(${esc(werr)})`:`The formula gives <b>${fmt(want)}</b>: ${X!==undefined&&Math.abs(X-want)<1e-9?'<b style="color:var(--ok)">correct ✓</b>':'<b style="color:var(--bad)">not the same ✗</b>'}`}</li><li>Instructions used: <b>${res.count}</b>.</li>`}
+      a+='</ol>'}
+    q('.mact').innerHTML=a}
+  root.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>setKind(+b.dataset.mk));
+  q('.mrun').onclick=()=>{compute();k=res.trace.length-1;draw()};q('.mstep').onclick=()=>{if(!res)compute();if(k<res.trace.length-1)k++;draw()};q('.mreset').onclick=reset;
+  q('.mload').onclick=()=>{src.value=cfg.programs[kind]||'';reset()};src.oninput=reset;q('#'+id+'-ex').oninput=draw;
+  vals();q('.mhelp').textContent='Instructions: '+KHELP[kind];src.value=progs[kind]||'';reset();
+  return {setKinds(){}};}
+
+// ---------- Q1 JK (stations) ----------
+let j1={J:0,K:0,Q:0,stage:0,streak:0,touched:true,hist:[],found:{}};
+const J1M=['Switch the lamp ON (Q = 1).','Switch it OFF again (Q = 0).','Make a tick that changes nothing.','Make the lamp change at 2 ticks in a row, without touching J or K between them.'];
+const misHTML=(L,st)=>L.map((t,i)=>`<li class="${i<st?'done':i===st?'cur':'wait'}"><span class="ck">${i<st?'✓':i+1}</span><span>${t}</span></li>`).join('');
+const effTxt=(J,K)=>J===0&&K===0?'no button asks anything: Q <b>holds</b> its value':J===0&&K===1?'K asks OFF: Q <b>resets</b> to 0':J===1&&K===0?'J asks ON: Q is <b>set</b> to 1':'both ask at the same time: Q <b>flips to the opposite</b>';
+function jkDraw(msg){const s=j1;$('#jB').textContent='J = '+s.J;$('#jB').setAttribute('aria-pressed',s.J===1);$('#kB').textContent='K = '+s.K;$('#kB').setAttribute('aria-pressed',s.K===1);$('#qLed').textContent=s.Q;$('#qLed').classList.toggle('on',s.Q===1);
+  $('#j1Mis').innerHTML=misHTML(J1M,s.stage);if(msg)$('#jkAct').innerHTML='<b>Actions</b>'+msg;
+  const H=s.hist;$('#j1W').style.gridTemplateColumns=`70px repeat(${Math.max(H.length,1)},28px)`;
+  $('#j1W').innerHTML=H.length?['tick','J','K','Q after'].map((n,r)=>`<div class="lbl">${n}</div>`+H.map((h,i)=>r===0?`<div class="c h">${h.n}</div>`:`<div class="c ${h[['','J','K','Q'][r]]?'h':'l'}">${h[['','J','K','Q'][r]]}</div>`).join('')).join(''):'';
+  const rows=[];for(let k=0;k<8;k++){const J=k>>2&1,K=k>>1&1,q=k&1,f=s.found[''+J+K+q];rows.push(`<tr class="${f!==undefined?'top':''}"><td>${J}</td><td>${K}</td><td>${q}</td><td><b>${f!==undefined?f:'?'}</b></td></tr>`)}
+  $('#j2T').innerHTML='<tr><th>J</th><th>K</th><th>Q(t) before</th><th>Q(t+1) after</th></tr>'+rows.join('');
+  const nf=Object.keys(s.found).length;$('#j2Fb').className='fb'+(nf===8?' ok':'');$('#j2Fb').textContent=nf===8?'All 8 rows found by experiment. Now look at the two rows with J = 1 and K = 1: compare Q(t+1) with Q(t). That is your answer to Q1.':`${nf} / 8 rows found. Missing rows show “?”: set J, K and the lamp, then tick.`}
+$('#jB').onclick=()=>{j1.J^=1;j1.touched=true;jkDraw(`<ol><li>J = ${j1.J}, K = ${j1.K}. The lamp does not move yet: no tick.</li><li>At the next tick: ${effTxt(j1.J,j1.K)}.</li></ol>`)};
+$('#kB').onclick=()=>{j1.K^=1;j1.touched=true;jkDraw(`<ol><li>J = ${j1.J}, K = ${j1.K}. The lamp does not move yet: no tick.</li><li>At the next tick: ${effTxt(j1.J,j1.K)}.</li></ol>`)};
+$('#clk').onclick=()=>{const s=j1,b=s.Q;s.Q=s.J&&s.K?1-s.Q:s.J?1:s.K?0:s.Q;s.found[''+s.J+s.K+b]=s.Q;
+  const changed=s.Q!==b;s.streak=changed?(s.touched?1:s.streak+1):0;s.touched=false;
+  s.hist.push({n:s.hist.length?s.hist[s.hist.length-1].n+1:1,J:s.J,K:s.K,Q:s.Q});if(s.hist.length>12)s.hist.shift();
+  const st0=s.stage;if(s.stage===0&&s.Q===1)s.stage=1;else if(s.stage===1&&s.Q===0)s.stage=2;else if(s.stage===2&&!changed)s.stage=3;else if(s.stage===3&&s.streak>=2)s.stage=4;
+  let m=`<ol><li>Tick ↑ with J = ${s.J}, K = ${s.K}: ${effTxt(s.J,s.K)}.</li><li>Q was ${b}, now Q = <b>${s.Q}</b>${changed?'':' (no change)'}.</li>`;
+  if(s.stage>st0)m+=`<li><b>Mission ${st0+1} done ✓</b>${s.stage===4?' All missions done: you found the toggle. Which J and K did you use for mission 4?':''}</li>`;
+  jkDraw(m+'</ol>')};
+$('#jkReset').onclick=()=>{j1={J:0,K:0,Q:0,stage:0,streak:0,touched:true,hist:[],found:{}};jkDraw('<ol><li>Lamp off, J = 0, K = 0.</li><li>Mission 1: which button asks ON? Set it, then tick.</li></ol>')};$('#jkReset').onclick();
+let j3={n:0,ok:0,q:null};
+function j3New(){j3.q={J:Math.random()<.5?1:0,K:Math.random()<.5?1:0,Q:Math.random()<.5?1:0};j3Draw()}
+function j3Draw(res){const q=j3.q;$('#j3Q').innerHTML=`<div class="qrow"><span class="pill ${q.J?'on':''}">J = ${q.J}</span><span class="pill ${q.K?'on':''}">K = ${q.K}</span><span class="pill ${q.Q?'on':''}">Q now = ${q.Q}</span><span>→ Q after the tick?</span></div><div class="row">${res?`<button class="btn" id="j3N">${j3.n>=5?'New set of 5':'Next question'}</button>`:'<button class="btn" data-p="0">0</button><button class="btn" data-p="1">1</button>'}</div>`;
+  $$('[data-p]').forEach(b=>b.onclick=()=>{const a=q.J&&q.K?1-q.Q:q.J?1:q.K?0:q.Q;const g=+b.dataset.p;j3.n++;if(g===a)j3.ok++;
+    $('#j3Fb').className='fb '+(g===a?'ok':'no');$('#j3Fb').innerHTML=(g===a?'✓ Yes. ':'✗ Not this time. ')+`J = ${q.J}, K = ${q.K}: ${effTxt(q.J,q.K)}, so Q becomes ${a}. Score: ${j3.ok} / ${j3.n}.`;j3Draw(true)});
+  const nb=$('#j3N');if(nb)nb.onclick=()=>{if(j3.n>=5){j3.n=0;j3.ok=0}$('#j3Fb').textContent='';j3New()}}
+j3New();
+// ---------- Q2 (stations) ----------
+let l1={n:1,stage:0};const L1M=['Make 8 lockers.','Make 32 lockers.','How many bits do you need for 64 lockers? Show it.'];
+function l1Draw(msg,grew){const n=l1.n,N=2**n;$('#l1N').textContent=`${n} bit${n>1?'s':''} → ${N} lockers`;
+  $('#l1G').innerHTML=[...Array(N).keys()].map(i=>`<div class="${grew&&i>=N/2?'new':''}">${i.toString(2).padStart(n,'0')}</div>`).join('');
+  $('#l1Mis').innerHTML=misHTML(L1M,l1.stage);$('#l1M').disabled=n<=1;$('#l1P').disabled=n>=6;if(msg)$('#l1Act').innerHTML='<b>Actions</b>'+msg}
+function l1Chk(){const s0=l1.stage,N=2**l1.n;if(l1.stage===0&&N===8)l1.stage=1;else if(l1.stage===1&&N===32)l1.stage=2;else if(l1.stage===2&&N===64)l1.stage=3;
+  return l1.stage>s0?`<li><b>Mission ${s0+1} done ✓</b>${l1.stage===3?' 64 = 2⁶, so 6 bits. For the tutorial, write the size as a power of 2 the same way.':''}</li>`:''}
+$('#l1P').onclick=()=>{const o=2**l1.n;l1.n++;l1Draw(`<ol><li>You added 1 bit: now ${l1.n} bits.</li><li>The old numbers get a 0 in front, and the same numbers with a 1 in front are <b>new lockers</b> (highlighted).</li><li>${o} × 2 = <b>${2**l1.n}</b> lockers = 2<sup>${l1.n}</sup>.</li>${l1Chk()}</ol>`,true)};
+$('#l1M').onclick=()=>{l1.n--;l1Draw(`<ol><li>You removed 1 bit: the lockers are cut in half, ${2**(l1.n+1)} → <b>${2**l1.n}</b>.</li>${l1Chk()}</ol>`)};
+l1Draw('<ol><li>With 1 bit you can write only 0 and 1: 2 lockers.</li><li>Press + 1 bit and watch what happens to the numbers.</li></ol>');
+const MS=['1K','2K','8K','16K','64K','1M'];$('#mszEx').innerHTML=MS.map(x=>`<button data-ms="${x}">${x}</button>`).join('');
+$$('[data-ms]').forEach(b=>b.onclick=()=>{$('#msz').value=b.dataset.ms;mDraw()});
+function mDraw(){const s=$('#msz').value.trim().toUpperCase();const m=s.match(/^(\d+)\s*([KMG]?)$/);if(!m){$('#mAct').innerHTML='<b>?</b><ol><li>Type a size like 2K, 512, 1M.</li></ol>';return}
+  const mul={'':1,K:1024,M:1024**2,G:1024**3}[m[2]];const n=Number(m[1])*mul;const bits=Math.ceil(Math.log2(n));const exact=2**bits===n;
+  $('#mAct').innerHTML=`<b>Working</b><ol><li>${s} = ${m[1]} × ${mul.toLocaleString()} = <b>${n.toLocaleString()}</b> locations.</li><li>With n address bits we can count 2<sup>n</sup> different addresses. Find n with 2<sup>n</sup> ${exact?'=':'≥'} ${n.toLocaleString()}.</li><li>2<sup>${bits}</sup> = ${(2**bits).toLocaleString()} → <b>${bits} address bits</b>${exact?'':' (round up: the size is not a power of 2)'}.</li><li>First address = ${'0'.repeat(bits)}, last address = ${(n-1).toString(2).padStart(bits,'0')}.</li></ol>`;
+  $('#mLad').innerHTML='<tr><th>Bits</th><th>Addresses 2ⁿ</th><th>Size</th></tr>'+[8,9,10,11,12,13,14,15,16,20].map(b=>`<tr class="${b===bits?'top':''}"><td>${b}</td><td>${(2**b).toLocaleString()}</td><td>${2**b>=1048576?2**b/1048576+'M':2**b>=1024?2**b/1024+'K':2**b}</td></tr>`).join('')}
+$('#msz').oninput=mDraw;mDraw();
+const L3=[['256',8],['512',9],['1K',10],['2K',11],['8K',13],['16K',14],['32K',15],['64K',16],['128K',17],['1M',20]];let l3={i:0,n:0,ok:0};
+function l3New(){l3.i=Math.floor(Math.random()*L3.length);$('#l3Fb').textContent='';l3Draw()}
+function l3Draw(){const [sz]=L3[l3.i];$('#l3Q').innerHTML=`<div class="qrow">Memory of <span class="pill on">${sz}</span> locations → how many address bits?</div><div class="row"><input id="l3In" class="mono-in" inputmode="numeric" style="width:6em" aria-label="Number of bits"><button class="btn" id="l3C">Check</button><button class="btn ghost sm" id="l3H">Hint</button><button class="btn ghost sm" id="l3N">Another size</button></div>`;
+  $('#l3C').onclick=()=>{const [sz,b]=L3[l3.i];const g=parseInt($('#l3In').value,10);if(isNaN(g))return;l3.n++;const ok=g===b;if(ok)l3.ok++;
+    $('#l3Fb').className='fb '+(ok?'ok':'no');$('#l3Fb').innerHTML=(ok?`✓ Right: ${sz} = 2<sup>${b}</sup>, so ${b} bits.`:`✗ Not yet. 2<sup>${g}</sup> = ${(2**g).toLocaleString()}, but you need ${sz}. Try again or use the hint.`)+` Score ${l3.ok} / ${l3.n}.`};
+  $('#l3H').onclick=()=>{const [sz]=L3[l3.i];$('#l3Fb').className='fb';$('#l3Fb').innerHTML=sz.endsWith('K')?`Step 1: ${sz} = ${parseInt(sz)} × 1024. Step 2: write ${parseInt(sz)} as 2<sup>?</sup> and 1024 as 2<sup>10</sup>. Step 3: add the powers.`:sz.endsWith('M')?'1M = 1024 × 1024 = 2¹⁰ × 2¹⁰.':`Keep halving ${sz} until you reach 1, and count the steps.`};
+  $('#l3N').onclick=l3New}
+l3New();
+// ---------- Q3 (stations) ----------
+let n1={A:0,B:0,done:false};
+function n1Draw(msg){const o=1-(n1.A&n1.B);$('#n1A').textContent='A = '+n1.A;$('#n1A').setAttribute('aria-pressed',n1.A===1);$('#n1B').textContent='B = '+n1.B;$('#n1B').setAttribute('aria-pressed',n1.B===1);$('#n1Q').textContent=o;$('#n1Q').classList.toggle('on',o===1);
+  $('#n1T').innerHTML='<tr><th>A</th><th>B</th><th>A AND B</th><th>A NAND B</th></tr>'+[[0,0],[0,1],[1,0],[1,1]].map(([a,b])=>`<tr class="${a===n1.A&&b===n1.B?'now':''}"><td>${a}</td><td>${b}</td><td>${a&b}</td><td><b>${1-(a&b)}</b></td></tr>`).join('');
+  if(o===0&&!n1.done){n1.done=true;msg='<ol><li>Found it: only A = 1 <b>and</b> B = 1 switches the lamp off.</li><li>NAND gives the opposite of AND on every row (compare the last two columns).</li><li>Now go to station 2 and build other gates with NAND only.</li></ol>'}
+  if(msg)$('#n1Act').innerHTML='<b>Actions</b>'+msg}
+$('#n1A').onclick=()=>{n1.A^=1;n1Draw(`<ol><li>A = ${n1.A}, B = ${n1.B}: AND would give ${n1.A&n1.B}, so NAND gives <b>${1-(n1.A&n1.B)}</b>.</li></ol>`)};
+$('#n1B').onclick=()=>{n1.B^=1;n1Draw(`<ol><li>A = ${n1.A}, B = ${n1.B}: AND would give ${n1.A&n1.B}, so NAND gives <b>${1-(n1.A&n1.B)}</b>.</li></ol>`)};
+n1Draw('<ol><li>Both inputs are 0. AND gives 0, so NAND gives 1: the lamp is on.</li><li>Mission: find the only input that switches it off.</li></ol>');
+let b2={U:'NAND',T:'NOT',n:1,g:[['A','A'],['A','B'],['A','B']]};
+function chipsSet(el,list,cur,cb){$(el).innerHTML=list.map(x=>`<button aria-pressed="${x==cur}">${x}</button>`).join('');[...$(el).children].forEach((b,i)=>b.onclick=()=>cb(list[i]))}
+function b2Draw(){chipsSet('#b2U',['NAND','NOR'],b2.U,v=>{b2.U=v;b2Draw()});chipsSet('#b2T',['NOT','AND','OR'],b2.T,v=>{b2.T=v;b2Draw()});chipsSet('#b2N',[1,2,3],b2.n,v=>{b2.n=v;b2Draw()});
+  const opts=i=>['A','B',...[...Array(i).keys()].map(k=>'G'+(k+1))];
+  $('#b2G').innerHTML=[...Array(b2.n).keys()].map(i=>`<div class="wg"><b>G${i+1}</b> = <select data-gi="${i}" data-s="0" aria-label="Gate ${i+1} first input">${opts(i).map(o=>`<option ${b2.g[i][0]===o?'selected':''}>${o}</option>`).join('')}</select><b>${b2.U}</b><select data-gi="${i}" data-s="1" aria-label="Gate ${i+1} second input">${opts(i).map(o=>`<option ${b2.g[i][1]===o?'selected':''}>${o}</option>`).join('')}</select>${i===b2.n-1?'<span class="muted">→ output</span>':''}</div>`).join('');
+  $$('#b2G select').forEach(sl=>sl.onchange=()=>{b2.g[+sl.dataset.gi][+sl.dataset.s]=sl.value;b2Draw()});
+  for(let i=0;i<b2.n;i++)for(let j=0;j<2;j++)if(!opts(i).includes(b2.g[i][j]))b2.g[i][j]='A';
+  const f=b2.U==='NAND'?(a,b)=>1-(a&b):(a,b)=>1-(a|b);const tgt=(a,b)=>b2.T==='NOT'?1-a:b2.T==='AND'?a&b:a|b;
+  const run=(a,b)=>{const v={A:a,B:b};for(let i=0;i<b2.n;i++)v['G'+(i+1)]=f(v[b2.g[i][0]],v[b2.g[i][1]]);return v['G'+b2.n]};
+  const R=b2.T==='NOT'?[[0,0],[1,0]]:[[0,0],[0,1],[1,0],[1,1]];let good=0;
+  $('#b2Tab').innerHTML=`<tr><th>A</th>${b2.T==='NOT'?'':'<th>B</th>'}<th>your circuit</th><th>target: ${b2.T}</th></tr>`+R.map(([a,b])=>{const y=run(a,b),t=tgt(a,b);if(y===t)good++;return `<tr><td>${a}</td>${b2.T==='NOT'?'':`<td>${b}</td>`}<td class="${y===t?'ok':'bad'}"><b>${y}</b></td><td>${t}</td></tr>`}).join('');
+  const all=good===R.length;
+  $('#b2Act').innerHTML=all?`<b>It works ✓</b><ol><li>You built <b>${b2.T}</b> from <b>${b2.n} ${b2.U} gate${b2.n>1?'s':''}</b>${b2.n>({NOT:1,AND:2,OR:3})[b2.T]?' (it can be done with fewer: try!)':''}.</li><li>${b2.T==='NOT'?'Next: build AND (2 gates).':b2.T==='AND'?'Next: build OR (3 gates).':'You built NOT, AND and OR: that is why NAND (and NOR) are called universal.'}</li></ol>`:`<b>Not yet</b><ol><li>${good} / ${R.length} rows match. Red rows are wrong.</li><li>${b2.T==='NOT'?'Hint: what happens if both inputs of one gate are the same wire?':b2.T==='AND'?'Hint: NAND is “NOT AND”. What could undo the NOT?':'Hint: first make Ā and B̄, then join them with a third gate.'}</li></ol>`}
+b2Draw();
+// Q3 universal
+let UG='NAND',TG='NOT';
+const UB={NAND:{NOT:['A NAND A','Connect both inputs to A.',1],AND:['(A NAND B) NAND (A NAND B)','One NAND, then a second NAND used as NOT.',2],OR:['(A NAND A) NAND (B NAND B)','Invert A and B with two NANDs, then a third NAND (De Morgan).',3]},NOR:{NOT:['A NOR A','Connect both inputs to A.',1],OR:['(A NOR B) NOR (A NOR B)','One NOR, then a second NOR used as NOT.',2],AND:['(A NOR A) NOR (B NOR B)','Invert A and B with two NORs, then a third NOR (De Morgan).',3]}};
+const nand=(a,b)=>1-(a&b),nor=(a,b)=>1-(a|b);
+function uDraw(){const u=UB[UG][TG];const g=UG==='NAND'?nand:nor;const T=TG==='NOT'?[[0],[1]]:[[0,0],[0,1],[1,0],[1,1]];
+  const out=r=>TG==='NOT'?g(r[0],r[0]):(UG==='NAND')===(TG==='AND')?g(g(r[0],r[1]),g(r[0],r[1])):g(g(r[0],r[0]),g(r[1],r[1]));
+  const ref=r=>TG==='NOT'?1-r[0]:TG==='AND'?r[0]&r[1]:r[0]|r[1];
+  $('#uAct').innerHTML=`<b>${TG} from ${UG} only</b><ol><li class="mono">${u[0]}</li><li>${u[1]} <b>${u[2]} ${UG} gate${u[2]>1?'s':''}</b>.</li><li>Check the table: the two last columns are equal on every line.</li></ol>`;
+  $('#uT').innerHTML=`<tr>${(TG==='NOT'?['A']:['A','B']).map(h=>`<th>${h}</th>`).join('')}<th>with ${UG}s</th><th>${TG}</th></tr>`+T.map(r=>`<tr>${r.map(v=>`<td>${v}</td>`).join('')}<td><b>${out(r)}</b></td><td>${ref(r)}</td></tr>`).join('')}
+$$('[data-ug]').forEach(b=>b.onclick=()=>{UG=b.dataset.ug;$$('[data-ug]').forEach(x=>x.setAttribute('aria-pressed',x===b));uDraw()});
+$$('[data-tg]').forEach(b=>b.onclick=()=>{TG=b.dataset.tg;$$('[data-tg]').forEach(x=>x.setAttribute('aria-pressed',x===b));uDraw()});uDraw();
+// Q4 lab, step by step
+const LBX=["A'BC + AB'C + ABC","AB'D + ABD + A'BCD","A'C + AC + BC'","ABC' + AB'C' + A'BC + A'B'C"];
+$('#fEx').innerHTML=LBX.map(x=>`<button data-fx="${x}">${x}</button>`).join('');
+$$('[data-fx]').forEach(b=>b.onclick=()=>{$('#fx').value=b.dataset.fx;lbStart()});
+let LB=null;
+const bitsOf=(m,n)=>m.toString(2).padStart(n,'0');
+function lbTerms(src){const t=src.replace(/\s+/g,'').replace(/[*.·]/g,'').replace(/[’`]/g,"'");if(/[()]/.test(t))return null;
+  return t.split('+').filter(Boolean).map(x=>{if(!/^([A-Da-d]'*)+$/.test(x))throw new Error('cannot read "'+x+'"');const fx={};let bad=false;
+    for(const m of x.matchAll(/([A-Da-d])('*)/g)){const v=m[1].toUpperCase(),val=m[2].length%2?0:1;if(v in fx&&fx[v]!==val)bad=true;fx[v]=val}return {txt:x,fx,bad}})}
+function lbStart(){let p;try{p=parseExpr($('#fx').value)}catch(e){$('#fErr').textContent='I cannot read it: '+e.message;return}
+  const V=p.vars.length<=3&&p.vars.every(v=>'ABC'.includes(v))?['A','B','C']:['A','B','C','D'];
+  if(p.vars.some(v=>!V.includes(v))){$('#fErr').textContent='Use the letters A, B, C, D only.';return}
+  let terms;try{terms=lbTerms($('#fx').value)}catch(e){$('#fErr').textContent='I cannot read it: '+e.message;return}$('#fErr').textContent='';
+  const n=V.length,N=1<<n,ones=[];for(let m=0;m<N;m++){const env={};V.forEach((v,j)=>env[v]=(m>>(n-1-j))&1);if(evalE(p.e,env))ones.push(m)}
+  const sol=solveSOP(n,ones);
+  const rowsOf=t=>t.bad?[]:[...Array(N).keys()].filter(m=>V.every((v,j)=>!(v in t.fx)||((m>>(n-1-j))&1)===t.fx[v]));
+  const S=[];S.push({k:'vars'});
+  if(terms){terms.forEach((t,i)=>S.push({k:'term',i,t,rows:rowsOf(t)}))}else S.push({k:'rowcheck'});
+  S.push({k:'zeros'});S.push({k:'kgrid'});
+  if(ones.length&&ones.length<=8)ones.forEach((m,i)=>S.push({k:'place',m,i}));else S.push({k:'placeall'});
+  sol.forEach((c,i)=>S.push({k:'group',c,i}));S.push({k:'result'});S.push({k:'nand'});
+  LB={V,n,N,ones,sol,terms,S,st:0};lbDraw()}
+function lbState(){const L=LB,F=Array(L.N).fill(null),K=Array(L.N).fill(0);let hit=new Set(),khit=new Set(),groups=0,kOn=false;
+  for(let i=0;i<=L.st;i++){const s=L.S[i];
+    if(s.k==='term')s.rows.forEach(m=>F[m]=1);
+    if(s.k==='rowcheck')L.ones.forEach(m=>F[m]=1);
+    if(s.k==='zeros')F.forEach((v,m)=>{if(v===null)F[m]=0});
+    if(s.k==='kgrid')kOn=true;
+    if(s.k==='place')K[s.m]=1;
+    if(s.k==='placeall')L.ones.forEach(m=>K[m]=1);
+    if(s.k==='group')groups=s.i+1;}
+  const cur=L.S[L.st];if(cur.k==='term')hit=new Set(cur.rows);if(cur.k==='place'){hit=new Set([cur.m]);khit=new Set([cur.m])}
+  if(cur.k==='group')hit=new Set(cubeMins(cur.c));
+  return {F,K,hit,khit,groups,kOn}}
+function lbKcell(L,r,c){return L.n===3?r*4+GRAY2[c]:GRAY2[r]*4+GRAY2[c]}
+function lbDraw(){const L=LB;if(!L)return;const cur=L.S[L.st],X=lbState(),V=L.V,n=L.n;
+  $('#lbS').textContent=`step ${L.st+1} / ${L.S.length}`;$('#lbP').disabled=L.st===0;$('#lbN').disabled=L.st===L.S.length-1;
+  const part=k=>['vars','term','rowcheck','zeros'].includes(k)?0:['kgrid','place','placeall'].includes(k)?1:['group','result'].includes(k)?2:3;
+  $('#lbTrack').innerHTML=['i) Truth table','ii) K-map','ii) Groups','iii) NAND'].map((t,i)=>`<span class="${i<part(cur.k)?'done':i===part(cur.k)?'cur':''}">${t}</span>`).join('');
+  // truth table
+  $('#fTT').innerHTML=`<tr><th>#</th>${V.map(v=>`<th>${v}</th>`).join('')}<th>F</th></tr>`+[...Array(L.N).keys()].map(m=>`<tr class="${X.hit.has(m)?'hit':''}"><td class="muted">${m}</td>${[...bitsOf(m,n)].map(b=>`<td>${b}</td>`).join('')}<td class="${X.F[m]===1?'ok':''}"><b>${X.F[m]===null?'':X.F[m]}</b></td></tr>`).join('');
+  // k-map
+  if(!X.kOn){$('#fKM').innerHTML='<tr><td class="muted" style="padding:12px">The K-map comes after the truth table.</td></tr>'}
+  else{const rows=n===3?2:4,rh=n===3?['0','1']:GRAY2.map(x=>bitsOf(x,2)),ch=GRAY2.map(x=>bitsOf(x,2));const shown=L.sol.slice(0,X.groups);
+    let h=`<tr><th class="corner">${n===3?'A \\ BC':'AB \\ CD'}</th>${ch.map(x=>`<th>${x}</th>`).join('')}</tr>`;
+    for(let r=0;r<rows;r++){h+=`<tr><th>${rh[r]}</th>`;for(let c=0;c<4;c++){const m=lbKcell(L,r,c);const gs=shown.map((cb,i)=>cubeMins(cb).includes(m)?i:-1).filter(i=>i>=0);const v=X.K[m];
+      h+=`<td><div class="kc v${v?1:0}" style="display:grid;place-items:center;${X.khit.has(m)?'outline:3px solid var(--accent);outline-offset:1px;':''}${gs.length?`background:color-mix(in srgb,var(--g${gs[gs.length-1]+1}) 25%,var(--panel));border-color:var(--g${gs[gs.length-1]+1});border-width:3px`:''}"><small>${m}</small>${v}</div></td>`}h+='</tr>'}
+    $('#fKM').innerHTML=h}
+  $('#fG').innerHTML=L.sol.slice(0,X.groups).map((c,i)=>`<div class="grp" style="cursor:default"><span class="sq" style="background:var(--g${i+1})"></span><span class="term">${termHTML(c,V)}</span></div>`).join('');
+  $('#fR').innerHTML=['result','nand'].includes(cur.k)?'F = '+sopHTML(L.sol,V):'';
+  // narration
+  let m='',slot='';const lit=(v,val)=>val?v:nbar(v);
+  if(cur.k==='vars')m=`<b>Step 1 · Count the letters</b><ol><li>F uses the letters ${[...new Set((L.terms||[]).flatMap(t=>Object.keys(t.fx)))].sort().join(', ')||V.join(', ')}. We use <b>${n} inputs: ${V.join(', ')}</b>.</li><li>${n} inputs → 2<sup>${n}</sup> = <b>${L.N} rows</b>. Write them from ${'0'.repeat(n)} to ${'1'.repeat(n)}.</li><li>Trick: the last column alternates 0 1 0 1, the one before changes every 2 rows, then every 4${n===4?', then every 8':''}.</li><li>The F column is still empty. Next: read the terms one by one.</li></ol>`;
+  if(cur.k==='term'){const t=cur.t,miss=V.filter(v=>!(v in t.fx));
+    slot=`<div class="slotrow">${V.map(v=>v in t.fx?`<div class="slot fix"><div class="l">${v}</div><div class="v">${t.fx[v]}</div><div class="w">${t.fx[v]?'plain → 1':'bar → 0'}</div></div>`:`<div class="slot free"><div class="l">${v}</div><div class="v">0/1</div><div class="w">missing → both</div></div>`).join('')}</div>`;
+    const again=cur.rows.filter(r=>L.S.slice(0,L.st).some(s=>s.k==='term'&&s.rows.includes(r)));
+    m=`<b>Term ${cur.i+1} of ${L.terms.length}: ${t.txt}</b><ol><li>Read each letter: plain = 1, with ' = 0.</li>${miss.length?`<li>${miss.join(', ')} ${miss.length>1?'are':'is'} missing, so ${miss.length>1?'they take':'it takes'} 0 and 1 → 2<sup>${miss.length}</sup> = <b>${cur.rows.length} rows</b>.</li>`:'<li>No letter is missing → exactly <b>1 row</b>.</li>'}<li>Rows: ${cur.rows.map(r=>`${bitsOf(r,n)} = <b>${r}</b>`).join(', ')||'none (the term asks for a letter to be 0 and 1 at the same time)'}. Put F = 1 there.</li>${again.length?`<li>Row ${again.join(', ')} already had F = 1 from another term: it stays 1 (1 OR 1 = 1).</li>`:''}</ol>`}
+  if(cur.k==='rowcheck')m=`<b>Fill F row by row</b><ol><li>This function has brackets, so test each row: put the values of the row in F and calculate.</li><li>F = 1 on rows ${L.ones.join(', ')||'none'}.</li></ol>`;
+  if(cur.k==='zeros')m=`<b>Finish the truth table</b><ol><li>Every row not found by a term gets <b>F = 0</b>.</li><li>F = 1 on <b>${L.ones.length}</b> row${L.ones.length===1?'':'s'}: ${L.ones.join(', ')||'none'}.</li><li>Part i) is done. Next: the K-map.</li></ol>`;
+  if(cur.k==='kgrid')m=`<b>Draw the K-map</b><ol><li>${n===4?'Rows = AB, columns = CD':'Rows = A, columns = BC'}.</li><li>Order <b>00, 01, 11, 10</b> (not 10 then 11): between two neighbour cells only <b>one</b> bit changes. That is what lets us group them.</li><li>The small number in each cell is its row number in the truth table. Start with all 0.</li></ol>`;
+  if(cur.k==='place'){const b=bitsOf(cur.m,n);m=`<b>Put the 1s: row ${cur.m} (${cur.i+1} of ${L.ones.length})</b><ol><li>Row ${cur.m} = ${b}.</li><li>Cut it in two: ${n===4?`AB = <b>${b.slice(0,2)}</b> → K-map row, CD = <b>${b.slice(2)}</b> → column`:`A = <b>${b[0]}</b> → K-map row, BC = <b>${b.slice(1)}</b> → column`}.</li><li>Put a 1 in that cell (outlined).</li></ol>`}
+  if(cur.k==='placeall')m=`<b>Put the 1s</b><ol><li>Each row with F = 1 goes to the cell with the same small number: rows ${L.ones.join(', ')||'none'}.</li></ol>`;
+  if(cur.k==='group'){const c=cur.c,ms=cubeMins(c);
+    slot=`<div class="scroll"><table class="t" style="margin:0 auto"><tr><th>row</th>${V.map(v=>`<th>${v}</th>`).join('')}</tr>${ms.map(r=>`<tr><td class="muted">${r}</td>${[...bitsOf(r,n)].map(b=>`<td>${b}</td>`).join('')}</tr>`).join('')}<tr><th>result</th>${[...c].map((x,j)=>`<td class="${x==='-'?'bad':'ok'}"><b>${x==='-'?'drop':x==='1'?V[j]:V[j]+"'"}</b></td>`).join('')}</tr></table></div>`;
+    m=`<b>Group ${cur.i+1} of ${L.sol.length}: ${ms.length} cell${ms.length>1?'s':''}</b><ol><li>Circle a group of 1s that touch (sizes 1, 2, 4, 8). Rows and columns wrap around the edges.</li><li>Group cells: ${ms.join(', ')}. Write their rows under each other (below).</li><li>${[...c].map((x,j)=>x==='-'?`${V[j]} changes → <b>drop</b>`:`${V[j]} is always ${x} → <b>${x==='1'?V[j]:V[j]+"'"}</b>`).join('; ')}.</li><li>This group = <b>${termHTML(c,V)}</b>.</li></ol>`}
+  if(cur.k==='result')m=L.sol.length?`<b>The short answer</b><ol><li>Join the groups with +.</li><li>F = <b>${sopHTML(L.sol,V)}</b>.</li><li>Check: every 1 of the K-map is inside at least one group, and no 0 is.</li></ol>`:`<b>F is always 0</b><ol><li>No row gives 1.</li></ol>`;
+  if(cur.k==='nand'){const lits=c=>[...c].map((x,j)=>x==='-'?null:x==='1'?V[j]:V[j]+"'").filter(Boolean);const inv=[...new Set(L.sol.flatMap(c=>[...c].map((x,j)=>x==='0'?V[j]:null).filter(Boolean)))];
+    const lines=[];let g=0;inv.forEach(v=>{g++;lines.push(`G${g} = NAND(${v}, ${v}) = ${v}'`)});
+    const tg=[];L.sol.forEach(c=>{const l=lits(c);g++;tg.push('G'+g);lines.push(`G${g} = NAND(${(l.length>1?l:[l[0],l[0]]).join(', ')})`)});
+    if(L.sol.length===1&&lits(L.sol[0]).length===1){lines.length=0;g=0;lines.push(`F = ${lits(L.sol[0])[0]}: no gate needed (or NAND twice on a barred letter).`)}
+    else{g++;lines.push(`F  = NAND(${tg.length>1?tg.join(', '):tg[0]+', '+tg[0]})`)}
+    m=`<b>iii) NAND gates only</b><ol><li>Make each barred letter with a NAND whose two inputs are the same wire.</li><li>Level 1: one NAND per term. Level 2: one NAND joins the terms${L.sol.length===1?' (here only one term, so it gets the same wire twice and works as a NOT)':''}.</li></ol><pre class="snip" style="margin:6px 0">${lines.join('\n')}\nTotal: ${g} NAND gate${g>1?'s':''}</pre>`}
+  $('#lbAct').innerHTML=m;$('#lbSlot').innerHTML=slot;
+  const hr=$('#fTT tr.hit'),box=$('#fTT').parentElement;if(hr&&box){box.scrollTop=Math.max(0,hr.offsetTop-60)}}
+$('#lbN').onclick=()=>{if(LB&&LB.st<LB.S.length-1){LB.st++;lbDraw()}};$('#lbP').onclick=()=>{if(LB&&LB.st>0){LB.st--;lbDraw()}};
+$('#fGo').onclick=lbStart;$('#fx').onkeydown=e=>{if(e.key==='Enter')lbStart()};lbStart();
+// ---------- Q4 guided ----------
+const G4V=['A','B','C','D'],G4ONES=[5,7,13,15];let g1=Array(16).fill(0),g2=Array(16).fill(0),g3={A:null,B:null,C:null,D:null};
+const G4T=[['ABD',{A:1,B:1,D:1}],["BC'D",{B:1,C:0,D:1}],["A'BD",{A:0,B:1,D:1}]];let g1T=null,g1Seen=new Set();
+$('#g1Act').innerHTML=`<b>How to find the rows, term by term</b><ol><li>F is 1 when <b>at least one term</b> is 1 (+ means OR).</li><li>A term is 1 only when <b>all its letters</b> are true: a plain letter must be <b>1</b>, a letter with ' (a bar) must be <b>0</b>.</li><li>F has 4 letters A B C D. If a letter is <b>missing</b> from the term, it can be 0 <b>or</b> 1: the term covers <b>2 rows</b>.</li><li>Pick each term below, then click the F cell of its rows to make them 1. All other rows stay 0.</li></ol>`;
+$('#g1Terms').innerHTML=G4T.map(([t],i)=>`<button data-g1t="${i}" aria-pressed="false">${t}</button>`).join('');
+$$('[data-g1t]').forEach(b=>b.onclick=()=>{g1T=+b.dataset.g1t;g1Seen.add(g1T);$$('[data-g1t]').forEach(x=>x.setAttribute('aria-pressed',x===b));g1Slot();g1Draw()});
+function g1Rows(i){const fx=G4T[i][1];return [...Array(16).keys()].filter(m=>G4V.every((v,j)=>!(v in fx)||((m>>(3-j))&1)===fx[v]))}
+function g1Slot(){if(g1T===null){$('#g1Slot').innerHTML='';return}const [t,fx]=G4T[g1T];const miss=G4V.filter(v=>!(v in fx));const R=g1Rows(g1T);
+  const slots=G4V.map(v=>v in fx?`<div class="slot fix"><div class="l">${v}</div><div class="v">${fx[v]}</div><div class="w">${fx[v]?'plain → 1':'bar → 0'}</div></div>`:`<div class="slot free"><div class="l">${v}</div><div class="v">0/1</div><div class="w">missing → both</div></div>`).join('');
+  const others=R.map(m=>[...Array(G4T.length).keys()].filter(k=>k!==g1T&&g1Rows(k).includes(m)&&g1Seen.has(k))).flat();
+  $('#g1Slot').innerHTML=`<p style="margin:0"><b>Term ${t}</b>: read it letter by letter.</p><div class="slotrow">${slots}</div><p style="margin:0;text-align:center">${miss.join(', ')} is missing, so it takes 0 and 1 → <b>${R.length} rows</b>:</p><div class="rowsout">${R.map(m=>`<div class="ro">${m.toString(2).padStart(4,'0')}<small>row ${m}</small></div>`).join('')}</div><p class="muted" style="margin:0;text-align:center">They are outlined in the table: click their F cell to make it 1.${others.length?' Some of these rows are already covered by another term: that is fine, F is still 1 (1 OR 1 = 1).':''}</p>`}
+function g1Draw(bad){const hit=new Set(g1T===null?[]:g1Rows(g1T));$('#g1T').innerHTML='<tr><th>#</th><th>A</th><th>B</th><th>C</th><th>D</th><th>F</th></tr>'+[...Array(16).keys()].map(m=>`<tr class="${bad&&bad.has(m)?'rowbad':''} ${hit.has(m)?'hit':''}"><td class="muted rnum" data-rt="${m}" role="button" tabindex="0" title="Test this row">${m}</td>${[...m.toString(2).padStart(4,'0')].map(b=>`<td>${b}</td>`).join('')}<td class="fcell ${g1[m]?'ok':''}" data-g1="${m}" role="button" tabindex="0">${g1[m]}</td></tr>`).join('');
+  $$('[data-g1]').forEach(c=>{const t=()=>{g1[+c.dataset.g1]^=1;g1Draw()};c.onclick=t;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}});
+  $$('[data-rt]').forEach(c=>{const t=()=>g1Test(+c.dataset.rt);c.onclick=t;c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t()}}})}
+function g1Test(m){const val={};G4V.forEach((v,j)=>val[v]=(m>>(3-j))&1);const res=G4T.map(([t,fx])=>{const parts=Object.keys(fx).map(v=>`${v}${fx[v]?'':"'"}=${fx[v]?val[v]:1-val[v]}`);const r=Object.keys(fx).every(v=>val[v]===fx[v])?1:0;return `<li><b>${t}</b>: ${parts.join(' · ')} → <b>${r}</b></li>`});
+  const F=G4T.some(([t,fx])=>Object.keys(fx).every(v=>val[v]===fx[v]))?1:0;
+  $('#g1Fb').className='fb';$('#g1Fb').innerHTML=`<span style="font-weight:400">Row ${m}: A=${val.A} B=${val.B} C=${val.C} D=${val.D}. A letter with ' takes the opposite value.</span><ol style="margin:4px 0;font-weight:400">${res.join('')}</ol>F = ${G4T.map(([t,fx])=>Object.keys(fx).every(v=>val[v]===fx[v])?1:0).join(' + ')} = <b>${F}</b>`}
+$('#g1C').onclick=()=>{const bad=new Set([...Array(16).keys()].filter(m=>g1[m]!==(G4ONES.includes(m)?1:0)));g1Draw(bad);
+  $('#g1Fb').className='fb '+(bad.size?'no':'ok');$('#g1Fb').textContent=bad.size?`${bad.size} row(s) wrong (in red). Click a row number to test that row term by term.`:'✓ Correct: 3 terms × 2 rows = 6, but rows 5 and 13 are counted twice, so F = 1 on 4 different rows. Go to step 2.'};g1Draw();
+$('#g2Act').innerHTML='<b>How</b><ol><li>Rows of the K-map = AB, columns = CD, in the order 00, 01, 11, 10 (only one bit changes each time).</li><li>The small number in each cell is its row number from the truth table.</li><li>Click the cells whose number has F = 1.</li></ol>';
+const G2O=[0,1,3,2];
+function g2Draw(bad){let h='<tr><th class="corner">AB \\ CD</th>'+G2O.map(x=>`<th>${x.toString(2).padStart(2,'0')}</th>`).join('')+'</tr>';
+  for(const r of G2O){h+=`<tr><th>${r.toString(2).padStart(2,'0')}</th>`;for(const c of G2O){const m=r*4+c;h+=`<td><button class="kcell v${g2[m]} ${bad&&bad.has(m)?'bad':''}" data-g2="${m}" aria-label="cell ${m}"><small>${m}</small>${g2[m]}</button></td>`}h+='</tr>'}
+  $('#g2K').innerHTML=h;$$('[data-g2]').forEach(c=>c.onclick=()=>{g2[+c.dataset.g2]^=1;g2Draw()})}
+$('#g2C').onclick=()=>{const bad=new Set([...Array(16).keys()].filter(m=>g2[m]!==(G4ONES.includes(m)?1:0)));g2Draw(bad);
+  $('#g2Fb').className='fb '+(bad.size?'no':'ok');$('#g2Fb').textContent=bad.size?`${bad.size} cell(s) wrong (red border).`:'✓ Correct. The four 1s touch each other: they make one group of 4. Go to step 3.'};g2Draw();
+$('#g3Act').innerHTML='<b>How</b><ol><li>Write the rows of your group one under the other (below).</li><li>For each letter: if its column has 0 <b>and</b> 1, the letter changes → <b>drop</b> it. If it never changes → <b>keep</b> it.</li><li>Click each letter until it says keep or drop.</li></ol>';
+function g3Draw(){$('#g3T').innerHTML='<tr><th>row</th>'+G4V.map(v=>`<th>${v}</th>`).join('')+'</tr>'+G4ONES.map(m=>`<tr><td class="muted">${m}</td>${[...m.toString(2).padStart(4,'0')].map(b=>`<td>${b}</td>`).join('')}</tr>`).join('')+'<tr><th>keep?</th>'+G4V.map(v=>`<td><button class="lb ${g3[v]||''}" data-g3="${v}">${v}: ${g3[v]||'?'}</button></td>`).join('')+'</tr>';
+  $$('[data-g3]').forEach(b=>b.onclick=()=>{const v=b.dataset.g3;g3[v]=g3[v]==='keep'?'drop':'keep';g3Draw()})}
+$('#g3C').onclick=()=>{const need={A:'drop',B:'keep',C:'drop',D:'keep'};const wrong=G4V.filter(v=>g3[v]!==need[v]);
+  $('#g3Fb').className='fb '+(wrong.length?'no':'ok');$('#g3Fb').innerHTML=wrong.length?`Check ${wrong.join(', ')} again: look at its column.`:'✓ B and D never change (always 1), A and C change. So <b>F = BD</b>. Four long terms became one short term.'};g3Draw();
+let g4=0;const G4N=4;
+function g4Gate(x,y,lab){return `<path d="M${x},${y} h31 a25,25 0 0 1 0,50 h-31 z" class="boxk"/><circle cx="${x+61}" cy="${y+25}" r="5" class="boxk"/><text x="${x+26}" y="${y+30}" class="b" text-anchor="middle">${lab}</text>`}
+function g4Svg(st){let b='';const w=(x1,y1,x2,y2,c='k')=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${c}"/>`,T=(x,y,t,c='',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+  b+=T(24,54,'B','b','end')+T(24,84,'D','b','end')+w(30,50,70,50)+w(30,80,70,80);
+  if(st===0){b+=`<rect x="70" y="35" width="80" height="60" rx="10" class="acs"/>`+T(110,72,'?','b lg','middle')+w(150,65,200,65)+T(206,71,'F = BD','b')+T(200,124,'Only NAND gates allowed','m','middle')}
+  else{b+=g4Gate(70,40,'G1');
+    if(st===1){b+=w(136,65,180,65,'sb')+T(186,62,"G1 = (BD)'",'b badt')+T(186,84,'opposite of F!','badt')}
+    else{b+=`<circle cx="170" cy="65" r="4" style="fill:var(--ink)"/>`+`<path d="M136,65 H170 M170,65 V50 H215 M170,65 V80 H215" class="k"/>`+T(152,56,'G1','m','middle')+g4Gate(215,40,'G2')+w(281,65,330,65,'so')+T(336,71,'F','b ont')+T(306,100,'F = BD ✓','b ont','middle');
+      b+=T(200,128,'G1 goes into BOTH inputs','m','middle')+T(200,150,'NAND(x, x) = NOT x','m','middle')}}
+  return `<svg class="sv bigt" viewBox="0 0 400 ${st===0?134:160}" style="max-width:520px" role="img" aria-label="NAND circuit, step ${st+1}">${b}</svg>`}
+function g4Draw(){const st=g4;$('#g4S').textContent=`step ${st+1} / ${G4N}`;$('#g4P').disabled=st===0;$('#g4N').disabled=st===G4N-1;$('#g4Svg').innerHTML=g4Svg(Math.min(st,2));
+  const R=[[0,0],[0,1],[1,0],[1,1]],nd=(a,b)=>1-(a&b);
+  const cols=st===0?[]:st===1?['G1']:['G1','G2'];
+  $('#g4T').innerHTML='<tr><th>B</th><th>D</th>'+cols.map(c=>`<th>${c}</th>`).join('')+'<th>F wanted</th></tr>'+R.map(([x,y])=>{const g1=nd(x,y),g2=nd(g1,g1),f=x&y;const v={G1:g1,G2:g2};
+    return `<tr><td>${x}</td><td>${y}</td>${cols.map(c=>{const last=c===cols[cols.length-1];return `<td class="${last?(v[c]===f?'ok':'bad'):''}"><b>${v[c]}</b></td>`}).join('')}<td>${f}</td></tr>`}).join('');
+  const M=[
+   `<b>Step 1 · The goal</b><ol><li>F = BD is <b>one AND</b> of B and D.</li><li>We may use only NAND gates. NAND = <b>NOT AND</b>: it gives the opposite of AND.</li><li>Guess: is one NAND gate enough? Press Next step.</li></ol>`,
+   `<b>Step 2 · One NAND is not enough</b><ol><li>G1 = NAND(B, D) = (BD)'.</li><li>Look at the table: G1 is <b>red on every row</b>. When F should be 1, G1 gives 0, and when F should be 0, G1 gives 1.</li><li>G1 is the exact opposite of F. We must flip it back: we need a NOT.</li></ol>`,
+   `<b>Step 3 · A second NAND flips it back</b><ol><li>A NAND gate always has <b>2 inputs</b>. To make a NOT, connect G1 to <b>both</b> inputs: G2 = NAND(G1, G1).</li><li>NAND(x, x) = NOT x, so G2 = NOT(G1) = NOT(NOT BD) = <b>BD</b>.</li><li>The G2 column is <b>green on every row</b>: the circuit works.</li></ol>`,
+   `<b>Step 4 · Write it on your paper</b><pre class="snip" style="margin:6px 0">G1 = NAND(B, D) = (BD)'\nF  = NAND(G1, G1) = ((BD)')' = BD\nTotal: 2 NAND gates</pre><ol><li>The rule: <b>level 1</b> = one NAND per term, <b>level 2</b> = one NAND that joins the terms.</li><li>Here F has only <b>one</b> term, so the level 2 NAND receives G1 on both inputs and works as a NOT.</li><li>Do not write NAND(NAND(B, D)) with one input: a NAND always shows 2 inputs.</li></ol>`];
+  $('#g4Act').innerHTML=M[st];$('#g4Q').hidden=st<G4N-1}
+$('#g4P').onclick=()=>{if(g4>0){g4--;g4Draw()}};$('#g4N').onclick=()=>{if(g4<G4N-1){g4++;g4Draw()}};g4Draw();
+$('#g4O').innerHTML=[1,2,3,4].map(n=>`<button data-g4="${n}">${n}</button>`).join('');
+$$('[data-g4]').forEach(b=>b.onclick=()=>{const n=+b.dataset.g4;$$('[data-g4]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#g4Fb').className='fb '+(n===2?'ok':'no');
+  $('#g4Fb').innerHTML=n===2?'✓ 2 gates: G1 = NAND(B, D), then G2 = NAND(G1, G1). Now do the tutorial function the same way on paper.':n===1?'✗ One NAND gives (BD)\', the opposite of F (step 2).':'✗ Too many: one gate makes the NAND, one gate flips it back.'});
+// ---------- Q5 ----------
+const DOOR=o=>`<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="8" y="4" width="28" height="38" rx="2" style="fill:none;stroke:var(--ink);stroke-width:2"/>${o?'<path d="M8,4 L22,10 L22,46 L8,42 Z" style="fill:var(--on-s);stroke:var(--on);stroke-width:2"/><path d="M26,22 h8" style="stroke:var(--on);stroke-width:3"/>':'<rect x="10" y="6" width="24" height="34" style="fill:var(--soft);stroke:var(--line)"/><circle cx="29" cy="24" r="2" style="fill:var(--ink)"/>'}</svg>`;
+const CAM=f=>`<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="12" width="36" height="26" rx="5" style="fill:${f?'var(--on)':'var(--soft)'};stroke:var(--ink);stroke-width:2"/><rect x="14" y="7" width="14" height="7" rx="2" style="fill:var(--soft);stroke:var(--ink);stroke-width:2"/><circle cx="22" cy="25" r="7" style="fill:var(--panel);stroke:var(--ink);stroke-width:2"/>${f?'<path d="M2,8 l5,4 M42,8 l-5,4 M22,0 v5" style="stroke:var(--on);stroke-width:3"/>':''}</svg>`;
+// station 1
+let m1={D:0,Q:0,stage:0};
+const MIS=['Store a 1 in the flip-flop.','Now put D back to 0, but keep Q = 1.','Erase the memory: make Q = 0.'];
+function m1Draw(msg){$('#m1D').textContent='D = '+m1.D;$('#m1D').setAttribute('aria-pressed',m1.D===1);$('#m1Q').textContent=m1.Q;$('#m1Q').classList.toggle('on',m1.Q===1);
+  $('#m1Mis').innerHTML=MIS.map((t,i)=>`<li class="${i<m1.stage?'done':i===m1.stage?'cur':'wait'}"><span class="ck">${i<m1.stage?'✓':i+1}</span><span>${t}</span></li>`).join('');
+  if(msg)$('#m1Act').innerHTML='<b>Actions</b>'+msg}
+function m1Check(){const before=m1.stage;
+  if(m1.stage===0&&m1.Q===1)m1.stage=1;else if(m1.stage===1&&m1.Q===1&&m1.D===0)m1.stage=2;else if(m1.stage===2&&m1.Q===0)m1.stage=3;
+  return m1.stage>before?(m1.stage===3?'<p style="margin:6px 0 0"><b>All missions done.</b> You just used the definition: a flip-flop <b>stores 1 bit</b> and changes it <b>only at the clock tick</b>.</p>':'<p style="margin:6px 0 0"><b>Mission '+(before+1)+' done ✓</b></p>'):''}
+$('#m1D').onclick=()=>{m1.D^=1;const extra=m1Check();m1Draw(`<ol><li>You set D = ${m1.D}.</li><li>No tick yet, so Q <b>does not change</b>: Q is still ${m1.Q}.</li><li>${m1.D!==m1.Q?'D and Q are different now. Only a tick can copy D into Q.':'D and Q are the same, but that is luck: Q did not look at D.'}</li></ol>`+extra)};
+$('#m1C').onclick=()=>{const old=m1.Q;m1.Q=m1.D;const extra=m1Check();m1Draw(`<ol><li>Tick ↑: the flip-flop takes a photo of D.</li><li>D = ${m1.D}, so Q becomes <b>${m1.Q}</b>${old===m1.Q?' (no change, it was already '+old+')':' (it was '+old+')'}.</li><li>Until the next tick, Q keeps this bit, whatever happens to D.</li></ol>`+extra)};
+m1Draw('<ol><li>Start: D = 0 and Q = 0.</li><li>Mission 1: what must you do to get Q = 1? Two buttons, in the right order.</li></ol>');
+// station 2
+const NT2=16,clk2=t=>Math.floor(t/2)%2;
+let r2;function r2Reset(){r2={t:-1,D:0,ql:0,qf:0,H:{c:[],d:[],l:[],f:[]},lc:0,fc:0};r2Draw('<ol><li>Time has not started. The clock is 0: the door is closed and the camera is waiting.</li><li>Press <b>Next step</b>. Try to change D while the clock is 1 (door open).</li></ol>')}
+function r2Draw(msg){const t=r2.t,c=t>=0?clk2(t):0,edge=t>0?(clk2(t)&&!clk2(t-1)):(t===0&&clk2(0));
+  $('#r2D').textContent='D = '+r2.D;$('#r2D').setAttribute('aria-pressed',r2.D===1);
+  $('#r2T').textContent=t<0?'step –':`step ${t+1} / ${NT2} · clock = ${c}`;
+  $('#r2Door').innerHTML=DOOR(c);$('#r2Cam').innerHTML=CAM(edge&&r2.flash);
+  $('#r2L').textContent=r2.ql;$('#r2L').classList.toggle('on',r2.ql===1);$('#r2F').textContent=r2.qf;$('#r2F').classList.toggle('on',r2.qf===1);
+  $('#r2Ls').textContent=c?'Door OPEN: follows D':'Door closed: keeps Q';$('#r2Fs').textContent=edge?'Click! photo of D':'Waiting for the click';
+  $('#r2LatC').classList.toggle('hot',!!c);$('#r2FfC').classList.toggle('hot',!!(edge&&r2.flash));
+  const row=(n,a,isClk)=>`<div class="lbl">${n}</div>`+[...Array(NT2).keys()].map(i=>{if(i>t)return`<div class="c fut">·</div>`;const v=a[i];return `<div class="c ${v?'h':'l'}${i===t?' now':''}${isClk&&i>0&&clk2(i)&&!clk2(i-1)?' edge':''}">${v}</div>`}).join('');
+  $('#r2W').style.gridTemplateColumns=`96px repeat(${NT2},24px)`;
+  $('#r2W').innerHTML=row('Clock',r2.H.c,true)+row('D',r2.H.d)+row('Latch Q',r2.H.l)+row('Flip-flop Q',r2.H.f);
+  $('#r2N').disabled=t>=NT2-1;if(msg)$('#r2Act').innerHTML='<b>Actions</b>'+msg}
+function r2Next(){if(r2.t>=NT2-1)return;r2.t++;const t=r2.t,c=clk2(t),edge=c&&(t===0||!clk2(t-1));const L0=r2.ql,F0=r2.qf;
+  if(c)r2.ql=r2.D;if(edge)r2.qf=r2.D;r2.flash=edge;
+  r2.H.c[t]=c;r2.H.d[t]=r2.D;r2.H.l[t]=r2.ql;r2.H.f[t]=r2.qf;if(r2.ql!==L0)r2.lc++;if(r2.qf!==F0)r2.fc++;
+  let m=`<ol><li>Step ${t+1}: the clock is <b>${c}</b>${edge?' and it just went 0 → 1 (rising edge)':''}. D = ${r2.D}.</li>`;
+  m+=c?`<li><b>Latch:</b> the door is open, D goes in: Q = ${r2.ql}${r2.ql!==L0?' (changed)':''}.</li>`:`<li><b>Latch:</b> the door is closed, Q stays ${r2.ql}.</li>`;
+  m+=edge?`<li><b>Flip-flop:</b> click! It takes a photo of D: Q = ${r2.qf}${r2.qf!==F0?' (changed)':''}.</li>`:`<li><b>Flip-flop:</b> no rising edge, no photo. Q stays ${r2.qf}.</li>`;
+  if(t===NT2-1)m+=`<li><b>End.</b> The latch changed ${r2.lc} time(s), the flip-flop ${r2.fc} time(s). The flip-flop can change only at a rising edge (4 chances here).</li>`;
+  r2Draw(m+'</ol>')}
+$('#r2N').onclick=()=>{r2Stop();r2Next()};
+$('#r2D').onclick=()=>{r2.D^=1;const t=r2.t;if(t<0){r2Draw(`<ol><li>D = ${r2.D}. Time has not started: nothing reacts.</li></ol>`);return}
+  const c=clk2(t);const L0=r2.ql;r2.H.d[t]=r2.D;let m=`<ol><li>You changed D to ${r2.D} in the <b>middle</b> of step ${t+1}. The clock is ${c}.</li>`;
+  if(c){r2.ql=r2.D;r2.H.l[t]=r2.ql;if(r2.ql!==L0)r2.lc++;m+=`<li><b>Latch:</b> the door is still open, so it follows D at once: Q = ${r2.ql}.</li><li><b>Flip-flop:</b> its photo was taken at the start of this clock pulse. It does not see this change: Q stays ${r2.qf}.</li>`;
+    if(r2.ql!==r2.qf)m+=`<li><b>Look: the two outputs are now different.</b> This is the difference you write on your paper.</li>`}
+  else m+=`<li>The clock is 0: the door is closed and there is no click. <b>Both</b> outputs ignore the change.</li>`;
+  r2Draw(m+'</ol>')};
+let r2Tm=null;function r2Stop(){clearInterval(r2Tm);r2Tm=null;$('#r2P').textContent='Auto play'}
+$('#r2P').onclick=()=>{if(r2Tm){r2Stop();return}if(r2.t>=NT2-1)r2Reset();$('#r2P').textContent='Pause';r2Tm=setInterval(()=>{if(r2.t>=NT2-1){r2Stop();return}if(Math.random()<.4){r2.D^=1}r2Next()},1100)};
+$('#r2R').onclick=()=>{r2Stop();r2Reset()};r2Reset();
+// station 3
+const S3=[['It stores 1 bit.','b','Both are memory elements: each one keeps 1 bit.'],
+ ['Its output can change at any time while the enable / clock is 1.','l','That is the open door: a latch is level-triggered.'],
+ ['Its output can change only at the clock edge (0 → 1).','f','That is the camera click: a flip-flop is edge-triggered.'],
+ ['It is level-triggered.','l','It reacts to the level (1) of the enable, not to the moment it changes.'],
+ ['It is edge-triggered.','f','It reacts only at the moment the clock rises (or falls).'],
+ ['It is simpler and needs fewer gates.','l','A flip-flop is often built from two latches, so the latch is the smaller one.'],
+ ['It is the safe choice for CPU registers and counters that follow one clock.','f','Everything changes at the same tick, so signals cannot race through.'],
+ ['It has an input that controls when it may change (enable or clock).','b','Both have one: the latch has an enable (level), the flip-flop a clock (edge).']];
+const S3N={l:'Latch',f:'Flip-flop',b:'Both'};let s3=S3.map(()=>null);
+function s3Draw(){$('#s3').innerHTML=S3.map(([t,a,w],i)=>{const g=s3[i];const st=g==null?'':g===a?'ok':'bad';
+  return `<div class="srt ${st}"><div>${t}</div><div class="opts3">${['l','f','b'].map(k=>`<button data-s3="${i}" data-k="${k}" class="${g===k?'pick':''}">${S3N[k]}</button>`).join('')}</div>${g!=null?`<p class="why">${g===a?'✓ ':'✗ Not quite. '}${g===a?w:'Think again: door (latch) or camera (flip-flop)?'}</p>`:''}</div>`}).join('');
+  $$('[data-s3]').forEach(b=>b.onclick=()=>{s3[+b.dataset.s3]=b.dataset.k;s3Draw()});
+  const ok=s3.filter((g,i)=>g===S3[i][1]).length;$('#s3Fb').className='fb'+(ok===S3.length?' ok':'');$('#s3Fb').textContent=ok===S3.length?'All 8 correct. Copy the Latch and Flip-flop sentences into a two-column table on your paper.':`${ok} / ${S3.length} correct.`}
+s3Draw();
+// station 4
+const A4={reg:'Register',cnt:'Counter',shf:'Shift register'};let a4='reg',reg={d:[1,0,1,1],q:[0,0,0,0]},cnt={n:0,h:[]},shf={in:1,q:[0,0,0,0]};
+const bits=a=>a.join(''),dec=a=>parseInt(a.join(''),2);
+$('#a4T').innerHTML=Object.entries(A4).map(([k,v])=>`<button data-a4="${k}" aria-pressed="${k==='reg'}">${v}</button>`).join('');
+$$('[data-a4]').forEach(b=>b.onclick=()=>{a4=b.dataset.a4;$$('[data-a4]').forEach(x=>x.setAttribute('aria-pressed',x===b));a4Draw(null)});
+const lamps=(a,lab)=>`<div class="cells">${a.map((v,i)=>`<div class="cell"><div class="lamp ${v?'on':''}">${v}</div><span class="muted sm">${lab(i)}</span></div>`).join('')}</div>`;
+function a4Draw(msg){let h='';
+  if(a4==='reg'){h=`<p class="muted" style="margin:0">4 flip-flops side by side, one shared clock. Set the 4 D inputs, then tick.</p><div class="cells">${reg.d.map((v,i)=>`<div class="cell"><button class="tog" data-rd="${i}" aria-pressed="${v===1}">D${3-i} = ${v}</button></div>`).join('')}</div><button class="btn" id="a4C">📸 Tick ↑</button>${lamps(reg.q,i=>'Q'+(3-i))}<div class="big">register = ${bits(reg.q)} = ${dec(reg.q)}</div>`;
+    if(!msg)msg='<ol><li>A CPU register is many flip-flops that share the same clock.</li><li>Set D3 D2 D1 D0, then tick: all 4 bits are stored at the same moment.</li></ol>'}
+  if(a4==='cnt'){const q=cnt.n.toString(2).padStart(4,'0').split('').map(Number);h=`<p class="muted" style="margin:0">4 JK flip-flops with J = K = 1: each one toggles. Press tick and count.</p><button class="btn" id="a4C">⏱ Tick ↑</button>${lamps(q,i=>'Q'+(3-i))}<div class="big">${bits(q)} = ${cnt.n}</div>${cnt.h.length?`<div class="scroll"><div class="wave" style="grid-template-columns:70px repeat(${cnt.h.length},24px)"><div class="lbl">tick</div>${cnt.h.map((_,i)=>`<div class="c h">${i+1}</div>`).join('')}<div class="lbl">Q0</div>${cnt.h.map(v=>`<div class="c ${v&1?'h':'l'}">${v&1}</div>`).join('')}<div class="lbl">Q1</div>${cnt.h.map(v=>`<div class="c ${v>>1&1?'h':'l'}">${v>>1&1}</div>`).join('')}</div></div>`:''}`;
+    if(!msg)msg='<ol><li>Remember Q1 of the tutorial: with J = K = 1 a JK flip-flop <b>toggles</b> at each tick.</li><li>Chain 4 of them and they count in binary.</li></ol>'}
+  if(a4==='shf'){h=`<p class="muted" style="margin:0">Each tick, every bit moves one place to the right. A new bit enters on the left.</p><div class="row" style="justify-content:center"><button class="tog" id="a4In" aria-pressed="${shf.in===1}">bit in = ${shf.in}</button><button class="btn" id="a4C">📸 Tick ↑</button></div>${lamps(shf.q,i=>'FF'+(i+1))}<div class="big">${bits(shf.q)}</div>`;
+    if(!msg)msg='<ol><li>4 flip-flops in a line: the output of each one is the input of the next.</li><li>Choose the bit that comes in, then tick. This is how a serial cable or an LED strip receives bits one by one.</li></ol>'}
+  $('#a4Box').innerHTML=h;$('#a4Act').innerHTML='<b>Actions</b>'+msg;
+  $$('[data-rd]').forEach(b=>b.onclick=()=>{reg.d[+b.dataset.rd]^=1;a4Draw(`<ol><li>You changed the input D${3-b.dataset.rd}.</li><li>The register still holds <b>${bits(reg.q)}</b>: no tick, no change.</li></ol>`)});
+  const ib=$('#a4In');if(ib)ib.onclick=()=>{shf.in^=1;a4Draw(`<ol><li>The next bit to enter is ${shf.in}. Nothing moves until the tick.</li></ol>`)};
+  $('#a4C').onclick=()=>{
+    if(a4==='reg'){reg.q=[...reg.d];a4Draw(`<ol><li>Tick: the 4 flip-flops take their photo <b>at the same moment</b>.</li><li>The register now holds ${bits(reg.q)} = ${dec(reg.q)}.</li><li>Change the inputs: the register keeps this value until the next tick.</li></ol>`)}
+    if(a4==='cnt'){const o=cnt.n;cnt.n=(cnt.n+1)%16;cnt.h.push(cnt.n);if(cnt.h.length>16)cnt.h.shift();const fl=[0,1,2,3].filter(i=>((o>>i)&1)!==((cnt.n>>i)&1)).map(i=>'Q'+i);
+      a4Draw(`<ol><li>Tick ${cnt.h.length}: ${fl.join(', ')} toggled. Count: ${o} → <b>${cnt.n}</b>${cnt.n===0?' (it wrapped around after 15)':''}.</li><li>Q0 toggles at every tick, so it has <b>half the frequency</b> of the clock: that is a <b>frequency divider</b>. Q1 has a quarter.</li></ol>`)}
+    if(a4==='shf'){const out=shf.q[3];shf.q=[shf.in,...shf.q.slice(0,3)];a4Draw(`<ol><li>Tick: every bit moved one place right. ${shf.in} entered on the left, ${out} fell out on the right.</li><li>The register now holds ${bits(shf.q)}.</li></ol>`)}}}
+a4Draw(null);
+const APPS=[['Memory (SRAM, cache)','Fast cache memory stores each bit in a small flip-flop-like cell.'],['Debouncing a button','A button bounces many times in a few ms; a flip-flop keeps one clean press.'],['Remembering a state','Caps Lock on or off, a traffic light step: a flip-flop remembers where we are.'],['Synchronising signals','Inputs coming from outside are caught at the clock tick, so the whole circuit sees them at the same time.']];
+$('#apps').innerHTML=APPS.map(([n,d])=>`<div class="law"><h3>${n}</h3><p>${d}</p></div>`).join('');
+const FIGS={"t5q1": "<svg class=\"sv\" viewBox=\"0 0 400 268\" role=\"img\" aria-label=\"A JK flip-flop drawn as a lamp with a switch ON button J, a switch OFF button K and a clock tick\"><defs><marker id=\"ara\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"araa\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><rect x=\"140\" y=\"30\" width=\"110\" height=\"150\" rx=\"10\" class=\"boxk\"/><text x=\"195\" y=\"100\" class=\"b lg\" text-anchor=\"middle\">JK</text><text x=\"195\" y=\"120\" class=\"m\" text-anchor=\"middle\">flip-flop</text><line x1=\"110\" y1=\"60\" x2=\"140\" y2=\"60\" class=\"k\"/><text x=\"104\" y=\"58\" class=\"b\" text-anchor=\"end\">J</text><text x=\"104\" y=\"73\" class=\"m sm\" text-anchor=\"end\">“switch ON”</text><line x1=\"110\" y1=\"105\" x2=\"140\" y2=\"105\" class=\"k\"/><text x=\"104\" y=\"103\" class=\"b\" text-anchor=\"end\">CLK</text><text x=\"104\" y=\"118\" class=\"m sm\" text-anchor=\"end\">the tick</text><line x1=\"110\" y1=\"150\" x2=\"140\" y2=\"150\" class=\"k\"/><text x=\"104\" y=\"148\" class=\"b\" text-anchor=\"end\">K</text><text x=\"104\" y=\"163\" class=\"m sm\" text-anchor=\"end\">“switch OFF”</text><path d=\"M140,96 l10,9 l-10,9\" class=\"k\"/><line x1=\"250\" y1=\"60\" x2=\"300\" y2=\"60\" class=\"k\"/><text x=\"258\" y=\"54\" class=\"b\" text-anchor=\"start\">Q</text><line x1=\"250\" y1=\"150\" x2=\"300\" y2=\"150\" class=\"k\"/><text x=\"258\" y=\"144\" class=\"b\" text-anchor=\"start\">Q̄</text><text x=\"306\" y=\"155\" class=\"m sm\" text-anchor=\"start\">the opposite</text><path d=\"M300,60 h12\" class=\"k\"/><circle cx=\"340\" cy=\"60\" r=\"20\" class=\"ons\"/><path d=\"M332,82 h16 M334,88 h12\" class=\"k\"/><line x1=\"312.8\" y1=\"48.8\" x2=\"304.3\" y2=\"45.3\" class=\"so\"/><line x1=\"367.2\" y1=\"48.8\" x2=\"375.7\" y2=\"45.3\" class=\"so\"/><line x1=\"340.0\" y1=\"32.8\" x2=\"340.0\" y2=\"24.299999999999997\" class=\"so\"/><line x1=\"319.2\" y1=\"36.0\" x2=\"312.7\" y2=\"28.5\" class=\"so\"/><line x1=\"360.8\" y1=\"36.0\" x2=\"367.3\" y2=\"28.5\" class=\"so\"/><text x=\"340\" y=\"112\" class=\"b\" text-anchor=\"middle\">Q = the lamp</text><text x=\"340\" y=\"127\" class=\"m sm\" text-anchor=\"middle\">(the bit it remembers)</text><rect x=\"20\" y=\"196\" width=\"360\" height=\"62\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"216\" class=\"\" text-anchor=\"middle\">Between two ticks nothing changes:</text><text x=\"200\" y=\"232\" class=\"\" text-anchor=\"middle\">the lamp keeps its state (memory!).</text><text x=\"200\" y=\"249\" class=\"b\" text-anchor=\"middle\">ON and OFF together? Try it in the demo.</text></svg>", "t5q2": "<svg class=\"sv\" viewBox=\"0 0 400 312\" role=\"img\" aria-label=\"Lockers numbered in binary: 1 bit numbers 2 lockers, 2 bits 4, 3 bits 8\"><defs><marker id=\"arb\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arab\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"45\" class=\"b\" text-anchor=\"start\">1 bit</text><text x=\"10\" y=\"60\" class=\"m sm\" text-anchor=\"start\">2 lockers</text><rect x=\"78\" y=\"20\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"106\" cy=\"44\" r=\"2.5\" class=\"on\"/><text x=\"95.5\" y=\"80\" class=\"mono sm\" text-anchor=\"middle\">0</text><rect x=\"117\" y=\"20\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"145\" cy=\"44\" r=\"2.5\" class=\"on\"/><text x=\"134.5\" y=\"80\" class=\"mono sm\" text-anchor=\"middle\">1</text><text x=\"10\" y=\"125\" class=\"b\" text-anchor=\"start\">2 bits</text><text x=\"10\" y=\"140\" class=\"m sm\" text-anchor=\"start\">4 lockers</text><rect x=\"78\" y=\"100\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"106\" cy=\"124\" r=\"2.5\" class=\"on\"/><text x=\"95.5\" y=\"160\" class=\"mono sm\" text-anchor=\"middle\">00</text><rect x=\"117\" y=\"100\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"145\" cy=\"124\" r=\"2.5\" class=\"on\"/><text x=\"134.5\" y=\"160\" class=\"mono sm\" text-anchor=\"middle\">01</text><rect x=\"156\" y=\"100\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"184\" cy=\"124\" r=\"2.5\" class=\"on\"/><text x=\"173.5\" y=\"160\" class=\"mono sm\" text-anchor=\"middle\">10</text><rect x=\"195\" y=\"100\" width=\"35\" height=\"46\" rx=\"4\" class=\"box\"/><circle cx=\"223\" cy=\"124\" r=\"2.5\" class=\"on\"/><text x=\"212.5\" y=\"160\" class=\"mono sm\" text-anchor=\"middle\">11</text><text x=\"10\" y=\"205\" class=\"b\" text-anchor=\"start\">3 bits</text><text x=\"10\" y=\"220\" class=\"m sm\" text-anchor=\"start\">8 lockers</text><rect x=\"78\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"106\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"95.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">000</text><rect x=\"117\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"145\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"134.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">001</text><rect x=\"156\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"184\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"173.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">010</text><rect x=\"195\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"223\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"212.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">011</text><rect x=\"234\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"262\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"251.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">100</text><rect x=\"273\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"301\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"290.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">101</text><rect x=\"312\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"340\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"329.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">110</text><rect x=\"351\" y=\"180\" width=\"35\" height=\"46\" rx=\"4\" class=\"ons\"/><circle cx=\"379\" cy=\"204\" r=\"2.5\" class=\"on\"/><text x=\"368.5\" y=\"240\" class=\"mono sm\" text-anchor=\"middle\">111</text><path d=\"M392,40 q8,40 0,80\" class=\"sa\" marker-end=\"url(#arab)\"/><text x=\"388\" y=\"85\" class=\"b act\" text-anchor=\"end\">×2</text><path d=\"M392,120 q8,40 0,80\" class=\"sa\" marker-end=\"url(#arab)\"/><text x=\"388\" y=\"165\" class=\"b act\" text-anchor=\"end\">×2</text><rect x=\"20\" y=\"262\" width=\"360\" height=\"40\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"287\" class=\"b\" text-anchor=\"middle\">Each extra bit doubles the lockers: n bits → 2ⁿ</text></svg>", "t5q3": "<svg class=\"sv\" viewBox=\"0 0 400 372\" role=\"img\" aria-label=\"The NAND gate with its truth table, and a NOT gate made from one NAND with both inputs joined\"><defs><marker id=\"arc\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arac\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"22\" class=\"b\" text-anchor=\"start\">1. The NAND gate (an AND with a bubble = NOT AND)</text><line x1=\"30\" y1=\"50\" x2=\"80\" y2=\"50\" class=\"k\"/><line x1=\"30\" y1=\"80\" x2=\"80\" y2=\"80\" class=\"k\"/><text x=\"24\" y=\"54\" class=\"b\" text-anchor=\"end\">A</text><text x=\"24\" y=\"84\" class=\"b\" text-anchor=\"end\">B</text><path d=\"M80,40 h31.0 a25.0,25.0 0 0 1 0,50 h-31.0 z\" class=\"boxk\"/><circle cx=\"141\" cy=\"65.0\" r=\"5\" class=\"boxk\"/><line x1=\"141\" y1=\"65\" x2=\"170\" y2=\"65\" class=\"k\"/><text x=\"176\" y=\"69\" class=\"b\" text-anchor=\"start\">out</text><rect x=\"240\" y=\"34\" width=\"140\" height=\"112\" rx=\"8\" class=\"box\"/><text x=\"265\" y=\"52\" class=\"b m\" text-anchor=\"middle\">A</text><text x=\"300\" y=\"52\" class=\"b m\" text-anchor=\"middle\">B</text><text x=\"345\" y=\"52\" class=\"b m\" text-anchor=\"middle\">out</text><text x=\"265\" y=\"72\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"300\" y=\"72\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"345\" y=\"72\" class=\"mono b ont\" text-anchor=\"middle\">1</text><text x=\"265\" y=\"93\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"300\" y=\"93\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"345\" y=\"93\" class=\"mono b ont\" text-anchor=\"middle\">1</text><text x=\"265\" y=\"114\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"300\" y=\"114\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"345\" y=\"114\" class=\"mono b ont\" text-anchor=\"middle\">1</text><text x=\"265\" y=\"135\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"300\" y=\"135\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"345\" y=\"135\" class=\"mono b m\" text-anchor=\"middle\">0</text><text x=\"310\" y=\"160\" class=\"m sm\" text-anchor=\"middle\">out is 0 only when both are 1</text><text x=\"10\" y=\"196\" class=\"b\" text-anchor=\"start\">2. Join both inputs together: you get a NOT</text><line x1=\"30\" y1=\"245\" x2=\"60\" y2=\"245\" class=\"k\"/><text x=\"24\" y=\"249\" class=\"b\" text-anchor=\"end\">A</text><circle cx=\"60\" cy=\"245\" r=\"3.5\" style=\"fill:var(--ink)\"/><path d=\"M60,245 V230 H90 M60,245 V260 H90\" class=\"k\"/><path d=\"M90,220 h31.0 a25.0,25.0 0 0 1 0,50 h-31.0 z\" class=\"boxk\"/><circle cx=\"151\" cy=\"245.0\" r=\"5\" class=\"boxk\"/><line x1=\"151\" y1=\"245\" x2=\"190\" y2=\"245\" class=\"k\"/><text x=\"196\" y=\"249\" class=\"b\" text-anchor=\"start\">Ā  (NOT A)</text><text x=\"200\" y=\"286\" class=\"mono sm\" text-anchor=\"middle\">A = 0 → inputs 0, 0 → out 1</text><text x=\"200\" y=\"302\" class=\"mono sm\" text-anchor=\"middle\">A = 1 → inputs 1, 1 → out 0</text><rect x=\"20\" y=\"318\" width=\"360\" height=\"44\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"336\" class=\"b\" text-anchor=\"middle\">One brick, every gate.</text><text x=\"200\" y=\"353\" class=\"\" text-anchor=\"middle\">Now build AND and OR in the demo.</text></svg>", "t5q4": "<svg class=\"sv\" viewBox=\"0 0 400 300\" role=\"img\" aria-label=\"Four rows of a truth table: columns A and C change and are dropped, B is always 0 and D always 1, giving B'D; the same group shown on a K-map\"><defs><marker id=\"ard\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arad\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><text x=\"10\" y=\"20\" class=\"b\" text-anchor=\"start\">Example group: rows 1, 3, 9, 11 (not the tutorial)</text><text x=\"58\" y=\"48\" class=\"b\" text-anchor=\"middle\">A</text><text x=\"98\" y=\"48\" class=\"b\" text-anchor=\"middle\">B</text><text x=\"138\" y=\"48\" class=\"b\" text-anchor=\"middle\">C</text><text x=\"178\" y=\"48\" class=\"b\" text-anchor=\"middle\">D</text><text x=\"32\" y=\"72\" class=\"m mono\" text-anchor=\"end\">1</text><text x=\"32\" y=\"96\" class=\"m mono\" text-anchor=\"end\">3</text><text x=\"32\" y=\"120\" class=\"m mono\" text-anchor=\"end\">9</text><text x=\"32\" y=\"144\" class=\"m mono\" text-anchor=\"end\">11</text><rect x=\"43\" y=\"56\" width=\"30\" height=\"98\" rx=\"6\" class=\"bads\"/><text x=\"58\" y=\"172\" class=\"sm b badt\" text-anchor=\"middle\">✗ drop</text><rect x=\"83\" y=\"56\" width=\"30\" height=\"98\" rx=\"6\" class=\"oks\"/><text x=\"98\" y=\"172\" class=\"sm b okt\" text-anchor=\"middle\">✓ keep</text><text x=\"98\" y=\"188\" class=\"b okt\" text-anchor=\"middle\">B'</text><rect x=\"123\" y=\"56\" width=\"30\" height=\"98\" rx=\"6\" class=\"bads\"/><text x=\"138\" y=\"172\" class=\"sm b badt\" text-anchor=\"middle\">✗ drop</text><rect x=\"163\" y=\"56\" width=\"30\" height=\"98\" rx=\"6\" class=\"oks\"/><text x=\"178\" y=\"172\" class=\"sm b okt\" text-anchor=\"middle\">✓ keep</text><text x=\"178\" y=\"188\" class=\"b okt\" text-anchor=\"middle\">D</text><text x=\"58\" y=\"72\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"98\" y=\"72\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"138\" y=\"72\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"178\" y=\"72\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"58\" y=\"96\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"98\" y=\"96\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"138\" y=\"96\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"178\" y=\"96\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"58\" y=\"120\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"98\" y=\"120\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"138\" y=\"120\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"178\" y=\"120\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"58\" y=\"144\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"98\" y=\"144\" class=\"mono\" text-anchor=\"middle\">0</text><text x=\"138\" y=\"144\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"178\" y=\"144\" class=\"mono\" text-anchor=\"middle\">1</text><text x=\"230\" y=\"40\" class=\"m sm\" text-anchor=\"end\">AB \\ CD</text><text x=\"253.0\" y=\"42\" class=\"mono sm m\" text-anchor=\"middle\">00</text><text x=\"230\" y=\"69.0\" class=\"mono sm m\" text-anchor=\"end\">00</text><text x=\"287.0\" y=\"42\" class=\"mono sm m\" text-anchor=\"middle\">01</text><text x=\"230\" y=\"103.0\" class=\"mono sm m\" text-anchor=\"end\">01</text><text x=\"321.0\" y=\"42\" class=\"mono sm m\" text-anchor=\"middle\">11</text><text x=\"230\" y=\"137.0\" class=\"mono sm m\" text-anchor=\"end\">11</text><text x=\"355.0\" y=\"42\" class=\"mono sm m\" text-anchor=\"middle\">10</text><text x=\"230\" y=\"171.0\" class=\"mono sm m\" text-anchor=\"end\">10</text><rect x=\"236\" y=\"48\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"253.0\" y=\"70.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"270\" y=\"48\" width=\"34\" height=\"34\" class=\"oks\"/><text x=\"287.0\" y=\"70.0\" class=\"mono b okt\" text-anchor=\"middle\">1</text><rect x=\"304\" y=\"48\" width=\"34\" height=\"34\" class=\"oks\"/><text x=\"321.0\" y=\"70.0\" class=\"mono b okt\" text-anchor=\"middle\">1</text><rect x=\"338\" y=\"48\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"355.0\" y=\"70.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"236\" y=\"82\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"253.0\" y=\"104.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"270\" y=\"82\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"287.0\" y=\"104.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"304\" y=\"82\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"321.0\" y=\"104.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"338\" y=\"82\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"355.0\" y=\"104.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"236\" y=\"116\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"253.0\" y=\"138.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"270\" y=\"116\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"287.0\" y=\"138.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"304\" y=\"116\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"321.0\" y=\"138.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"338\" y=\"116\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"355.0\" y=\"138.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"236\" y=\"150\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"253.0\" y=\"172.0\" class=\"mono m\" text-anchor=\"middle\">0</text><rect x=\"270\" y=\"150\" width=\"34\" height=\"34\" class=\"oks\"/><text x=\"287.0\" y=\"172.0\" class=\"mono b okt\" text-anchor=\"middle\">1</text><rect x=\"304\" y=\"150\" width=\"34\" height=\"34\" class=\"oks\"/><text x=\"321.0\" y=\"172.0\" class=\"mono b okt\" text-anchor=\"middle\">1</text><rect x=\"338\" y=\"150\" width=\"34\" height=\"34\" class=\"box\"/><text x=\"355.0\" y=\"172.0\" class=\"mono m\" text-anchor=\"middle\">0</text><text x=\"304\" y=\"202\" class=\"m sm\" text-anchor=\"middle\">the same 4 cells on the K-map</text><text x=\"304\" y=\"216\" class=\"m sm\" text-anchor=\"middle\">(rows and columns wrap around)</text><rect x=\"20\" y=\"228\" width=\"360\" height=\"62\" rx=\"10\" class=\"acs\"/><text x=\"200\" y=\"247\" class=\"b\" text-anchor=\"middle\">In a group, a letter that changes disappears.</text><text x=\"200\" y=\"264\" class=\"\" text-anchor=\"middle\">Keep the letters that never change</text><text x=\"200\" y=\"281\" class=\"\" text-anchor=\"middle\">(0 → with a bar, 1 → plain): here B'D</text></svg>", "t5q5": "<svg class=\"sv\" viewBox=\"0 0 400 276\" role=\"img\" aria-label=\"Timing diagram: the latch output follows D while the clock is high; the flip-flop output changes only at rising clock edges\"><defs><marker id=\"are\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--ink)\"/></marker><marker id=\"arae\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"7\" markerHeight=\"7\" orient=\"auto-start-reverse\"><path d=\"M0,0 L10,5 L0,10 z\" style=\"fill:var(--accent)\"/></marker></defs><rect x=\"111\" y=\"112\" width=\"38\" height=\"34\" class=\"ons\" style=\"stroke:none;opacity:.7\"/><line x1=\"111\" y1=\"22\" x2=\"111\" y2=\"196\" class=\"sa dash\"/><rect x=\"187\" y=\"112\" width=\"38\" height=\"34\" class=\"ons\" style=\"stroke:none;opacity:.7\"/><line x1=\"187\" y1=\"22\" x2=\"187\" y2=\"196\" class=\"sa dash\"/><rect x=\"263\" y=\"112\" width=\"38\" height=\"34\" class=\"ons\" style=\"stroke:none;opacity:.7\"/><line x1=\"263\" y1=\"22\" x2=\"263\" y2=\"196\" class=\"sa dash\"/><rect x=\"339\" y=\"112\" width=\"38\" height=\"34\" class=\"ons\" style=\"stroke:none;opacity:.7\"/><line x1=\"339\" y1=\"22\" x2=\"339\" y2=\"196\" class=\"sa dash\"/><text x=\"8\" y=\"38\" class=\"b sm\" text-anchor=\"start\">CLK</text><text x=\"8\" y=\"51\" class=\"m sm\" text-anchor=\"start\">the clock</text><polyline points=\"92.0,44 93.9,44 95.8,44 97.7,44 99.6,44 101.5,44 103.4,44 105.3,44 107.2,44 109.1,44 111.0,44 111.0,24 112.9,24 114.8,24 116.7,24 118.6,24 120.5,24 122.4,24 124.3,24 126.2,24 128.1,24 130.0,24 131.9,24 133.8,24 135.7,24 137.6,24 139.5,24 141.4,24 143.3,24 145.2,24 147.1,24 149.0,24 149.0,44 150.9,44 152.8,44 154.7,44 156.6,44 158.5,44 160.4,44 162.3,44 164.2,44 166.1,44 168.0,44 169.9,44 171.8,44 173.7,44 175.6,44 177.5,44 179.4,44 181.3,44 183.2,44 185.1,44 187.0,44 187.0,24 188.9,24 190.8,24 192.7,24 194.6,24 196.5,24 198.4,24 200.3,24 202.2,24 204.1,24 206.0,24 207.9,24 209.8,24 211.7,24 213.6,24 215.5,24 217.4,24 219.3,24 221.2,24 223.1,24 225.0,24 225.0,44 226.9,44 228.8,44 230.7,44 232.6,44 234.5,44 236.4,44 238.3,44 240.2,44 242.1,44 244.0,44 245.9,44 247.8,44 249.7,44 251.6,44 253.5,44 255.4,44 257.3,44 259.2,44 261.1,44 263.0,44 263.0,24 264.9,24 266.8,24 268.7,24 270.6,24 272.5,24 274.4,24 276.3,24 278.2,24 280.1,24 282.0,24 283.9,24 285.8,24 287.7,24 289.6,24 291.5,24 293.4,24 295.3,24 297.2,24 299.1,24 301.0,24 301.0,44 302.9,44 304.8,44 306.7,44 308.6,44 310.5,44 312.4,44 314.3,44 316.2,44 318.1,44 320.0,44 321.9,44 323.8,44 325.7,44 327.6,44 329.5,44 331.4,44 333.3,44 335.2,44 337.1,44 339.0,44 339.0,24 340.9,24 342.8,24 344.7,24 346.6,24 348.5,24 350.4,24 352.3,24 354.2,24 356.1,24 358.0,24 359.9,24 361.8,24 363.7,24 365.6,24 367.5,24 369.4,24 371.3,24 373.2,24 375.1,24 377.0,24 377.0,44 378.9,44 380.8,44 382.7,44 384.6,44 386.5,44 388.4,44 390.3,44 392.2,44 394.1,44 396.0,44\" class=\"k\"/><text x=\"8\" y=\"86\" class=\"b sm\" text-anchor=\"start\">D</text><text x=\"8\" y=\"99\" class=\"m sm\" text-anchor=\"start\">the input</text><polyline points=\"92.0,92 93.9,92 95.8,92 97.7,92 99.6,92 101.5,92 103.4,92 105.3,92 107.2,92 109.1,92 111.0,92 112.9,92 114.8,92 116.7,92 118.6,92 120.5,92 122.4,92 124.3,92 126.2,92 128.1,92 130.0,92 130.0,72 131.9,72 133.8,72 135.7,72 137.6,72 139.5,72 141.4,72 143.3,72 145.2,72 147.1,72 149.0,72 150.9,72 152.8,72 154.7,72 156.6,72 158.5,72 158.5,92 160.4,92 162.3,92 164.2,92 166.1,92 168.0,92 169.9,92 171.8,92 173.7,92 175.6,92 177.5,92 177.5,72 179.4,72 181.3,72 183.2,72 185.1,72 187.0,72 188.9,72 190.8,72 192.7,72 194.6,72 196.5,72 198.4,72 200.3,72 202.2,72 204.1,72 206.0,72 207.9,72 209.8,72 211.7,72 213.6,72 215.5,72 217.4,72 219.3,72 221.2,72 223.1,72 225.0,72 226.9,72 228.8,72 230.7,72 232.6,72 234.5,72 236.4,72 238.3,72 240.2,72 242.1,72 244.0,72 245.9,72 247.8,72 249.7,72 251.6,72 251.6,92 253.5,92 255.4,92 257.3,92 259.2,92 261.1,92 263.0,92 264.9,92 266.8,92 268.7,92 270.6,92 272.5,92 274.4,92 276.3,92 278.2,92 280.1,92 282.0,92 283.9,92 285.8,92 287.7,92 289.6,92 291.5,92 293.4,92 295.3,92 297.2,92 299.1,92 301.0,92 302.9,92 304.8,92 306.7,92 308.6,92 310.5,92 312.4,92 312.4,72 314.3,72 316.2,72 318.1,72 320.0,72 321.9,72 323.8,72 325.7,72 327.6,72 329.5,72 331.4,72 333.3,72 335.2,72 337.1,72 339.0,72 340.9,72 342.8,72 344.7,72 346.6,72 348.5,72 350.4,72 350.4,92 352.3,92 354.2,92 356.1,92 358.0,92 359.9,92 361.8,92 363.7,92 365.6,92 367.5,92 369.4,92 371.3,92 373.2,92 375.1,92 377.0,92 378.9,92 380.8,92 382.7,92 384.6,92 386.5,92 388.4,92 390.3,92 392.2,92 394.1,92 396.0,92\" class=\"sa\"/><text x=\"8\" y=\"134\" class=\"b sm\" text-anchor=\"start\">Latch Q</text><text x=\"8\" y=\"147\" class=\"m sm\" text-anchor=\"start\">open door</text><polyline points=\"92.0,140 93.9,140 95.8,140 97.7,140 99.6,140 101.5,140 103.4,140 105.3,140 107.2,140 109.1,140 111.0,140 112.9,140 114.8,140 116.7,140 118.6,140 120.5,140 122.4,140 124.3,140 126.2,140 128.1,140 130.0,140 130.0,120 131.9,120 133.8,120 135.7,120 137.6,120 139.5,120 141.4,120 143.3,120 145.2,120 147.1,120 149.0,120 150.9,120 152.8,120 154.7,120 156.6,120 158.5,120 160.4,120 162.3,120 164.2,120 166.1,120 168.0,120 169.9,120 171.8,120 173.7,120 175.6,120 177.5,120 179.4,120 181.3,120 183.2,120 185.1,120 187.0,120 188.9,120 190.8,120 192.7,120 194.6,120 196.5,120 198.4,120 200.3,120 202.2,120 204.1,120 206.0,120 207.9,120 209.8,120 211.7,120 213.6,120 215.5,120 217.4,120 219.3,120 221.2,120 223.1,120 225.0,120 226.9,120 228.8,120 230.7,120 232.6,120 234.5,120 236.4,120 238.3,120 240.2,120 242.1,120 244.0,120 245.9,120 247.8,120 249.7,120 251.6,120 253.5,120 255.4,120 257.3,120 259.2,120 261.1,120 263.0,120 263.0,140 264.9,140 266.8,140 268.7,140 270.6,140 272.5,140 274.4,140 276.3,140 278.2,140 280.1,140 282.0,140 283.9,140 285.8,140 287.7,140 289.6,140 291.5,140 293.4,140 295.3,140 297.2,140 299.1,140 301.0,140 302.9,140 304.8,140 306.7,140 308.6,140 310.5,140 312.4,140 314.3,140 316.2,140 318.1,140 320.0,140 321.9,140 323.8,140 325.7,140 327.6,140 329.5,140 331.4,140 333.3,140 335.2,140 337.1,140 339.0,140 339.0,120 340.9,120 342.8,120 344.7,120 346.6,120 348.5,120 350.4,120 350.4,140 352.3,140 354.2,140 356.1,140 358.0,140 359.9,140 361.8,140 363.7,140 365.6,140 367.5,140 369.4,140 371.3,140 373.2,140 375.1,140 377.0,140 378.9,140 380.8,140 382.7,140 384.6,140 386.5,140 388.4,140 390.3,140 392.2,140 394.1,140 396.0,140\" class=\"so\"/><text x=\"8\" y=\"182\" class=\"b sm\" text-anchor=\"start\">Flip-flop Q</text><text x=\"8\" y=\"195\" class=\"m sm\" text-anchor=\"start\">camera click</text><polyline points=\"92.0,188 93.9,188 95.8,188 97.7,188 99.6,188 101.5,188 103.4,188 105.3,188 107.2,188 109.1,188 111.0,188 112.9,188 114.8,188 116.7,188 118.6,188 120.5,188 122.4,188 124.3,188 126.2,188 128.1,188 130.0,188 131.9,188 133.8,188 135.7,188 137.6,188 139.5,188 141.4,188 143.3,188 145.2,188 147.1,188 149.0,188 150.9,188 152.8,188 154.7,188 156.6,188 158.5,188 160.4,188 162.3,188 164.2,188 166.1,188 168.0,188 169.9,188 171.8,188 173.7,188 175.6,188 177.5,188 179.4,188 181.3,188 183.2,188 185.1,188 187.0,188 187.0,168 188.9,168 190.8,168 192.7,168 194.6,168 196.5,168 198.4,168 200.3,168 202.2,168 204.1,168 206.0,168 207.9,168 209.8,168 211.7,168 213.6,168 215.5,168 217.4,168 219.3,168 221.2,168 223.1,168 225.0,168 226.9,168 228.8,168 230.7,168 232.6,168 234.5,168 236.4,168 238.3,168 240.2,168 242.1,168 244.0,168 245.9,168 247.8,168 249.7,168 251.6,168 253.5,168 255.4,168 257.3,168 259.2,168 261.1,168 263.0,168 263.0,188 264.9,188 266.8,188 268.7,188 270.6,188 272.5,188 274.4,188 276.3,188 278.2,188 280.1,188 282.0,188 283.9,188 285.8,188 287.7,188 289.6,188 291.5,188 293.4,188 295.3,188 297.2,188 299.1,188 301.0,188 302.9,188 304.8,188 306.7,188 308.6,188 310.5,188 312.4,188 314.3,188 316.2,188 318.1,188 320.0,188 321.9,188 323.8,188 325.7,188 327.6,188 329.5,188 331.4,188 333.3,188 335.2,188 337.1,188 339.0,188 339.0,168 340.9,168 342.8,168 344.7,168 346.6,168 348.5,168 350.4,168 352.3,168 354.2,168 356.1,168 358.0,168 359.9,168 361.8,168 363.7,168 365.6,168 367.5,168 369.4,168 371.3,168 373.2,168 375.1,168 377.0,168 378.9,168 380.8,168 382.7,168 384.6,168 386.5,168 388.4,168 390.3,168 392.2,168 394.1,168 396.0,168\" class=\"so\"/><text x=\"115\" y=\"14\" class=\"sm act\" text-anchor=\"start\">↑ = clock tick</text><rect x=\"10\" y=\"206\" width=\"185\" height=\"62\" rx=\"10\" class=\"ons\"/><text x=\"102\" y=\"226\" class=\"b\" text-anchor=\"middle\">Latch = open door</text><text x=\"102\" y=\"242\" class=\"sm\" text-anchor=\"middle\">while CLK = 1 (shaded),</text><text x=\"102\" y=\"257\" class=\"sm\" text-anchor=\"middle\">every change of D gets in</text><rect x=\"205\" y=\"206\" width=\"185\" height=\"62\" rx=\"10\" class=\"acs\"/><text x=\"297\" y=\"226\" class=\"b\" text-anchor=\"middle\">Flip-flop = camera</text><text x=\"297\" y=\"242\" class=\"sm\" text-anchor=\"middle\">copies D only at the click</text><text x=\"297\" y=\"257\" class=\"sm\" text-anchor=\"middle\">(the ↑ edge, dashed lines)</text></svg>"};
+setupTabs([
+ {tab:'Q1',fig:FIGS.t5q1,cap:"J and K are requests; the clock tick is the only moment the flip-flop obeys them.",sub:'JK toggle',title:'The toggle of the JK flip-flop',show:'d1',life:"A desk lamp with two buttons: ON (J) and OFF (K). The lamp does not react the moment you touch a button: it only looks at the buttons at each <b>tick</b> of the clock, then keeps its state until the next tick. A push-button lamp that flips at every press is a <b>toggle</b>.",how:['J = set request, K = reset request, the clock pulse = the moment the flip-flop looks.','Try the 4 combinations of J and K and press the clock each time.','Write J, K, Q(t) and Q(t+1) in a table.'],think:'Do the 3 stations: the 4 missions, then all 8 rows of the table by experiment, then 5 predictions. Which rows of the table prove the toggle?',frame:['Explain J, K and the clock in one or two sentences.','Truth table with J, K, Q(t), Q(t+1).','Point to the lines that show the toggle and explain them.','Optional: the characteristic equation.']},
+ {tab:'Q2',fig:FIGS.t5q2,cap:"Count the lockers for 1, 2 and 3 bits. Which power of 2 gives the size in the tutorial?",sub:'Address bits',title:'How many bits to number every memory location?',show:'d2',life:"Lockers in a corridor, each numbered in binary. With 1 digit you can number 2 lockers, with 2 digits 4, with 3 digits 8: every extra digit doubles the lockers. Memory locations are the lockers, the digits are the <b>address bits</b>.",how:['Convert the size: 1K = 1024 = 2¹⁰.','n bits give 2ⁿ different addresses.','Find n so that 2ⁿ equals the number of locations.'],think:'Do the 3 locker missions, read the steps in station 2, then practise in station 3. Then do 4K on paper with the same steps.',frame:['Write the size as a number of locations.','Write it as a power of 2.','Conclude: n address bits, with the first and last address.']},
+ {tab:'Q3',fig:FIGS.t5q3,cap:"NAND = NOT AND. Join its two inputs and it becomes a NOT.",sub:'Universal gates',title:'One gate to build them all',show:'d3',life:'With only one kind of LEGO brick you can still build a house, a car and a boat. Some gates are like that brick.',how:['Pick NAND or NOR.','Build NOT first: connect both inputs together.','Use NOT + the gate itself to build AND and OR (De Morgan).'],think:'Find what switches NAND off, then build NOT, AND and OR yourself with NAND only. Which other gate can do the same job?',frame:['Name the universal gates.','Explain what “universal” means.','Show NOT, AND, OR built from one of them (expression or drawing).','One reason it is useful in chip making.']},
+ {tab:'Q4',fig:FIGS.t5q4,cap:"This example group is not the tutorial one: do the same with your own rows.",sub:'Table, K-map, NAND',title:'From a function to a NAND circuit',show:'d4',life:"A shop sign lights up for a few combinations of switches. The long rule written by the owner can be made much shorter. The shortcut: in a group of rows where F = 1, <b>a letter that changes does not matter</b>, so it disappears.",how:['Truth table: one line per input combination, F = 1 when one term is true.','K-map: copy the 1s, circle the biggest groups, read each group.','NAND: each product term becomes one NAND, then a last NAND joins them.'],think:'Do the 4 steps on the practice function. Then do the tutorial function on paper the same way, and check it in the lab at the end.',frame:['i) Truth table with all input combinations.','ii) K-map with the groups circled and the simplified F.','iii) NAND-only circuit and the number of gates.']},
+ {tab:'Q5',fig:FIGS.t5q5,cap:"Same clock, same input D, two different outputs.",sub:'Latch vs flip-flop',title:'Latch, flip-flop and where they live',show:'d5',life:"A <b>latch</b> is an open door: while the clock says “open”, everything that comes in passes through. A <b>flip-flop</b> is a camera: it takes one photo of the input at the click (the clock edge) and keeps it until the next click.",how:['Define a flip-flop: stores 1 bit, changes only on the clock edge.','Compare with a latch: changes whenever enable is active (level).','List where flip-flops are used.'],think:'Do the 4 stations in order: (1) store a bit, (2) race the latch against the flip-flop, (3) build the difference table, (4) try the applications. Then write your answer with the frame below.',frame:['Definition of a flip-flop.','Latch vs flip-flop table (trigger, clock, when the output changes).','List of applications with one example each.']}]);
+
+</script>
+</body></html>

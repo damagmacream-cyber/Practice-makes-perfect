@@ -1,0 +1,499 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside the Control Unit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+
+.addt{border-collapse:collapse;font-family:var(--mono);margin:0 auto}.addt th,.addt td{padding:4px 6px;text-align:center}.addt th{font-weight:600;font-size:.85rem;text-align:right}
+.addt td{min-width:30px;font-size:1.15rem;font-weight:700}.addt tr.carry td{color:var(--accent);font-size:.9rem;height:1.4em}.addt tr.res td{border-top:2px solid var(--ink)}
+.addt td.cur{background:var(--on-s);border-radius:6px}.addt tr.res td.hide{color:var(--muted)}
+.bitb{width:30px;height:34px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:700 1.05rem var(--mono);cursor:pointer}.bitb.one{border-color:var(--on);background:var(--on-s)}
+.flags{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.flag{border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;display:flex;flex-direction:column;background:var(--panel)}
+.flag b{font:700 1.2rem var(--mono)}.flag span{font-size:.72rem;color:var(--muted)}.flag em{font:700 1.4rem var(--mono);font-style:normal}
+.flag.on1{border-color:var(--on);background:var(--on-s)}.flag.on0{border-color:var(--line)}
+.dp{width:100%;height:auto;display:block;max-width:480px;margin:0 auto}
+.paper{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}.paper ol{margin:4px 0 0;padding-left:20px}.paper code{font-size:.9rem}
+.pipe{border-collapse:collapse;font-family:var(--mono)}.pipe th,.pipe td{border:1px solid var(--line);padding:4px 6px;text-align:center;min-width:34px;font-size:.85rem}
+.pipe th small{display:block;font-size:.65rem;color:var(--bad)}.pipe td.st{font-weight:700}.pipe td.FI{background:var(--accent-s)}.pipe td.DA{background:var(--on-s)}.pipe td.FO{background:var(--soft)}.pipe td.EX{background:var(--ok-s)}
+.pipe td.flushed{background:var(--bad-s)!important;text-decoration:line-through;color:var(--bad)}.pipe td.tgt{outline:2px solid var(--on);outline-offset:-2px}.pipe .nowc{box-shadow:inset 0 -3px 0 var(--ink)}
+.score2{display:flex;gap:8px;margin-bottom:8px}.score2 .sc{flex:1;border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:6px 10px;text-align:center}.score2 .sc.alt{border-color:var(--line);background:var(--panel)}
+.score2 b{display:block;font:700 1.5rem var(--mono)}.score2 span{font-size:.8rem}
+.hist{display:grid;gap:4px}.hrow{display:flex;gap:3px;align-items:center}.hrow .hl{width:100px;flex:none;font-size:.8rem;color:var(--muted)}
+.hrow i{font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;font:700 .8rem var(--mono);background:var(--soft);flex:none}
+.hrow i.ok{background:var(--ok-s);color:var(--ok)}.hrow i.bad{background:var(--bad-s);color:var(--bad)}
+.paper .ph{font-weight:700;margin-top:6px}.paper .pl2{padding-left:10px}
+@media (max-width:520px){.flags{grid-template-columns:repeat(3,minmax(0,1fr))}.bitb{width:24px;height:30px;font-size:.95rem}.addt th,.addt td{padding:2px 1px;min-width:0}.addt th{font-size:.7rem}}
+
+.wt td,.wt th{text-align:center;font-family:var(--mono);min-width:34px}.wt td.one{background:var(--on-s);font-weight:700}.wt td.neg{color:var(--bad);font-weight:700}
+.fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fx button{border:2px solid var(--line);border-radius:12px;padding:8px 4px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.fx button b{font:700 1.4rem var(--mono)}.fx button span{font-size:.75rem}.fx button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.ex2{font-family:var(--mono);white-space:pre;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0;overflow-x:auto}
+@media (max-width:520px){.fx{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.steps3 div{border:2px solid var(--accent);background:var(--accent-s);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.steps3 span{font-size:.85rem}.steps3 code{font-weight:700}
+@media (max-width:520px){.steps3{grid-template-columns:minmax(0,1fr)}}
+
+.quiz3{display:grid;gap:8px;margin-top:8px}.quiz3 .opts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz3 .opts button{border:2px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.quiz3 .opts button.ok{border-color:var(--ok);background:var(--ok-s)}.quiz3 .opts button.bad{border-color:var(--bad);background:var(--bad-s)}
+.blk{opacity:1}.blk.hidden2{display:none}
+</style>
+<style>
+.lad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lad button{border:2px solid var(--line);border-radius:12px;padding:8px 6px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px}
+.lad button b{font:700 1rem var(--display)}.lad button span{font-size:.78rem;color:var(--muted)}.lad button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+@media (max-width:620px){.lad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sort{display:flex;flex-direction:column;gap:10px}.sort .it{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.sort .it p{margin:0}.sort .opts{display:flex;flex-wrap:wrap;gap:6px}
+.sort .opts button,.q6t button{border:2px solid var(--line);border-radius:10px;padding:5px 11px;background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.sort .opts button.ok{border-color:var(--ok);background:var(--ok-s)}.sort .opts button.bad{border-color:var(--bad);background:var(--bad-s)}
+.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.rg{border:2px solid var(--line);border-radius:12px;padding:6px 8px;background:var(--panel);text-align:center;transition:background .3s,border-color .3s}
+.rg small{display:block;font:700 .8rem var(--display);color:var(--muted)}.rg b{font:700 1.05rem var(--mono)}
+.rg.from{border-color:var(--accent);background:var(--accent-s)}.rg.to{border-color:var(--on);background:var(--on-s)}
+.mem{border-collapse:collapse;font-family:var(--mono);font-size:.95rem}.mem td,.mem th{border:1px solid var(--line);padding:4px 10px}.mem tr.hit td{background:var(--on-s);font-weight:700}
+.rtl{font:700 1.15rem var(--mono);background:var(--soft);border-radius:10px;padding:8px 12px}
+.ptr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin:4px 0 8px}
+.pbx{position:relative;border:2px solid var(--line);border-radius:12px;padding:10px 8px;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;opacity:.35;transition:opacity .3s;background:var(--panel)}
+.pbx.on{opacity:1;border-color:var(--accent);background:var(--accent-s)}
+.pbx .pl{font:600 .78rem var(--body);color:var(--muted)}.pbx .pv{font:700 1.15rem var(--mono);color:var(--ink);white-space:nowrap}
+.pbx+.pbx::before{content:'→';position:absolute;left:-19px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:1.1rem}
+@media (max-width:620px){.ptr{grid-template-columns:repeat(2,minmax(0,1fr))}.pbx:nth-child(3)::before{content:'↓';left:auto;right:-16px;top:-20px;transform:none}}
+svg.cu{width:100%;height:auto;max-width:760px;display:block;margin:auto}
+svg.cu .p{cursor:pointer}svg.cu .p rect,svg.cu .p circle{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+svg.cu .p.sel rect,svg.cu .p.sel circle{fill:var(--accent-s);stroke:var(--accent);stroke-width:3}
+svg.cu text{fill:var(--ink);font:600 13px var(--body);pointer-events:none}svg.cu .ln{stroke:var(--muted);stroke-width:2;fill:none}
+svg.cu .sm{font-size:11px;fill:var(--muted)}
+.sig{border-collapse:collapse;width:100%}.sig td,.sig th{border:1px solid var(--line);padding:5px 8px;text-align:left}.sig th{background:var(--soft);font:600 .9rem var(--display)}
+.sig tr.lit td{background:var(--on-s);font-weight:700}.sig td.mono{font-family:var(--mono)}
+.word{display:flex;border-radius:10px;overflow:hidden;font-family:var(--mono);text-align:center;margin:6px 0;min-height:56px}
+.word div{padding:6px 4px;color:#fff;display:flex;flex-direction:column;justify-content:center;min-width:0;overflow-wrap:anywhere}.word small{font:600 .72rem var(--body);opacity:.9}
+.w1{background:#2F5DAA}.w2{background:#C2410C}.w3{background:#1C7C47}.w4{background:#9333EA}.w5{background:#B4235D}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.calc label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.calc input,.calc select{font:600 1rem var(--mono);padding:6px 8px;border:2px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+.q6t{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media (max-width:760px){.q6t{grid-template-columns:minmax(0,1fr)}}
+.q6t>div{border:1px solid var(--line);border-radius:12px;padding:8px}.q6t h3{margin:0 0 6px}.q6t button{display:flex;justify-content:space-between;width:100%;margin-bottom:4px;font-family:var(--mono);font-size:.86rem;gap:6px;text-align:left}
+.q6t button[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}.q6t button small{color:var(--muted)}
+.big9{font:700 clamp(1.4rem,5vw,2.1rem) var(--mono);letter-spacing:.06em;display:flex;gap:14px;flex-wrap:wrap}.big9 span{display:flex;flex-direction:column;align-items:center}.big9 small{font:600 .8rem var(--body);color:var(--muted);letter-spacing:0}
+</style>
+<div class="wrap">
+  <header><h1>Inside the Control Unit</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 9 (Control Unit). One tab per tutorial question: an everyday situation, the method, then a live demo. The demos use other numbers and other instructions: do the tutorial ones on paper.</p></header>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="intro"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><p class="think" id="qThink"></p></div>
+
+  <!-- Q1 -->
+  <section id="d1" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Zoom in: from one instruction to the control memory</h2>
+    <p class="muted">The four words of Q1 are four zoom levels of the same idea. Click each level, from the biggest to the smallest piece.</p>
+    <div class="lad" id="ldB"></div><div class="actbox" id="ldA"></div></div>
+  <div class="card"><h2>Sort it: which word fits?</h2>
+    <p class="muted">Read each description and choose the right word. These are not the tutorial's definitions: they are examples to test yourself.</p>
+    <div class="sort" id="srt"></div><p class="fb" id="srtF"></p></div>
+  </section>
+
+  <!-- Q2 -->
+  <section id="d2" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Indirect addressing: the address of the address</h2>
+    <p class="muted">A treasure hunt: the note says “look in locker 300”. In locker 300 there is no treasure, only another note: “locker 640”. With indirect addressing, the instruction gives the <b>locker of the note</b>, not the locker of the treasure. Press Next.</p>
+    <div class="ptr" id="ptr"></div>
+    <div class="row" style="margin-top:4px"><button class="btn ghost" id="ptB">◀</button><button class="btn" id="ptN">Next ▶</button></div><div class="actbox" id="ptA"></div>
+    <p class="note" style="margin:0"><b>Your turn.</b> The indirect cycle does only this: replace the address in IR by the real address, read from memory. Write it with MAR, MBR and IR, one tick per line.</p></div>
+  <div class="card"><h2>Register transfer simulator</h2>
+    <p class="muted">Choose an operation, then press Next: one clock tick at a time. Blue = copied from, orange = copied into. The tutorial's three operations are not here: write them yourself with the same pattern.</p>
+    <div class="chips" id="scB" role="group" aria-label="Operations"></div>
+    <div class="rtl" id="scR"></div>
+    <div class="grid2"><div><div class="regs" id="scG"></div></div><div><div class="scroll"><table class="mem" id="scM"></table></div></div></div>
+    <div class="row"><button class="btn ghost" id="scP">◀</button><button class="btn" id="scN">Next tick ▶</button><button class="btn ghost" id="scZ">Restart</button><span class="muted" id="scS"></span></div>
+    <div class="actbox" id="scA"></div></div>
+  <div class="card"><h2>The stack in one picture</h2>
+    <p class="muted">A stack is a pile of plates. SP (stack pointer) always points to the top plate. To <b>push</b>: move SP to the next free place, then put the plate there. To <b>pop</b>: take the plate where SP points, then move SP back. In this tutorial the stack grows towards bigger addresses (SP + 1 to push).</p>
+    <div class="steps3"><div><b>Push · 1</b><span>Compute the new top: SP changes</span></div><div><b>Push · 2</b><span>Put that address in MAR</span></div><div><b>Push · 3</b><span>Write the data (through MBR) into memory</span></div></div></div>
+  </section>
+
+  <!-- Q3 -->
+  <section id="d3" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>The hardwired control unit: click each part</h2>
+    <svg class="cu" id="cuG" viewBox="0 0 660 380" role="img" aria-label="Hardwired control unit: instruction register and decoder at the top, clock and timing generator on the left, flags on the right, control signals at the bottom"></svg>
+    <div class="actbox" id="cuA"></div></div>
+  <div class="card"><h2>Signal lab: which wires light up?</h2>
+    <p class="muted">Inside, every control signal is a small Boolean formula of the inputs. Choose the cycle (the two bits P and Q) and the tick T. The table shows which signals are ON. Example signals for a simple CPU.</p>
+    <div class="row"><span class="muted">Cycle PQ</span><div class="chips" id="pqB"></div></div>
+    <div class="row"><span class="muted">Tick</span><div class="chips" id="tB"></div></div>
+    <div class="scroll"><table class="sig" id="sigT"></table></div><div class="actbox" id="sigA"></div></div>
+  </section>
+
+  <!-- Q4 -->
+  <section id="d4" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Control memory calculator</h2>
+    <p class="muted">Change the three numbers (practice values below), then press Next to see each step. Do the tutorial's numbers on paper.</p>
+    <div class="calc"><label>Word width (bits)<input id="c4W" type="number" min="4" max="128" value="32"></label><label>Micro-operation field (bits)<input id="c4M" type="number" min="1" max="120" value="14"></label><label>Number of flags / conditions<input id="c4F" type="number" min="1" max="1024" value="8"></label></div>
+    <div class="word" id="c4Wd"></div>
+    <div class="row"><button class="btn ghost" id="c4B">◀</button><button class="btn" id="c4N">Next ▶</button><button class="btn ghost" id="c4All">Show all</button><span class="muted" id="c4S"></span></div>
+    <div class="actbox" id="c4A"></div></div>
+  <div class="card"><h2>Bits ↔ how many things?</h2>
+    <p class="muted">With n bits you can number 2ⁿ different things. To number N things you need the smallest n with 2ⁿ ≥ N.</p>
+    <div class="scroll"><table class="t" id="p2T"></table></div></div>
+  </section>
+
+  <!-- Q5 -->
+  <section id="d5" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Design a control word</h2>
+    <p class="muted">A control word is one row of switches: which registers go into the ALU, what the ALU does, what the shifter does and where the result goes. Change the hardware (practice values), then build a micro-operation.</p>
+    <div class="calc"><label>Registers<input id="c5R" type="number" min="2" max="256" value="8"></label><label>ALU operations<input id="c5A" type="number" min="2" max="256" value="16"></label><label>Shifter operations<input id="c5S" type="number" min="2" max="64" value="4"></label></div>
+    <div class="word" id="c5W"></div>
+    <div class="actbox" id="c5F"></div></div>
+  <div class="card"><h2>Build a micro-operation</h2>
+    <div class="calc"><label>Destination<select id="b5D"></select></label><label>Source 1<select id="b5X"></select></label><label>ALU operation<select id="b5O"></select></label><label>Source 2<select id="b5Y"></select></label><label>Shift<select id="b5H"></select></label></div>
+    <div class="rtl" id="b5R"></div><div class="word" id="b5W"></div><div class="actbox" id="b5A"></div>
+    <details><summary>Example encoding used here</summary><div class="scroll"><table class="t" id="b5T"></table></div><p class="muted" style="margin:6px 0 0">The codes of the ALU and shifter operations are a design choice: any table works if it is written down. Write the table you use on your paper.</p></details></div>
+  </section>
+
+  <!-- Q6 -->
+  <section id="d6" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Build a 9-bit microinstruction from Table 1</h2>
+    <p class="muted">Click the micro-operations you want in the same microinstruction. Each field (F1, F2, F3) can hold <b>only one</b>. A field you do not use is NOP = 000.</p>
+    <div class="row"><span class="muted">Practice:</span><div class="chips" id="g6B"></div><button class="btn ghost sm" id="g6C">Clear</button></div>
+    <div class="actbox" id="g6A"></div>
+    <div class="big9" id="g6W"></div>
+    <div class="q6t" id="t6"></div></div>
+  </section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('cu9-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cu9-'+k,JSON.stringify(v))}catch(e){}}};
+const bin=(v,n)=>(v>>>0).toString(2).padStart(n,'0').slice(-n),lg=N=>{let n=0;while((1<<n)<N)n++;return n};
+// ---------- Q1 ----------
+const LD=[['Instruction','what the program asks','<b>ADD X</b> is one machine instruction from the program in main memory.','A customer orders <b>“one pasta carbonara”</b>.'],
+ ['Micro-operation','one tiny step','To do ADD X, the CPU does tiny steps such as <code>MAR ← IR(address)</code> or <code>AC ← AC + MBR</code>. Each one is a single register transfer or a single ALU action, done in one tick.','The cook\'s smallest gestures: <b>“boil water”</b>, <b>“crack an egg”</b>. You cannot split them further.'],
+ ['Microinstruction','one line of control memory','In a <b>microprogrammed</b> control unit, a row of bits stored in a special memory inside the CPU (the control memory) says which micro-operations to do now and where to go next.','One line of the recipe card in the kitchen binder: <b>“now: boil water AND heat the pan, then go to line 4”</b>.'],
+ ['Microprogram','the list of lines','A sequence of microinstructions that carries out a whole instruction (or a whole cycle such as fetch). All of them together, stored in control memory, are also called <b>microcode</b>.','The whole recipe card for carbonara. The binder with all the recipes is the kitchen\'s “microcode”.']];
+let ldI=0;$('#ldB').innerHTML=LD.map(([k,s],i)=>`<button data-ld="${i}" aria-pressed="${i===0}"><b>${i+1} · ${k}</b><span>${s}</span></button>`).join('');
+function ldDraw(){const [k,s,w,l]=LD[ldI];$$('[data-ld]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ld===ldI));$('#ldA').innerHTML=`<b>${k}</b><p style="margin:4px 0 0">${w}</p><p class="muted" style="margin:4px 0 0">In the kitchen: ${l}</p>`}
+$$('[data-ld]').forEach(b=>b.onclick=()=>{ldI=+b.dataset.ld;ldDraw()});ldDraw();
+const SO=[['<code>MBR ← Memory</code>',0],['A 32-bit row <code>0101…1100</code> read from control memory that switches on two transfers at once and gives the next address',1],['The 12 rows of control memory that together carry out the fetch cycle and ADD',2],['<code>PC ← (PC) + 1</code>',0],['The firmware inside an Intel or AMD processor, sometimes fixed by an update',2],['One row: “READ and INCPC now, then jump to row 40”',1]];
+const SOW=['Micro-operation','Microinstruction','Microprogram / microcode'];let soOK=new Set();
+$('#srt').innerHTML=SO.map(([t],i)=>`<div class="it"><p>${i+1}. ${t}</p><div class="opts">${SOW.map((w,j)=>`<button data-so="${i}" data-w="${j}">${w}</button>`).join('')}</div></div>`).join('');
+$$('[data-so]').forEach(b=>b.onclick=()=>{const i=+b.dataset.so,ok=+b.dataset.w===SO[i][1];b.className=ok?'ok':'bad';if(ok)soOK.add(i);$('#srtF').className='fb '+(soOK.size===SO.length?'ok':'');$('#srtF').textContent=soOK.size===SO.length?'✓ All sorted! Now write each definition in one sentence, with your own example.':`${soOK.size} / ${SO.length} correct`});
+// ---------- Q2 pointer ----------
+const PT=[['IR','ADD @300','The instruction says: add the number whose address is <b>written in locker 300</b> (@ = indirect).'],['M[300]','640','Locker 300 holds <b>640</b>. This is not the number to add: it is the <b>real address</b>.'],['M[640]','9','Locker 640 holds <b>9</b>, the operand. Reading it is the job of the execute cycle, as in direct mode.'],['IR (after indirect cycle)','ADD 640','After the indirect cycle the address part of IR holds 640: the instruction now looks like a normal direct ADD. One extra memory read was needed.']];
+let ptK=0;function ptDraw(){$('#ptr').innerHTML=PT.map(([n,v],i)=>`<div class="pbx ${i<=ptK?'on':''}"><span class="pl">${n}</span><span class="pv">${v}</span></div>`).join('');$('#ptA').innerHTML=`<b>Step ${ptK+1}</b><p style="margin:4px 0 0">${PT[ptK][2]}</p>`;$('#ptB').disabled=ptK===0;$('#ptN').disabled=ptK>=PT.length-1}
+$('#ptN').onclick=()=>{ptK++;ptDraw()};$('#ptB').onclick=()=>{ptK--;ptDraw()};ptDraw();
+// ---------- Q2 simulator ----------
+const SC={fetch:{name:'Fetch (reminder)',init:{PC:100,MAR:'',MBR:'',IR:'',AC:20,SP:500,R2:''},mem:{100:'SUB 205',205:7,500:88},steps:[
+  {t:'t1',rtl:'MAR ← (PC)',from:['PC'],to:{MAR:s=>s.PC},say:'<b>Where?</b> The PC holds the address of the next instruction. Copy it into MAR.'},
+  {t:'t2',rtl:'MBR ← Memory ; PC ← (PC) + 1',from:['MAR'],read:s=>s.MAR,to:{MBR:(s,m)=>m[s.MAR],PC:s=>s.PC+1},say:'<b>Get it.</b> Memory sends the word at address MAR into MBR. Same tick: PC moves to the next instruction (different registers, so both fit).'},
+  {t:'t3',rtl:'IR ← (MBR)',from:['MBR'],to:{IR:s=>s.MBR},say:'<b>Use it.</b> The instruction goes into IR to be decoded.'}]},
+ sub:{name:'SUB X (direct)',init:{PC:101,MAR:'',MBR:'',IR:'SUB 205',AC:20,SP:500,R2:''},mem:{100:'SUB 205',205:7,500:88},steps:[
+  {t:'t1',rtl:'MAR ← (IR(address))',from:['IR'],to:{MAR:s=>205},say:'<b>Where?</b> Direct mode: the address part of IR (205) is the address of the operand. It goes into MAR.'},
+  {t:'t2',rtl:'MBR ← Memory',from:['MAR'],read:s=>s.MAR,to:{MBR:(s,m)=>m[s.MAR]},say:'<b>Get it.</b> Memory sends the operand (7) into MBR.'},
+  {t:'t3',rtl:'AC ← (AC) − (MBR)',from:['AC','MBR'],to:{AC:s=>s.AC-s.MBR},say:'<b>Use it.</b> The ALU subtracts: 20 − 7 = 13 goes into AC.'}]},
+ pop:{name:'POP into R2',init:{PC:101,MAR:'',MBR:'',IR:'POP R2',AC:20,SP:500,R2:''},mem:{100:'SUB 205',205:7,500:88},steps:[
+  {t:'t1',rtl:'MAR ← (SP)',from:['SP'],to:{MAR:s=>s.SP},say:'<b>Where?</b> SP points to the top plate (address 500). Copy it into MAR.'},
+  {t:'t2',rtl:'MBR ← Memory ; SP ← (SP) − 1',from:['MAR'],read:s=>s.MAR,to:{MBR:(s,m)=>m[s.MAR],SP:s=>s.SP-1},say:'<b>Get it.</b> The top value (88) comes into MBR. Same tick: SP moves back down, the stack is one plate shorter.'},
+  {t:'t3',rtl:'R2 ← (MBR)',from:['MBR'],to:{R2:s=>s.MBR},say:'<b>Use it.</b> The value lands in R2. Push is the same story backwards: SP first, then MAR, then write.'}]}};
+let scK='fetch',scI=0;$('#scB').innerHTML=Object.entries(SC).map(([k,v])=>`<button data-sc="${k}" aria-pressed="${k===scK}">${v.name}</button>`).join('');
+$$('[data-sc]').forEach(b=>b.onclick=()=>{scK=b.dataset.sc;scI=0;scDraw()});
+function scState(n){const S=SC[scK],s={...S.init},m={...S.mem};for(let i=0;i<n;i++){const st=S.steps[i],nw={};for(const [r,f] of Object.entries(st.to))nw[r]=f(s,m);Object.assign(s,nw)}return s}
+function scDraw(){const S=SC[scK],s=scState(scI),st=scI?S.steps[scI-1]:null;$$('[data-sc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc===scK));
+  $('#scG').innerHTML=Object.keys(S.init).map(r=>`<div class="rg ${st&&st.from.includes(r)?'from':''} ${st&&r in st.to?'to':''}"><small>${r}</small><b>${s[r]===''?'·':s[r]}</b></div>`).join('');
+  const rd=st&&st.read?scState(scI-1).MAR:null;$('#scM').innerHTML='<tr><th>Address</th><th>Memory</th></tr>'+Object.entries(S.mem).map(([a,v])=>`<tr class="${+a===rd?'hit':''}"><td>${a}</td><td>${v}</td></tr>`).join('');
+  $('#scR').textContent=st?`${st.t}: ${st.rtl}`:'Ready: press Next tick';$('#scA').innerHTML=st?st.say:`<b>${S.name}</b>: ${S.steps.length} ticks. Watch which registers change.`;
+  $('#scS').textContent=`tick ${scI} / ${S.steps.length}`;$('#scP').disabled=scI===0;$('#scN').disabled=scI>=S.steps.length}
+$('#scN').onclick=()=>{scI++;scDraw()};$('#scP').onclick=()=>{scI--;scDraw()};$('#scZ').onclick=()=>{scI=0;scDraw()};scDraw();
+// ---------- Q3 diagram ----------
+const CP={ir:['Instruction register (IR)','Holds the instruction being executed. Its <b>opcode</b> tells the control unit <b>what</b> to do. Each different opcode must lead to different control signals.'],
+ dec:['Decoder','Takes the n-bit opcode and lights exactly <b>one</b> of its 2ⁿ outputs (I₀, I₁ … I_k). So the logic inside sees one simple wire per instruction instead of a code. With n inputs: 2ⁿ outputs.'],
+ clk:['Clock','A regular train of pulses. Each pulse is one tick. It must be slow enough for signals to travel through the circuits. The clock is how the control unit measures time.'],
+ tg:['Timing generator (counter)','Counts the ticks inside one cycle and lights T₁, then T₂, then T₃… so each micro-operation happens at the right moment. At the end of the instruction cycle it is reset to T₁.'],
+ flags:['Flags (and control bus)','Bits from the ALU and the rest of the system, such as zero, carry, overflow, interrupt request. Each bit means something and can change the next action (for example: jump only if zero).'],
+ cu:['Control unit logic (with P and Q)','A big block of gates. For <b>each</b> control signal there is one Boolean expression of the inputs (I, T, flags, P, Q). Two bits P and Q remember which cycle we are in: fetch, indirect, execute or interrupt.'],
+ out:['Outputs: control signals','Wires C₀ … C_m that open gates and start actions: inside the CPU (move data between registers, tell the ALU what to do) and on the system bus (memory read, memory write).']};
+function cuSVG(){const box=(id,x,y,w,h,t,sub)=>`<g class="p" data-cp="${id}" tabindex="0" role="button" aria-label="${CP[id][0]}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10"/><text x="${x+w/2}" y="${y+h/2+(sub?-3:5)}" text-anchor="middle">${t}</text>${sub?`<text class="sm" x="${x+w/2}" y="${y+h/2+13}" text-anchor="middle">${sub}</text>`:''}</g>`;
+  let s='';s+=`<path class="ln" d="M330 52 V70"/><path class="ln" d="M265 112 V150 M300 112 V150 M395 112 V150"/><text class="sm" x="262" y="140" text-anchor="end">I₀</text><text class="sm" x="306" y="140">I₁</text><text class="sm" x="401" y="140">I_k</text>`;
+  s+=`<path class="ln" d="M95 205 H120"/><path class="ln" d="M220 175 H250 M220 205 H250 M220 245 H250"/><text class="sm" x="235" y="170" text-anchor="middle">T₁</text><text class="sm" x="235" y="200" text-anchor="middle">T₂</text><text class="sm" x="235" y="240" text-anchor="middle">Tₙ</text>`;
+  s+=`<path class="ln" d="M545 205 H500"/><path class="ln" d="M300 270 V310 M340 270 V310 M410 270 V310"/><text class="sm" x="294" y="298" text-anchor="end">C₀</text><text class="sm" x="346" y="298">C₁</text><text class="sm" x="416" y="298">C_m</text>`;
+  s+=box('ir',230,12,200,40,'Instruction register (IR)')+`<g class="p" data-cp="dec" tabindex="0" role="button" aria-label="Decoder"><path d="M240 70 H420 L395 112 H265 Z" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/><text x="330" y="96" text-anchor="middle">Decoder</text></g>`;
+  s+=`<g class="p" data-cp="clk" tabindex="0" role="button" aria-label="Clock"><circle cx="55" cy="205" r="38"/><text x="55" y="210" text-anchor="middle">Clock</text></g>`+box('tg',120,165,100,90,'Timing','generator');
+  s+=box('cu',250,150,250,120,'Control unit logic','P  Q · Boolean expressions')+box('flags',545,180,100,50,'Flags')+box('out',240,310,240,44,'Control signals');
+  $('#cuG').innerHTML=s;$$('[data-cp]').forEach(g=>{const f=()=>{$$('[data-cp]').forEach(x=>x.classList.toggle('sel',x===g));const [t,d]=CP[g.dataset.cp];$('#cuA').innerHTML=`<b>${t}</b><p style="margin:4px 0 0">${d}</p>`};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}})}
+cuSVG();$('#cuA').innerHTML='<b>Click a block</b><p style="margin:4px 0 0">Three groups of inputs (top, left, right), one block of logic in the middle, the outputs at the bottom.</p>';
+// signal lab
+const PQ=[['00','Fetch'],['01','Indirect'],['10','Execute (SUB, direct)'],['11','Interrupt']];let pq=0,tk=1;
+const SIG=[['MAR ← (PC)','P̄·Q̄·T₁',(p,t)=>p===0&&t===1],['MBR ← Memory','(P̄·Q̄ + P̄·Q + P·Q̄)·T₂',(p,t)=>p<3&&t===2],['PC ← (PC) + 1','P̄·Q̄·T₂',(p,t)=>p===0&&t===2],['IR ← (MBR)','P̄·Q̄·T₃',(p,t)=>p===0&&t===3],['MAR ← (IR(address))','P·Q̄·T₁',(p,t)=>p===2&&t===1],['AC ← (AC) − (MBR)','P·Q̄·T₃·I_SUB',(p,t)=>p===2&&t===3],['MBR ← (PC) (save return address)','P·Q·T₁',(p,t)=>p===3&&t===1]];
+$('#pqB').innerHTML=PQ.map(([b,n],i)=>`<button data-pq="${i}" aria-pressed="${i===pq}">${b} · ${n}</button>`).join('');$('#tB').innerHTML=[1,2,3].map(t=>`<button data-tk="${t}" aria-pressed="${t===tk}">T${t}</button>`).join('');
+function sigDraw(){$$('[data-pq]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pq===pq));$$('[data-tk]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tk===tk));
+  const on=SIG.filter(s=>s[2](pq,tk));$('#sigT').innerHTML='<tr><th>Control signal (what it does)</th><th>Boolean expression</th><th>Now</th></tr>'+SIG.map(s=>`<tr class="${s[2](pq,tk)?'lit':''}"><td>${s[0]}</td><td class="mono">${s[1]}</td><td>${s[2](pq,tk)?'ON':'·'}</td></tr>`).join('');
+  $('#sigA').innerHTML=`<b>PQ = ${PQ[pq][0]} (${PQ[pq][1]}), tick T${tk}</b><p style="margin:4px 0 0">${on.length?`${on.length} signal${on.length>1?'s':''} ON: ${on.map(s=>s[0]).join(' and ')}. The same wire can be needed in several cycles: that is why its formula has an OR (+).`:'No example signal is ON here.'} A bar (P̄) means “P = 0”.</p>`}
+$$('[data-pq]').forEach(b=>b.onclick=()=>{pq=+b.dataset.pq;sigDraw()});$$('[data-tk]').forEach(b=>b.onclick=()=>{tk=+b.dataset.tk;sigDraw()});sigDraw();
+// ---------- Q4 ----------
+let c4k=1;
+function c4Draw(){const W=Math.round(+$('#c4W').value),M=Math.round(+$('#c4M').value),F=Math.round(+$('#c4F').value);if(!(W>0&&M>0&&F>0))return;const S=lg(F),A=W-M-S;
+  $('#c4Wd').innerHTML=A>0?`<div class="w1" style="flex:${M}">${M} bits<small>micro-operations</small></div><div class="w2" style="flex:${Math.max(S,1)}">${S} bits<small>select</small></div><div class="w3" style="flex:${A}">${A} bits<small>address</small></div>`:'<div class="w5" style="flex:1">The fields do not fit in the word: make the word wider.</div>';
+  if(A<=0){$('#c4A').innerHTML='';$('#c4S').textContent='';return}const words=2**A,bits=words*W;
+  const L=[`<b>1 · Address selection field.</b> ${F} flags must each get their own code. Find the smallest n with 2ⁿ ≥ ${F}: 2<sup>${S}</sup> = ${2**S}${S>0&&2**(S-1)>=1?`, and 2<sup>${S-1}</sup> = ${2**(S-1)} is too small`:''}. So <b>${S} bits</b>.`,
+   `<b>2 · Address field.</b> What is left of the word: ${W} − ${M} − ${S} = <b>${A} bits</b>.`,
+   `<b>3 · Number of words.</b> An address of ${A} bits can point to 2<sup>${A}</sup> = <b>${words.toLocaleString('en-US')} words</b> of control memory.`,
+   `<b>4 · Size in bits.</b> ${words.toLocaleString('en-US')} words × ${W} bits = <b>${bits.toLocaleString('en-US')} bits</b> (= ${(bits/1024).toLocaleString('en-US')}K bits, since 1K = 1024).`];
+  c4k=Math.min(Math.max(1,c4k),4);$('#c4A').innerHTML=L.slice(0,c4k).map(x=>`<p style="margin:4px 0">${x}</p>`).join('');$('#c4S').textContent=`step ${c4k} / 4`;$('#c4B').disabled=c4k<=1;$('#c4N').disabled=c4k>=4}
+['#c4W','#c4M','#c4F'].forEach(x=>$(x).oninput=()=>{c4k=1;c4Draw()});$('#c4N').onclick=()=>{c4k++;c4Draw()};$('#c4B').onclick=()=>{c4k--;c4Draw()};$('#c4All').onclick=()=>{c4k=4;c4Draw()};c4Draw();
+$('#p2T').innerHTML='<tr><th>bits n</th>'+[1,2,3,4,5,6,7,8,10,12].map(n=>`<td>${n}</td>`).join('')+'</tr><tr><th>2ⁿ things</th>'+[1,2,3,4,5,6,7,8,10,12].map(n=>`<td>${(2**n).toLocaleString('en-US')}</td>`).join('')+'</tr>';
+// ---------- Q5 ----------
+const ALU=['Pass A','A + 1','A + B','A − B','A − 1','A AND B','A OR B','A XOR B','NOT A','A + B + carry','A − B − borrow','A NAND B','A NOR B','Clear (0)','Set (all 1)','A XNOR B'],SH=['No shift','Shift left','Shift right','Rotate left','Rotate right','Arith. shift right','Arith. shift left','Swap halves'];
+const opName=i=>ALU[i]||`ALU op ${i}`,shName=i=>SH[i]||`Shift op ${i}`;
+function c5(){const R=Math.max(2,Math.round(+$('#c5R').value)||2),A=Math.max(2,Math.round(+$('#c5A').value)||2),S=Math.max(2,Math.round(+$('#c5S').value)||2);return {R,A,S,r:lg(R),a:lg(A),s:lg(S)}}
+function c5Draw(){const c=c5(),tot=3*c.r+c.a+c.s;$('#c5W').innerHTML=`<div class="w1" style="flex:${c.r}">SRC 1<small>${c.r} bits</small></div><div class="w1" style="flex:${c.r}">SRC 2<small>${c.r} bits</small></div><div class="w3" style="flex:${c.r}">DEST<small>${c.r} bits</small></div><div class="w2" style="flex:${c.a}">ALU<small>${c.a} bits</small></div><div class="w4" style="flex:${c.s}">SHIFT<small>${c.s} bits</small></div>`;
+  $('#c5F').innerHTML=`<b>Why these sizes?</b><ol><li>${c.R} registers → 2<sup>${c.r}</sup> ≥ ${c.R} → <b>${c.r} bits</b> to name one register. Needed 3 times: two sources and one destination.</li><li>${c.A} ALU operations → <b>${c.a} bits</b>.</li><li>${c.S} shifter operations → <b>${c.s} bits</b>.</li><li>Total: 3 × ${c.r} + ${c.a} + ${c.s} = <b>${tot} bits</b> per control word.</li></ol><p style="margin:4px 0 0">General encoding: a register is coded by its number in binary (R5 → ${bin(5%2**c.r,c.r)}), an operation by its row in the operation table.</p>`;
+  const keep=['#b5D','#b5X','#b5Y','#b5O','#b5H'].map(x=>+$(x).value||0);const reg=[...Array(c.R)].map((_,i)=>`<option value="${i}">R${i}</option>`).join('');
+  $('#b5D').innerHTML=reg;$('#b5X').innerHTML=reg;$('#b5Y').innerHTML=reg;$('#b5O').innerHTML=[...Array(Math.min(c.A,64))].map((_,i)=>`<option value="${i}">${opName(i)}</option>`).join('');$('#b5H').innerHTML=[...Array(Math.min(c.S,64))].map((_,i)=>`<option value="${i}">${shName(i)}</option>`).join('');
+  const def=[2,3,7,3,0];['#b5D','#b5X','#b5Y','#b5O','#b5H'].forEach((x,i)=>{const el=$(x),v=c5Draw.first?keep[i]:def[i];el.value=Math.min(v,el.options.length-1)});c5Draw.first=true;
+  $('#b5T').innerHTML='<tr><th>Code</th><th>ALU</th><th>Shifter</th></tr>'+[...Array(Math.min(Math.max(c.A,c.S),16))].map((_,i)=>`<tr><td>${i}</td><td>${i<c.A?bin(i,c.a)+' · '+opName(i):''}</td><td>${i<c.S?bin(i,c.s)+' · '+shName(i):''}</td></tr>`).join('');b5Draw()}
+function b5Draw(){const c=c5(),d=+$('#b5D').value,x=+$('#b5X').value,y=+$('#b5Y').value,o=+$('#b5O').value,h=+$('#b5H').value;
+  const sym=ALU[o]?ALU[o].replace(/A/g,'R'+x).replace(/B/g,'R'+y):opName(o);$('#b5R').textContent=`R${d} ← ${sym}${h?'  then '+shName(h).toLowerCase():''}`;
+  $('#b5W').innerHTML=`<div class="w1" style="flex:1">${bin(x,c.r)}<small>SRC 1 = R${x}</small></div><div class="w1" style="flex:1">${bin(y,c.r)}<small>SRC 2 = R${y}</small></div><div class="w3" style="flex:1">${bin(d,c.r)}<small>DEST = R${d}</small></div><div class="w2" style="flex:1">${bin(o,c.a)}<small>ALU</small></div><div class="w4" style="flex:1">${bin(h,c.s)}<small>SHIFT</small></div>`;
+  $('#b5A').innerHTML=`<b>Read the word from left to right</b><p style="margin:4px 0 0">Source 1 = R${x} → ${bin(x,c.r)}, source 2 = R${y} → ${bin(y,c.r)}, destination R${d} → ${bin(d,c.r)}, ALU “${opName(o)}” → ${bin(o,c.a)}, shifter “${shName(h)}” → ${bin(h,c.s)}. Careful: the destination is written first in R${d} ← …, but its field is <b>third</b> in the word.</p>`}
+['#c5R','#c5A','#c5S'].forEach(x=>$(x).oninput=c5Draw);['#b5D','#b5X','#b5Y','#b5O','#b5H'].forEach(x=>$(x).onchange=b5Draw);c5Draw();
+// ---------- Q6 ----------
+const T6=[[['000','None','NOP'],['001','AC ← AC + DR','ADD'],['010','AC ← 0','CLRAC'],['011','AC ← AC + 1','INCAC'],['100','AC ← DR','DRTAC'],['101','AR ← DR(0–10)','DRTAR'],['110','AR ← PC','PCTAR'],['111','M[AR] ← DR','WRITE']],
+ [['000','None','NOP'],['001','AC ← AC – DR','SUB'],['010','AC ← AC ∨ DR','OR'],['011','AC ← AC ∧ DR','AND'],['100','DR ← M[AR]','READ'],['101','DR ← AC','ACTDR'],['110','DR ← DR + 1','INCDR'],['111','DR(0–10) ← PC','PCTDR']],
+ [['000','None','NOP'],['001','AC ← AC ⊕ DR','XOR'],['010','AC ← AC′','COM'],['011','AC ← shl AC','SHL'],['100','AC ← shr AC','SHR'],['101','PC ← PC + 1','INCPC'],['110','PC ← AR','ARTPC'],['111','Reserved','—']]];
+let sel6=[0,0,0],msg6='';
+const G6=[['AC ← 0, PC ← PC + 1',[2,0,5]],['AR ← PC, DR ← AC',[6,5,0]],['AC ← AC − DR, PC ← AR',[0,1,6]],['AC ← AC + DR, AC ← 0',null]];
+$('#t6').innerHTML=T6.map((f,i)=>`<div><h3>F${i+1}</h3>${f.map((r,j)=>j===0||r[2]==='—'?'':`<button data-f="${i}" data-r="${j}"><span>${r[1]}</span><small>${r[0]} ${r[2]}</small></button>`).join('')}</div>`).join('');
+$('#g6B').innerHTML=G6.map(([t],i)=>`<button data-g6="${i}">${t}</button>`).join('');let goal=null;
+$$('[data-f]').forEach(b=>b.onclick=()=>{const f=+b.dataset.f,r=+b.dataset.r;if(sel6[f]===r){sel6[f]=0;msg6=''}else{msg6=sel6[f]?`F${f+1} already held “${T6[f][sel6[f]][1]}”. One field = one micro-operation, so the new choice replaced it. Two micro-operations of the <b>same field</b> can never be in the same microinstruction.`:'';sel6[f]=r}g6Draw()});
+$$('[data-g6]').forEach(b=>b.onclick=()=>{goal=+b.dataset.g6;sel6=[0,0,0];msg6='';g6Draw()});$('#g6C').onclick=()=>{sel6=[0,0,0];msg6='';g6Draw()};
+function g6Draw(){$$('[data-f]').forEach(b=>b.setAttribute('aria-pressed',sel6[+b.dataset.f]===+b.dataset.r));$$('[data-g6]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.g6===goal));
+  $('#g6W').innerHTML=sel6.map((r,i)=>`<span>${T6[i][r][0]}<small>F${i+1} · ${T6[i][r][2]}</small></span>`).join('');
+  let g='';if(goal!==null){const [t,ans]=G6[goal];g=ans?(ans.every((v,i)=>v===sel6[i])?`<p class="fb ok" style="margin:4px 0 0">✓ “${t}” = ${sel6.map((r,i)=>T6[i][r][0]).join(' ')}</p>`:`<p style="margin:4px 0 0">Goal: <b>${t}</b>. Find each micro-operation in the table and click it.</p>`):`<p style="margin:4px 0 0">Goal: <b>${t}</b>. Try it: in which field is each one? Can they share one microinstruction?</p>`}
+  $('#g6A').innerHTML=`<b>Your microinstruction</b><p style="margin:4px 0 0">${sel6.some(Boolean)?sel6.map((r,i)=>r?`F${i+1} = ${T6[i][r][0]} (${T6[i][r][2]}: ${T6[i][r][1]})`:`F${i+1} = 000 (NOP)`).join(' · '):'Nothing selected: all fields are NOP = 000 000 000.'}</p>${msg6?`<p class="fb no" style="margin:4px 0 0">${msg6}</p>`:''}${g}`}
+g6Draw();
+// ---------- tabs ----------
+const QS=[
+ {tab:'Q1',sub:'Definitions',title:'Micro-operation, microinstruction, microprogram, microcode',show:'d1',life:'A restaurant kitchen. The customer orders one dish (an instruction). The cook does tiny gestures (micro-operations). The kitchen binder has recipe cards: each line of a card says which gestures to do now (a microinstruction); a whole card is a microprogram; the binder is the microcode.',how:['Start from the smallest piece: one elementary action of the CPU.','Then: where is that action written down in a microprogrammed control unit? One stored word = one microinstruction.','Then: a sequence of those words.','Microcode: compare it with microprogram.'],think:'Sort the six examples, then write each definition in one short sentence plus your own example.',frame:['(a) Micro-operation: one sentence + one example (a register transfer).','(b) Microinstruction: one sentence: where is it stored?','(c) Microprogram: one sentence with the word “sequence”.','(d) Microcode: link it to (c).']},
+ {tab:'Q2',sub:'Micro-operations',title:'Indirect cycle, ADD and push, tick by tick',show:'d2',life:'Every trip to memory is the same errand: write the address on a slip (MAR), wait for the answer in the tray (MBR), then use it. Indirect addressing just adds one more errand: the first answer is another address.',how:['Each memory access = three moves: address into MAR, memory into MBR, MBR to where it is needed.','Indirect cycle: the address in IR is replaced by the address found in memory.','ADD (direct): the address part of IR is the operand address; the last tick adds MBR to AC.','Push: first compute the new top of the stack (SP), then write R1 there through MAR and MBR.'],think:'Run the three demos, then write the tutorial\'s three operations with t1, t2, t3. Two moves may share a tick only if they use different registers.',frame:['(a) Indirect cycle: t1, t2, t3 with MAR, MBR and IR(address).','(b) ADD, direct: t1, t2, t3; last line uses AC and MBR.','(c) Push: t1 (two moves), t2, t3. Say what SP is.','Write one comment per line in brackets: what it does.']},
+ {tab:'Q3',sub:'Hardwired CU',title:'The hardwired control unit: inputs, logic, outputs',show:'d3',life:'A traffic-light controller: it looks at a timer (clock), at the sensors on the road (flags) and at the programme chosen (the instruction), and it switches the lights (control signals). Everything is fixed in wires: to change the behaviour you must rebuild the box.',how:['Draw the block diagram: IR → decoder at the top, clock → timing generator on the left, flags on the right, control signals at the bottom.','Explain each input: what it brings and why it is needed.','Explain the logic: one Boolean expression per control signal; P and Q say which cycle.','Say what the outputs are, then the weaknesses of a hardwired design.'],think:'Click each block and try the signal lab: why does “MBR ← Memory” appear in several cycles?',frame:['A labelled diagram (IR, decoder, clock, timing generator, flags, control unit, control signals).','Inputs: instruction register (+ decoder), clock (+ counter), flags and control bus.','How it works: Boolean expression per signal, P and Q for the cycle.','Outputs: control signals. Problems: 3 or 4 points.']},
+ {tab:'Q4',sub:'Control memory',title:'How big is the control memory?',show:'d4',life:'A street of mailboxes: the length of the house number (address field) decides how many houses the street can have, and each house holds one letter of a fixed size (the word width).',how:['Address selection field: flags need a code each → smallest n with 2ⁿ ≥ number of flags.','Address field = word width − the other two fields.','Number of words = 2^(address bits).','Size = number of words × word width (in bits; K = 1024).'],think:'Try the practice numbers, then do the tutorial ones on paper. Check: do the three fields add up to the word width?',frame:['(a) 2ⁿ ≥ number of flags → n bits.','(b) Word width − micro-op bits − (a) = address bits.','(c) 2^(b) words × word width = size in bits (also in K).']},
+ {tab:'Q5',sub:'Control word',title:'A control word for a bus-based CPU',show:'d5',life:'A sound mixing desk: one slider chooses the first input, another the second input, a knob the effect, another knob the echo, and a switch the output speaker. One position of all the controls = one control word.',how:['List what must be chosen each tick: source 1, source 2, destination, ALU operation, shifter operation.','Bits per field: registers → n with 2ⁿ ≥ registers (used 3 times); ALU → n with 2ⁿ ≥ ALU ops; shifter likewise.','Encoding: registers by number, operations by a table you choose.','For a micro-operation: write each field in binary, in the order of the word.'],think:'Build R2 ← R3 − R7 with the practice hardware, then do the tutorial hardware and R4 ← R5 + R6 on paper. State your ALU code for ADD.',frame:['(a) The control word as boxes: SRC 1 | SRC 2 | DEST | ALU | SHIFT.','(b) Bits per field with the 2ⁿ reasoning, total bits, encoding scheme.','(c) The binary word for the micro-operation, each field labelled.']},
+ {tab:'Q6',sub:'Microinstruction',title:'9-bit microinstructions with Table 1',show:'d6',life:'A form with three boxes, each box a menu: you may tick one item per box, or leave it empty. Two items from the same menu cannot be ticked together.',how:['Find each micro-operation in Table 1: which field (F1, F2 or F3)?','Write its 3-bit code in that field.','Unused fields: NOP = 000.','Two micro-operations must be in different fields to share one microinstruction.'],think:'Do the practice goals, including the impossible one. Then do (a), (b), (c) of the tutorial on paper and name each code with its symbol.',frame:['For each part: F1 | F2 | F3 in binary (9 bits).','Under each field: the symbol (e.g. NOP).','One line: why the two micro-operations can share this microinstruction.']}];
+$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+$$('[data-tab]').forEach(b=>b.onclick=()=>tab(+b.dataset.tab));
+function tab(i){i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));['d1','d2','d3','d4','d5','d6'].forEach(d=>$('#'+d).hidden=d!==q.show);
+  $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;$('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');store.set('q',i)}
+tab(store.get('q',0));
+</script>
+
+</body></html>

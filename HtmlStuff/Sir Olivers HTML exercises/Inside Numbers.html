@@ -1,0 +1,316 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside Numbers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1EFEA; --panel:#FFFFFF; --ink:#1F2433; --muted:#5D6375; --line:#D3D0C7; --soft:#E9E6DE;
+  --b2:#2F6FDB; --b8:#7B5EA7; --b10:#2E8B57; --b16:#C2571A; --hl:#FFF1C9; --ok:#2E8B57;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+    --b2:#6C9BF0; --b8:#A98BD6; --b10:#4FB57D; --b16:#EE8A4F; --hl:#3A3420; --ok:#4FB57D;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+  --b2:#6C9BF0; --b8:#A98BD6; --b10:#4FB57D; --b16:#EE8A4F; --hl:#3A3420; --ok:#4FB57D;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.1;margin:0}
+.mono,.n{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:56ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:1.05rem}
+nav button span{font-size:.82rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px}
+@media (max-width:820px){.lab{grid-template-columns:1fr}}
+.intro h2{font-size:1.6rem;font-weight:800;margin-bottom:10px}
+.intro p{margin:0 0 12px;max-width:44ch}
+.how{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.how ol{margin:6px 0 0;padding-left:20px}
+.how li{margin:3px 0}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:12px 14px;border-radius:0 8px 8px 0}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.btn{font:inherit;font-weight:700;font-size:.95rem;padding:8px 14px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:5px 10px;font-size:.88rem}
+.btn.on{background:var(--b2);border-color:var(--b2);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.problem{font-size:1.25rem;font-weight:700;margin:4px 0 12px}
+.problem .n{font-size:1.35rem}
+sub{font-size:.65em}
+.steps{display:flex;flex-direction:column;gap:6px;min-height:120px}
+.step{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--panel);transition:background .4s}
+.step.new{background:var(--hl)}
+.step .lbl{font-size:.8rem;color:var(--muted);font-weight:700;display:block;margin-bottom:2px}
+table.t{border-collapse:collapse;font-size:.95rem}
+table.t td,table.t th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right}
+table.t th{font-size:.78rem;color:var(--muted);font-weight:700}
+table.t tr.hl td{background:var(--hl)}
+.result{margin-top:12px;border:2px solid var(--ok);border-radius:10px;padding:10px 14px;font-size:1.15rem;font-weight:700;display:none}
+.result.on{display:block}
+.result .n{font-size:1.3rem}
+.bits{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:flex-end;vertical-align:middle}
+.grp{display:inline-flex;flex-direction:column;align-items:center;gap:2px}
+.grp .bx{display:inline-flex;border:2px solid var(--c,var(--ink));border-radius:6px;overflow:hidden}
+.grp .bx span{width:22px;height:26px;display:inline-flex;align-items:center;justify-content:center;font:700 .95rem "JetBrains Mono",monospace;border-right:1px solid var(--line)}
+.grp .bx span:last-child{border-right:0}
+.grp .bx span.pad{color:var(--muted);background:var(--soft)}
+.grp small{font:700 .9rem "JetBrains Mono",monospace;color:var(--c,var(--ink))}
+.pv{display:flex;gap:4px;flex-wrap:wrap;align-items:stretch}
+.pv .col{border:1px solid var(--line);border-radius:6px;padding:4px 8px;text-align:center;min-width:56px}
+.pv .col .h{font-size:.75rem;color:var(--muted)}
+.pv .col .d{font:700 1.2rem "JetBrains Mono",monospace}
+.pv .col .v{font-size:.8rem}
+.pv .pt{align-self:center;font:700 1.6rem "JetBrains Mono",monospace;padding:0 2px}
+.line{position:relative;height:70px;margin:12px 6px 4px;border-bottom:3px solid var(--ink)}
+.line .tick{position:absolute;bottom:-22px;transform:translateX(-50%);font-size:.75rem;color:var(--muted)}
+.line .mk{position:absolute;bottom:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;font-size:.8rem;font-weight:700;white-space:nowrap}
+.line .mk i{width:3px;height:16px;background:currentColor;display:block}
+.digits{display:flex;flex-wrap:wrap;gap:4px;font-size:.82rem;color:var(--muted);margin-top:8px}
+.digits span{border:1px solid var(--line);border-radius:5px;padding:1px 6px}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion: reduce){.step{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>Inside Numbers</h1>
+    <p>CCA102 / CST131 Computer Organisation, Tutorial 2. Each tab shows the method step by step on a different number. Watch the steps, press New example to practise the method, then solve the tutorial question on paper.</p>
+  </div>
+  <div class="legend" aria-label="Base colours">
+    <span class="chip"><i class="dot" style="background:var(--b2)"></i>Binary (2)</span>
+    <span class="chip"><i class="dot" style="background:var(--b8)"></i>Octal (8)</span>
+    <span class="chip"><i class="dot" style="background:var(--b10)"></i>Decimal (10)</span>
+    <span class="chip"><i class="dot" style="background:var(--b16)"></i>Hex (16)</span>
+  </div>
+</header>
+
+<nav role="tablist" aria-label="Tutorial 2 questions" id="nav"></nav>
+<div class="pager" id="pager"></div>
+
+<section class="lab">
+  <div class="intro">
+    <h2 id="qTitle"></h2>
+    <div class="how"><b>The method</b><ol id="qHow"></ol></div>
+    <p class="think" id="qThink"></p>
+  </div>
+  <div class="stage">
+    <div class="row" id="examples"></div>
+    <div class="problem" id="problem"></div>
+    <div class="row">
+      <button class="btn" id="next">Next step</button>
+      <button class="btn ghost" id="play">Play</button>
+      <button class="btn ghost" id="all">Show all steps</button>
+      <button class="btn ghost sm" id="restart">Restart</button>
+    </div>
+    <div class="steps" id="steps" aria-live="polite"></div>
+    <div class="result" id="result"></div>
+    <div class="digits" id="digits"></div>
+  </div>
+</section>
+
+<footer>Method companion for Tutorial 2. The examples use different numbers from the tutorial: use the same method on the real questions.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const DG='0123456789ABCDEF';
+const COL={2:'var(--b2)',8:'var(--b8)',10:'var(--b10)',16:'var(--b16)'};
+const colB=b=>COL[b]||'var(--ink)';
+const N=(s,b)=>`<span class="n" style="color:${colB(b)}">${s}</span><sub>${b}</sub>`;
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+
+// ---------- exact arithmetic with fractions (numerator / power-of-base denominators stay small) ----------
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b];}return a;}
+function F(n,d=1){const g=gcd(n,d)||1;return {n:n/g,d:d/g};}
+const add=(x,y)=>F(x.n*y.d+y.n*x.d,x.d*y.d);
+function fstr(x){ // decimal string (terminating for our denominators)
+  const ip=Math.floor(x.n/x.d); let r=x.n-ip*x.d; if(!r) return String(ip);
+  let s=ip+'.'; let k=0; while(r&&k<10){r*=10;s+=Math.floor(r/x.d);r%=x.d;k++;} return s;
+}
+function parseBase(s,b){ const [i,f='']=s.split('.'); let v=F(0);
+  for(const c of i) v=add(F(v.n*b,v.d),F(DG.indexOf(c)));
+  [...f].forEach((c,k)=>{v=add(v,F(DG.indexOf(c),b**(k+1)));}); return v; }
+function intTo(n,b){ if(n===0) return '0'; let s=''; while(n){s=DG[n%b]+s;n=Math.floor(n/b);} return s; }
+const sup=k=>`<sup>${k}</sup>`;
+
+// ---------- step builders ----------
+function expandSteps(s,b,label){ // base b -> decimal, one row per digit
+  const [i,f='']=s.split('.'); const rows=[]; let tot=F(0);
+  [...i].forEach((c,k)=>{const p=i.length-1-k, d=DG.indexOf(c); const v=F(d*b**p); tot=add(tot,v); rows.push([c,(d>9?`${c} = ${d}`:''),`${b}${sup(p)} = ${b**p}`,`${d} × ${b**p}`,fstr(v)]);});
+  [...f].forEach((c,k)=>{const p=-(k+1), d=DG.indexOf(c); const v=F(d,b**(k+1)); tot=add(tot,v); rows.push([c,(d>9?`${c} = ${d}`:''),`${b}${sup(p)} = 1/${b**(k+1)}`,`${d} ÷ ${b**(k+1)}`,fstr(v)]);});
+  const st=[];
+  st.push({lbl:label||'Step: write the place value of each digit',html:`Each position is a power of ${b}. Left of the point: ${b}${sup(0)}, ${b}${sup(1)}, ${b}${sup(2)}… Right of the point: ${b}${sup('−1')}, ${b}${sup('−2')}…`});
+  st.push({lbl:'Multiply each digit by its place value',html:`<table class="t"><tr><th>digit</th><th>${b===16?'value':''}</th><th>place value</th><th>calculation</th><th>result</th></tr>${rows.map(r=>`<tr><td class="n">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td class="n">${r[4]}</td></tr>`).join('')}</table>`});
+  st.push({lbl:'Add everything',html:`${rows.map(r=>r[4]).join(' + ')} = <b class="n">${fstr(tot)}</b>`});
+  return {st,val:tot};
+}
+function divSteps(n,b){ // decimal int -> base b
+  const rows=[]; let x=n; if(x===0) rows.push([0,0,0]);
+  while(x>0){rows.push([x,Math.floor(x/b),x%b]);x=Math.floor(x/b);}
+  const res=rows.map(r=>DG[r[2]]).reverse().join('');
+  return {st:[
+    {lbl:`Divide by ${b} again and again, keep the remainders`,html:`<table class="t"><tr><th>number</th><th>÷ ${b}</th><th>quotient</th><th>remainder</th></tr>${rows.map(r=>`<tr><td class="n">${r[0]}</td><td>÷ ${b}</td><td class="n">${r[1]}</td><td class="n" style="color:${colB(b)}">${DG[r[2]]}${r[2]>9?` (${r[2]})`:''}</td></tr>`).join('')}</table>Stop when the quotient is 0.`},
+    {lbl:'Read the remainders from the bottom to the top',html:`${rows.map(r=>DG[r[2]]).reverse().join(' ')} → <b>${N(res,b)}</b>`}
+  ],res};
+}
+function mulSteps(fr,b){ // fraction part -> base b
+  const rows=[]; let x=fr, k=0;
+  while(x.n!==0&&k<10){ const m=F(x.n*b,x.d); const d=Math.floor(m.n/m.d); rows.push([fstr(x),fstr(m),d]); x=F(m.n-d*m.d,m.d); k++; }
+  const res=rows.map(r=>DG[r[2]]).join('');
+  return {st:[
+    {lbl:`Fraction part: multiply by ${b} again and again, keep the whole part`,html:`<table class="t"><tr><th>fraction</th><th>× ${b}</th><th>result</th><th>whole part</th></tr>${rows.map(r=>`<tr><td class="n">${r[0]}</td><td>× ${b}</td><td class="n">${r[1]}</td><td class="n" style="color:${colB(b)}">${DG[r[2]]}</td></tr>`).join('')}</table>Continue with the fraction left over; stop when it is 0.`},
+    {lbl:'Read the whole parts from the top to the bottom',html:`. ${rows.map(r=>DG[r[2]]).join(' ')} → <b>${N('0.'+res,b)}</b>`}
+  ],res};
+}
+function boxes(bits,c,padLeft=0){ return `<span class="bx" style="--c:${c}">${[...bits].map((x,k)=>`<span class="${k<padLeft?'pad':''}">${x}</span>`).join('')}</span>`; }
+function regroup(bin,size){ // returns groups from right, with padding
+  const pad=(size-bin.length%size)%size; const full='0'.repeat(pad)+bin; const g=[];
+  for(let k=0;k<full.length;k+=size) g.push(full.slice(k,k+size)); return {g,pad};
+}
+function trimZeros(s){ const t=s.replace(/^0+/,''); return t||'0'; }
+
+// ---------- questions ----------
+const TUT={q1:['1.1|2','1.4|10','1.5|16'],q2:['54|8|5','312|4|7','520|6|7','12212|3|9'],q3:['28','125','209','14.625','25.625','35.25'],q4:['C.7','B9.A','875.1','BAD.E','46D','19A'],q5:['12','5655','2550276','765453336','3726755'],q6:['4FB2','88BAE','DC4']};
+const Q={
+q1:{tab:'Q1',sub:'Compare bases',title:'Compare numbers written in different bases',
+ how:['Convert each number to decimal, using place values.','Right of the point, positions are 1/base, 1/base², …','Compare the decimal values. The same digits can mean different values!'],
+ think:'Why can "1.1" be bigger in base 2 than "1.5" in base 16? What does the first digit after the point really count in each base?',
+ ex:[['10.1|2','2.7|10','2.A|16'],['1.11|2','1.6|10','1.8|16'],['11.1|2','3.3|8','3.4|16']],
+ gen(){ const a=['1'+pick(['0','1'])+'.'+pick(['1','01','11'])+'|2', rnd(1,3)+'.'+rnd(1,9)+'|10', rnd(1,3)+'.'+pick([...'89ABCDE'])+'|16']; return a; },
+ fmt(e){return e.map(x=>{const[s,b]=x.split('|');return N(s,+b);}).join(' , ');},
+ build(e){ const st=[], vals=[];
+  e.forEach(x=>{const[s,b]=x.split('|'); const r=expandSteps(s,+b,`Convert ${s} (base ${b}) to decimal`); vals.push([s,+b,r.val]); st.push(...r.st);});
+  const sorted=[...vals].sort((a,b)=>a[2].n/a[2].d-b[2].n/b[2].d);
+  const lo=Math.floor(sorted[0][2].n/sorted[0][2].d), hi=Math.ceil(sorted[2][2].n/sorted[2][2].d+.0001);
+  const pos=v=>((v.n/v.d-lo)/(hi-lo||1))*100;
+  let ticks=''; for(let t=lo;t<=hi;t+=0.5) ticks+=`<span class="tick" style="left:${(t-lo)/(hi-lo||1)*100}%">${t}</span>`;
+  st.push({lbl:'Place them on a number line',html:`<div class="line">${ticks}${vals.map((v,k)=>`<span class="mk" style="left:${pos(v[2])}%;color:${colB(v[1])};bottom:${k*18}px">${v[0]}<sub>${v[1]}</sub> = ${fstr(v[2])}<i></i></span>`).join('')}</div>`});
+  const vv=v=>v[2].n/v[2].d; return {st,res:'Smallest to largest: '+sorted.map((v,k)=>(k?(vv(v)===vv(sorted[k-1])?' = ':' &lt; '):'')+`${N(v[0],v[1])} (${fstr(v[2])})`).join('')}; }},
+q2:{tab:'Q2',sub:'Base to base',title:'From one base to another (through decimal)',
+ how:['Convert the number to decimal: digit × base<sup>position</sup>, then add.','Convert the decimal number to the new base: divide by the new base again and again.','Read the remainders from the bottom up.'],
+ think:'Why is going through base 10 the safest way when neither base is 2, 8 or 16? Check: can a digit in base 5 ever be 5 or more?',
+ ex:['63|8|5','231|4|7','1022|3|9','413|5|6'],
+ gen(){ let b,t,s; do{ b=rnd(3,8); t=rnd(3,9); if(t===b) continue; const len=rnd(2,4); s=String(rnd(1,b-1)); for(let k=1;k<len;k++) s+=rnd(0,b-1); }while(!s||t===b); return `${s}|${b}|${t}`; },
+ fmt(e){const[s,b,t]=e.split('|');return `${N(s,+b)} → base ${t}`;},
+ build(e){ const[s,b,t]=e.split('|'); const a=expandSteps(s,+b,`Part 1 – ${s} (base ${b}) to decimal`); const n=a.val.n; const d=divSteps(n,+t);
+  return {st:[...a.st,{lbl:`Part 2 – ${n} (decimal) to base ${t}`,html:`Now take ${N(n,10)} and convert it to base ${t}.`},...d.st],res:`${N(s,+b)} = ${N(n,10)} = ${N(d.res,+t)}`}; }},
+q3:{tab:'Q3',sub:'Decimal → binary',title:'Decimal to binary (with a fraction part)',
+ how:['Split the number: whole part and fraction part.','Whole part: divide by 2 again and again, read the remainders bottom-up.','Fraction part: multiply by 2 again and again, read the whole parts top-down.','Put the two parts together with a point.'],
+ think:'Why do we read the remainders upward but the fraction digits downward? Try 0.5, 0.25 and 0.125: what pattern do you see?',
+ ex:['19','37.375','13.75','92.125'],
+ gen(){ return rnd(10,250)+pick(['','','.5','.25','.75','.125','.375','.625','.875']); },
+ fmt(e){return `${N(e,10)} → binary`;},
+ build(e){ const[i,f]=e.split('.'); const st=[{lbl:'Split the number',html:`Whole part: <b class="n">${i}</b>${f?` · Fraction part: <b class="n">0.${f}</b>`:' · no fraction part'}`}];
+  const d=divSteps(+i,2); st.push(...d.st); let res=d.res;
+  if(f){ const m=mulSteps(F(+f,10**f.length),2); st.push(...m.st); res+='.'+m.res; st.push({lbl:'Join both parts',html:`${N(d.res,2)} and ${N('0.'+m.res,2)} → <b>${N(res,2)}</b>`}); }
+  return {st,res:`${N(e,10)} = ${N(res,2)}`}; }},
+q4:{tab:'Q4',sub:'Hex → decimal',title:'Hexadecimal to decimal',
+ how:['Replace each letter by its value: A=10, B=11, C=12, D=13, E=14, F=15.','Multiply each digit by its power of 16 (16<sup>−1</sup> = 1/16 after the point).','Add everything.'],
+ think:'Why does one hex digit after the point always give a fraction with 16 at the bottom? What is 8/16 as a decimal?',
+ ex:['A3.8','2F.C','1B4','E0.4'],
+ gen(){ const n=rnd(1,3); let s=pick([...'123456789ABCDEF']); for(let k=1;k<n;k++) s+=pick([...DG]); if(Math.random()<.6) s+='.'+pick([...'123456789ABCDEF']); return s; },
+ fmt(e){return `${N(e,16)} → decimal`;},
+ build(e){ const r=expandSteps(e,16,'Write the place value of each hex digit'); return {st:r.st,res:`${N(e,16)} = ${N(fstr(r.val),10)}`}; }},
+q5:{tab:'Q5',sub:'Octal → hex',title:'Octal to hexadecimal (through binary)',
+ how:['Write each octal digit as 3 bits (8 = 2³).','Join all the bits.','Regroup the bits in groups of 4, starting from the RIGHT (16 = 2⁴). Add zeros on the left if needed.','Write each group of 4 as one hex digit.'],
+ think:'Why 3 bits for octal and 4 bits for hex? Why must the regrouping start from the right?',
+ ex:['37','4127','615340','70251'],
+ gen(){ const n=rnd(2,7); let s=String(rnd(1,7)); for(let k=1;k<n;k++) s+=rnd(0,7); return s; },
+ fmt(e){return `${N(e,8)} → hexadecimal`;},
+ build(e){ const tri=[...e].map(c=>parseInt(c,8).toString(2).padStart(3,'0')); const bin=tri.join('');
+  const g=regroup(bin,4); const hex=g.g.map(x=>DG[parseInt(x,2)]).join(''); const res=trimZeros(hex);
+  let used=0; const gHtml=g.g.map((x,k)=>{const pl=k===0?g.pad:0; return `<span class="grp" style="--c:var(--b16)">${boxes(x,'var(--b16)',pl)}<small>${DG[parseInt(x,2)]}</small></span>`;}).join('');
+  return {st:[
+   {lbl:'Each octal digit → 3 bits',html:`<span class="bits">${[...e].map((c,k)=>`<span class="grp" style="--c:var(--b8)">${boxes(tri[k],'var(--b8)')}<small>${c}</small></span>`).join('')}</span>`},
+   {lbl:'Join the bits',html:`<span class="n">${bin}</span> (${bin.length} bits)`},
+   {lbl:'Regroup by 4 from the right (grey = zeros added on the left)',html:`<span class="bits">${gHtml}</span>`},
+   {lbl:'Read the hex digits',html:`${g.g.map(x=>`${x} = ${DG[parseInt(x,2)]}`).join(' · ')} → <b>${N(res,16)}</b>${hex!==res?' (leading 0 dropped)':''}`}
+  ],res:`${N(e,8)} = ${N(res,16)}`}; }},
+q6:{tab:'Q6',sub:'Hex → bin, oct, dec',title:'Hexadecimal to binary, octal and decimal',
+ how:['Binary: write each hex digit as 4 bits.','Octal: regroup those bits by 3 from the right, each group is one octal digit.','Decimal: digit × 16<sup>position</sup>, then add.'],
+ think:'Which of the three conversions needs no calculation at all? Why is binary the bridge between hex and octal?',
+ ex:['3A7','B5E','2C9D','F10'],
+ gen(){ const n=rnd(3,5); let s=pick([...'123456789ABCDEF']); for(let k=1;k<n;k++) s+=pick([...DG]); return s; },
+ fmt(e){return `${N(e,16)} → binary, octal, decimal`;},
+ build(e){ const q=[...e].map(c=>parseInt(c,16).toString(2).padStart(4,'0')); const bin=trimZeros(q.join(''));
+  const g=regroup(bin,3); const oct=trimZeros(g.g.map(x=>parseInt(x,2)).join(''));
+  const dec=expandSteps(e,16,'Decimal: place value of each hex digit');
+  return {st:[
+   {lbl:'Binary: each hex digit → 4 bits',html:`<span class="bits">${[...e].map((c,k)=>`<span class="grp" style="--c:var(--b16)">${boxes(q[k],'var(--b16)')}<small>${c}</small></span>`).join('')}</span><br>→ ${N(bin,2)}${q.join('')!==bin?' (leading zeros dropped)':''}`},
+   {lbl:'Octal: regroup the bits by 3 from the right',html:`<span class="bits">${g.g.map((x,k)=>`<span class="grp" style="--c:var(--b8)">${boxes(x,'var(--b8)',k===0?g.pad:0)}<small>${parseInt(x,2)}</small></span>`).join('')}</span><br>→ ${N(oct,8)}`},
+   ...dec.st
+  ],res:`${N(e,16)} = ${N(bin,2)} = ${N(oct,8)} = ${N(fstr(dec.val),10)}`}; }}
+};
+const KEYS=Object.keys(Q);
+
+// ---------- player ----------
+let cur='q1', ex=null, data=null, shown=0, timer=null;
+$('#nav').innerHTML=KEYS.map((k,i)=>`<button role="tab" aria-selected="${i===0}" data-q="${k}"><b>${Q[k].tab}</b><span>${Q[k].sub}</span></button>`).join('');
+$$('[data-q]').forEach(b=>b.onclick=()=>load(b.dataset.q,true));
+function isTut(k,e){ return Array.isArray(e)?e.some(x=>TUT[k].includes(x)):TUT[k].includes(e); }
+function setEx(e){ stop(); ex=e; data=Q[cur].build(e); shown=0; $('#problem').innerHTML='Example: '+Q[cur].fmt(e); render(); drawEx(); }
+function drawEx(){
+  const q=Q[cur];
+  $('#examples').innerHTML='<span style="color:var(--muted);font-size:.9rem">Examples:</span>'+q.ex.map((e,i)=>`<button class="btn sm ${JSON.stringify(e)===JSON.stringify(ex)?'on':'ghost'}" data-ex="${i}">${Array.isArray(e)?e.map(x=>x.split('|')[0]).join(' · '):e.split('|')[0]}</button>`).join('')+'<button class="btn sm ghost" id="newEx">New example</button>';
+  $$('[data-ex]').forEach(b=>b.onclick=()=>setEx(q.ex[+b.dataset.ex]));
+  $('#newEx').onclick=()=>{ let e,g=0; do{ e=q.gen(); g++; }while(isTut(cur,e)&&g<50); setEx(e); };
+}
+function render(){
+  $('#steps').innerHTML=data.st.slice(0,shown).map((s,i)=>`<div class="step ${i===shown-1?'new':''}"><span class="lbl">Step ${i+1}. ${s.lbl}</span>${s.html}</div>`).join('')||'<p style="color:var(--muted)">Press <b>Next step</b> to start, or try the question yourself first.</p>';
+  const done=shown>=data.st.length; $('#result').classList.toggle('on',done); $('#result').innerHTML=done?'Result: '+data.res:'';
+  $('#next').disabled=done; $('#all').disabled=done;
+  const last=$('#steps .step:last-child'); if(last&&shown>1) last.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function stop(){ clearInterval(timer); timer=null; $('#play').textContent='Play'; }
+$('#next').onclick=()=>{ stop(); if(shown<data.st.length){shown++;render();} };
+$('#all').onclick=()=>{ stop(); shown=data.st.length; render(); };
+$('#restart').onclick=()=>{ stop(); shown=0; render(); };
+$('#play').onclick=()=>{ if(timer){stop();return;} if(shown>=data.st.length) shown=0; $('#play').textContent='Pause';
+  const tickf=()=>{ if(shown<data.st.length){shown++;render();} if(shown>=data.st.length) stop(); }; tickf(); timer=setInterval(tickf,3200); };
+function load(k,scroll){
+  cur=k; const q=Q[k];
+  $$('[data-q]').forEach(b=>b.setAttribute('aria-selected',b.dataset.q===k));
+  $('#qTitle').textContent=q.title; $('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join(''); $('#qThink').innerHTML='<strong>Think:</strong> '+q.think;
+  $('#digits').innerHTML=(k==='q4'||k==='q6'||k==='q5')?[...'0123456789ABCDEF'].map((c,i)=>`<span><b class="mono">${c}</b> = ${i}${k!=='q4'?` = <span class="mono">${i.toString(2).padStart(4,'0')}</span>`:''}</span>`).join(''):'';
+  const i=KEYS.indexOf(k);
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="prevQ">Previous: ${Q[KEYS[i-1]].tab}</button>`:'<span></span>')+(i<KEYS.length-1?`<button class="btn" id="nextQ">Next: ${Q[KEYS[i+1]].tab}</button>`:'');
+  if(i>0) $('#prevQ').onclick=()=>load(KEYS[i-1],true);
+  if(i<KEYS.length-1) $('#nextQ').onclick=()=>load(KEYS[i+1],true);
+  setEx(q.ex[0]);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});}
+}
+load('q1',false);
+</script>
+</body>
+</html>
+
+</body></html>

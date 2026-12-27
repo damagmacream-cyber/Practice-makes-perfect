@@ -1,0 +1,659 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>From Story to Code</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@500;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: a workbook. Part 1 explains the process, Part 2 the 5-step method, Part 3 the practice cases: story on top (words to colour), then the plan table, the program built block by block, and a run panel. Each colour is one role and is reused everywhere: blue input, purple fixed value, orange decision, teal calculation, pink repeat, green output. */
+:root{
+  --bg:#F5F3EE; --panel:#FFFFFF; --ink:#1D2330; --muted:#5C6373; --line:#D9D6CD; --soft:#EDEAE2;
+  --in:#2563EB; --in-s:#DCE7FD; --fx:#7C3AED; --fx-s:#EBE2FD; --de:#C2410C; --de-s:#FDE5D6; --ca:#0F766E; --ca-s:#D3EFEB; --lo:#BE185D; --lo-s:#FBDDEA; --ou:#15803D; --ou-s:#D9F2E0; --no:#6B7280; --no-s:#E8E8EA;
+  --hl:#FFE9A3; --ok:#15803D; --bad:#B4372B;
+  --display:"Lexend","Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14161C; --panel:#1D2029; --ink:#E9EBF1; --muted:#A5ABB9; --line:#363B48; --soft:#262A35;
+  --in:#7FA6FF; --in-s:#1E2A47; --fx:#B794FF; --fx-s:#2C2445; --de:#FF9A62; --de-s:#40281C; --ca:#4FD1C0; --ca-s:#173634; --lo:#FF7EB6; --lo-s:#3E1D2D; --ou:#5FD38A; --ou-s:#183823; --no:#A5ABB9; --no-s:#2A2D36;
+  --hl:#4B3F1C; --ok:#5FD38A; --bad:#F07A6C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14161C; --panel:#1D2029; --ink:#E9EBF1; --muted:#A5ABB9; --line:#363B48; --soft:#262A35;
+  --in:#7FA6FF; --in-s:#1E2A47; --fx:#B794FF; --fx-s:#2C2445; --de:#FF9A62; --de-s:#40281C; --ca:#4FD1C0; --ca-s:#173634; --lo:#FF7EB6; --lo-s:#3E1D2D; --ou:#5FD38A; --ou-s:#183823; --no:#A5ABB9; --no-s:#2A2D36;
+  --hl:#4B3F1C; --ok:#5FD38A; --bad:#F07A6C; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{font:700 clamp(2rem,5vw,3.2rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:700 clamp(1.35rem,2.6vw,1.8rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:700 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:64ch;margin-top:8px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--in);outline-offset:2px}
+nav.parts{display:flex;gap:8px;flex-wrap:wrap}
+nav.parts button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 16px;cursor:pointer;text-align:left;line-height:1.25}
+nav.parts button b{font:700 1rem var(--display);display:block} nav.parts button span{font-size:.82rem;color:var(--muted)}
+nav.parts button[aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+nav.parts button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+.grid2>*,.grid3>*,.run>*{min-width:0}
+.card>.tag{align-self:flex-start}
+.wrap>*{min-width:0;max-width:100%}
+.cases button{max-width:100%;text-align:left}
+.btn{font-weight:700;padding:9px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:5px 11px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.muted{color:var(--muted)}
+code,.mono{font-family:var(--mono);font-size:.95em}
+/* tag colours */
+.t-input{--c:var(--in);--s:var(--in-s)} .t-fixed{--c:var(--fx);--s:var(--fx-s)} .t-decision{--c:var(--de);--s:var(--de-s)} .t-calc{--c:var(--ca);--s:var(--ca-s)} .t-loop{--c:var(--lo);--s:var(--lo-s)} .t-output{--c:var(--ou);--s:var(--ou-s)} .t-none{--c:var(--no);--s:var(--no-s)}
+.tag{display:inline-block;font:700 .78rem var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--c);background:var(--s);border:2px solid var(--c);border-radius:999px;padding:1px 10px;white-space:nowrap}
+/* IPO */
+.ipo{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr) 40px minmax(0,1fr);align-items:stretch;gap:6px}
+.ipo .arrow{display:grid;place-items:center;font:700 1.6rem var(--display);color:var(--muted)}
+.ipo .card{border-width:2px;border-color:var(--c);background:var(--s)}
+.ipo .big{font:700 1.4rem var(--display);color:var(--c)}
+@media (max-width:760px){.ipo{grid-template-columns:minmax(0,1fr)}.ipo .arrow{transform:rotate(90deg);height:30px}}
+.boxes{display:flex;gap:14px;flex-wrap:wrap}
+.vbox{border:3px solid var(--in);border-radius:12px;min-width:120px;background:var(--panel);overflow:hidden}
+.vbox .nm{background:var(--in);color:var(--panel);font:700 .9rem var(--mono);padding:3px 10px}
+.vbox .val{font:600 1.5rem var(--mono);padding:8px 12px;min-height:2.2em;transition:background .4s}
+.vbox .val.flash{background:var(--hl)}
+.vbox .ty{font-size:.8rem;color:var(--muted);padding:0 10px 6px}
+.screen{background:#14171D;color:#D7F5DE;font:400 1rem/1.55 var(--mono);border-radius:12px;padding:12px 14px;min-height:3.4em;white-space:pre-wrap;word-break:break-word}
+.screen .in{color:#FFD27A}
+table.t{border-collapse:collapse;width:100%;font-size:.98rem}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:middle}
+table.t th{font-size:.8rem;color:var(--muted)}
+.scroll{overflow-x:auto}
+select{padding:5px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel)}
+select.good{border-color:var(--ok)} select.bad{border-color:var(--bad)}
+input[type=number],input[type=text]{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);width:9em;font-family:var(--mono)}
+.steps5{display:flex;flex-direction:column;gap:10px;list-style:none;padding:0;margin:0;counter-reset:n}
+.steps5 li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.steps5 li::before{counter-increment:n;content:counter(n);width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 1.1rem var(--display);background:var(--ink);color:var(--panel)}
+/* cases */
+.cases{display:flex;gap:6px;flex-wrap:wrap}
+.cases button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:700}
+.cases button small{font-weight:400;color:var(--muted)}
+.cases button[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.stage-h{display:flex;gap:10px;align-items:center}
+.stage-h .n{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:700 1rem var(--display);flex:none}
+.story{font-size:1.2rem;line-height:2}
+.ph{border:2px dashed var(--line);border-radius:8px;padding:1px 6px;cursor:pointer;background:transparent;font:inherit;line-height:1.5;text-align:left}
+.ph:hover{border-color:var(--ink)}
+.ph[data-t]{border-style:solid;border-color:var(--c);background:var(--s)}
+.ph .lab{font:700 .7rem var(--display);text-transform:uppercase;color:var(--c);margin-left:6px;letter-spacing:.04em}
+.ph.right{outline:3px solid var(--ok);outline-offset:1px} .ph.wrong{outline:3px solid var(--bad);outline-offset:1px}
+.palette{display:flex;gap:6px;flex-wrap:wrap}
+.palette button{border:2px solid var(--c);background:var(--panel);color:var(--c);border-radius:999px;padding:4px 12px;font:700 .85rem var(--display);cursor:pointer}
+.palette button[aria-pressed="true"]{background:var(--c);color:var(--panel)}
+.why{font-size:.95rem;color:var(--muted)}
+.code{font:400 1rem/1.65 var(--mono);background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:auto;padding:8px 0}
+.ln{display:grid;grid-template-columns:8px 3em minmax(0,1fr);white-space:pre}
+.ln .bar{background:var(--c,transparent)}
+.ln i{font-style:normal;color:var(--muted);text-align:right;padding-right:12px;user-select:none}
+.ln.cur{background:var(--hl)}
+.ln.hide{display:none}
+.ln.new{animation:nw 1.2s ease}
+@keyframes nw{from{background:var(--hl)}to{background:transparent}}
+.kw{color:var(--in);font-weight:600} .ty{color:var(--fx);font-weight:600} .s{color:var(--ou)} .nu{color:var(--de)}
+.blocks{display:flex;flex-direction:column;gap:8px}
+.blk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--panel)}
+.blk p{font-size:.98rem}
+.blk.done{background:var(--soft)}
+.run{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:860px){.run{grid-template-columns:minmax(0,1fr)}}
+.explain{border-left:5px solid var(--ink);background:var(--soft);border-radius:0 10px 10px 0;padding:10px 14px;font-size:1.02rem;min-height:3.4em}
+.check{font-family:var(--mono);font-size:.95rem;margin-top:6px}
+.check b.t{color:var(--ok)} .check b.f{color:var(--bad)}
+.mem{display:flex;gap:10px;flex-wrap:wrap}
+.mem .vbox{min-width:96px}
+.mem .vbox .val{font-size:1.15rem}
+.fb{font-weight:700} .fb.ok{color:var(--ok)} .fb.no{color:var(--bad)}
+.legend{display:flex;gap:8px;flex-wrap:wrap}
+/* key terms */
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 12px;cursor:pointer;font-weight:700;font-size:.92rem}
+.chips button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--panel)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px}
+.term .grp{font:700 .72rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.term h3{font-size:1.2rem}
+.snip{font:400 .92rem/1.55 var(--mono);background:var(--soft);border-radius:10px;padding:8px 12px;margin:0;overflow-x:auto;white-space:pre}
+.life{font-size:.95rem;border-top:1px dashed var(--line);padding-top:8px}
+.life b{font-family:var(--display);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ou)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:560px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opts button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font-weight:700}
+.opts button.right{border-color:var(--ok);background:var(--ou-s)} .opts button.wrong{border-color:var(--bad)}
+.qdef{font-size:1.15rem;background:var(--soft);border-radius:12px;padding:12px 16px}
+@media (prefers-reduced-motion: reduce){.ln.new{animation:none}.vbox .val{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>From Story to Code</h1>
+    <p class="lead">For complete beginners. First understand what a program does, then learn to find the variables, values and decisions hidden in a story, and finally build and run the program yourself.</p>
+  </header>
+  <nav class="parts" role="tablist" aria-label="Parts" id="parts"></nav>
+
+  <!-- PART 1 -->
+  <section id="p1" class="wrap" style="gap:18px">
+    <div class="card"><h2>Every program does 3 things</h2>
+      <p>Think of the security guard at the door of a bar. He does exactly what a program does.</p>
+      <div class="ipo">
+        <div class="card t-input"><span class="big">1 · Input</span><p>He <b>asks</b> your age.</p><p class="muted">In C++: <code>cin &gt;&gt; age;</code></p></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="card t-decision"><span class="big">2 · Process</span><p>He <b>compares</b> your age with the rule: 18 or older?</p><p class="muted">In C++: <code>if (age &gt;= 18)</code></p></div>
+        <div class="arrow" aria-hidden="true">→</div>
+        <div class="card t-output"><span class="big">3 · Output</span><p>He <b>tells</b> you: “Come in” or “Sorry”.</p><p class="muted">In C++: <code>cout &lt;&lt; …</code></p></div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><h2>A variable is a box with a name</h2>
+        <p>The computer must remember your age to compare it. It keeps it in a <b>box</b> in memory. The box has a <b>name</b> (age) and holds a <b>value</b> (12). The value can change: the next customer puts a new value in the same box.</p>
+        <div class="boxes"><div class="vbox"><div class="nm">age</div><div class="val">12</div><div class="ty">int · whole number</div></div><div class="vbox" style="border-color:var(--fx)"><div class="nm" style="background:var(--fx)">price</div><div class="val">4.5</div><div class="ty">double · decimal</div></div><div class="vbox" style="border-color:var(--ou)"><div class="nm" style="background:var(--ou)">name</div><div class="val">"Amir"</div><div class="ty">string · text</div></div></div>
+      </div>
+      <div class="card"><h2>Which kind of box?</h2>
+        <div class="scroll"><table class="t"><tr><th>Type</th><th>Holds</th><th>Example</th></tr>
+          <tr><td><code>int</code></td><td>whole numbers</td><td>age, number of plates, weeks</td></tr>
+          <tr><td><code>double</code></td><td>numbers with decimals</td><td>price RM 4.50, average 7.25</td></tr>
+          <tr><td><code>char</code></td><td>one character</td><td>grade 'A', operator '+'</td></tr>
+          <tr><td><code>string</code></td><td>text</td><td>a name, a message</td></tr>
+          <tr><td><code>bool</code></td><td>true or false</td><td>found, isMember</td></tr></table></div>
+        <p class="muted">Ask: can it have decimals? Money and averages: <code>double</code>. Counting things: <code>int</code>.</p>
+      </div>
+    </div>
+
+    <div class="card"><h2>Be the computer</h2>
+      <p>Type an age and press Run. Watch the three steps happen one after the other.</p>
+      <div class="row"><label for="bcAge"><b>Customer’s age</b></label><input type="number" id="bcAge" value="12"><button class="btn" id="bcRun">Run</button></div>
+      <div class="grid3">
+        <div class="card t-input" style="border:2px solid var(--c)"><span class="tag">1 · Input</span><p id="bc1" class="muted">The guard asks the age…</p><div class="boxes"><div class="vbox"><div class="nm">age</div><div class="val" id="bcBox">?</div></div></div></div>
+        <div class="card t-decision" style="border:2px solid var(--c)"><span class="tag">2 · Process</span><p id="bc2" class="muted">…then compares it with 18…</p></div>
+        <div class="card t-output" style="border:2px solid var(--c)"><span class="tag">3 · Output</span><div class="screen" id="bc3"></div></div>
+      </div>
+    </div>
+
+    <div class="card"><h2>Input or fixed value?</h2>
+      <div class="grid2">
+        <div class="card t-input" style="border:2px solid var(--c);background:var(--s)"><span class="tag">Input</span><p>Changes for every person who uses the program. The program must <b>ask</b> it: a variable + <code>cin</code>.</p><p class="muted">Your age, how many plates you buy, the amount you spend.</p></div>
+        <div class="card t-fixed" style="border:2px solid var(--c);background:var(--s)"><span class="tag">Fixed value</span><p>Part of the rule. It is the same for everybody, so you <b>write it in the program</b>.</p><p class="muted">18 (the legal age at this bar), RM 4.50 (the price of a plate), 10%.</p></div>
+      </div>
+      <p><b>The test:</b> “If another person uses the program tomorrow, does this value change?” Yes → input. No → fixed value.</p>
+    </div>
+  </section>
+
+  <!-- KEY TERMS -->
+  <section id="pk" class="wrap" style="gap:18px" hidden>
+    <div class="card"><h2>Words to know, with their C++ syntax</h2><p class="muted">Each card gives the word, what it means in simple English, how you write it in C++, and the same idea in real life. Use the filter or the search box, then test yourself with the quiz at the bottom.</p>
+      <div class="row"><label for="tSearch" class="muted">Search</label><input type="text" id="tSearch" placeholder="e.g. loop" style="width:14em"><span class="muted" id="tCount"></span></div>
+      <div class="chips" id="tGroups" role="group" aria-label="Groups"></div>
+    </div>
+    <div class="terms" id="terms"></div>
+    <div class="card" id="quiz">
+      <div class="stage-h"><span class="n">?</span><h2>Which word is it?</h2></div>
+      <p class="muted">Read the meaning or the code, then pick the right word.</p>
+      <div id="qBody"></div>
+      <div class="row"><button class="btn" id="qNext">Next question</button><span class="fb" id="qScore"></span></div>
+    </div>
+  </section>
+  <!-- PART 2 -->
+  <section id="p2" class="wrap" style="gap:18px" hidden>
+    <div class="card"><h2>The 5-step method: from a story to a program</h2><p class="muted">Use it on every exam question, even before you know all of C++.</p></div>
+    <ol class="steps5">
+      <li><div><h3>Read the story twice</h3><p class="muted">The first time to understand. The second time with a pencil.</p></div></li>
+      <li><div><h3>Find the <span class="tag t-input">inputs</span></h3><p class="muted">What must the program ask? Each input becomes a variable and a <code>cin</code>. Choose its type: whole number or decimal?</p></div></li>
+      <li><div><h3>Find the <span class="tag t-fixed">fixed values</span></h3><p class="muted">The numbers of the rule: 18, RM 4.50, 10%. Write them directly in the program.</p></div></li>
+      <li><div><h3>Find the process</h3><p class="muted">Look for the small words. “if”, “only”, “or older” → a <span class="tag t-decision">decision</span> (<code>if</code>). “total”, “price”, “average” → a <span class="tag t-calc">calculation</span> (<code>=</code>). “every”, “until”, “for each” → a <span class="tag t-loop">repeat</span> (<code>while</code> / <code>for</code>).</p></div></li>
+      <li><div><h3>Find the <span class="tag t-output">output</span></h3><p class="muted">What must appear on the screen? Each message becomes a <code>cout</code>.</p></div></li>
+    </ol>
+    <div class="card"><h2>Then write the program in 4 blocks, always in this order</h2>
+      <div class="code" id="skel"></div>
+      <p class="muted">Boxes → ask → process → print. Every case in Part 3 is built this way.</p>
+    </div>
+  </section>
+
+  <!-- PART 3 -->
+  <section id="p3" class="wrap" style="gap:18px" hidden>
+    <div class="cases" id="cases" role="group" aria-label="Cases"></div>
+
+    <div class="card">
+      <div class="stage-h"><span class="n">1</span><h2>Read the story and colour it</h2></div>
+      <p class="muted">Pick a colour, then click the underlined parts of the story. Press Check when you are done.</p>
+      <div class="palette" id="palette"></div>
+      <p class="story" id="story"></p>
+      <div class="row"><button class="btn" id="tagCheck">Check</button><button class="btn ghost" id="tagShow">Show the answer</button><span id="tagFb" class="fb"></span></div>
+      <div id="tagWhy" class="why"></div>
+    </div>
+
+    <div class="card">
+      <div class="stage-h"><span class="n">2</span><h2>Plan the boxes</h2></div>
+      <p class="muted">For each piece of information, choose the type of box and where its value comes from.</p>
+      <div class="scroll"><table class="t" id="plan"></table></div>
+      <div class="row"><button class="btn" id="planCheck">Check</button><span id="planFb" class="fb"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="stage-h"><span class="n">3</span><h2>Build the program, block by block</h2></div>
+      <div class="grid2">
+        <div class="blocks" id="blocks"></div>
+        <div class="code" id="build"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="card">
+      <div class="stage-h"><span class="n">4</span><h2>Run it</h2></div>
+      <div class="row" id="inputs"></div>
+      <div class="run">
+        <div class="code" id="runCode"></div>
+        <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+          <div class="explain" id="explain" aria-live="polite"></div>
+          <div><h3 style="margin-bottom:6px">Boxes in memory</h3><div class="mem" id="mem"></div></div>
+          <div><h3 style="margin-bottom:6px">Screen</h3><div class="screen" id="scr"></div></div>
+        </div>
+      </div>
+      <div class="row"><button class="btn ghost" id="rPrev">◀ Back</button><button class="btn" id="rNext">Next line ▶</button><button class="btn ghost" id="rPlay">▶ Play</button><span class="muted" id="rCount"></span></div>
+    </div>
+
+    <div class="card">
+      <div class="stage-h"><span class="n">5</span><h2>Your turn</h2></div>
+      <p id="twist"></p>
+      <div class="row"><button class="btn ghost" id="twistShow">Show the answer</button></div>
+      <div class="code" id="twistCode" hidden></div>
+    </div>
+  </section>
+  <p class="muted" style="font-size:.9rem">Every program and every “Your turn” answer in this page was compiled and tested with g++. In the bar story the rule is part of the exercise: check the legal age in your own country.</p>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem('s2c-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('s2c-'+k,JSON.stringify(v))}catch(e){}}};
+const TAGS={input:'Input',fixed:'Fixed value',decision:'Decision',calc:'Calculation',loop:'Repeat',output:'Output',none:'Not needed'};
+const num=x=>Number.isInteger(x)?String(x):String(Number(x.toPrecision(6)));
+const KW=new Set('if else for while do switch case break default return using namespace int main cin cout endl const struct class public void include'.split(' ')),TY=new Set('int double string bool char'.split(' '));
+function hl(line){let out='';const re=/("(?:[^"\\]|\\.)*")|(#\w+)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)|([\s\S])/g;let t;
+  while((t=re.exec(line))){if(t[1])out+=`<span class="s">${esc(t[1])}</span>`;else if(t[2])out+=`<span class="kw">${t[2]}</span>`;else if(t[3])out+=`<span class="nu">${t[3]}</span>`;else if(t[4])out+=TY.has(t[4])?`<span class="ty">${t[4]}</span>`:KW.has(t[4])?`<span class="kw">${t[4]}</span>`:t[4];else out+=esc(t[5])}
+  return out.replace(/&lt;(iostream|string)&gt;/,'<span class="s">&lt;$1&gt;</span>')}
+// ---------- tracer ----------
+function tracer(){const S=[];let out='';const v={};return {v,S,at(line,check){S.push({line,vars:JSON.parse(JSON.stringify(v)),out,check})},print(t){out+=t},echo(t){out+='\u0001'+t+'\u0002\n'}}}
+const HEAD=['#include <iostream>','using namespace std;','','int main() {'];
+const TAIL=['    return 0;','}'];
+// ---------- cases ----------
+const CASES=[
+ {id:'bar',title:'The bar',kind:'Decision',
+  story:'{{p|Amir}} is a student. He is {{age|12 years old}}. He walks into a bar and asks for a beer. {{rule|The bar only serves people who are 18 or older}}. Write a program that {{ask|asks the customer for their age}}, {{check|checks if the age is 18 or more}}, and {{show|prints “You can drink.” or “Sorry, you cannot drink.”}}',
+  tags:{p:'none',age:'input',rule:'fixed',ask:'input',check:'decision',show:'output'},
+  why:{p:'The name does not change the answer: the program does not need it.',age:'12 is only Amir’s age. The next customer has another age, so age is an input. 12 is just an example value to test with.',rule:'18 is the same for every customer: it is a fixed value of the rule.',ask:'“asks” = input: a variable and cin.',check:'“checks if” = a decision: if.',show:'“prints” = output: cout.'},
+  plan:[['the customer’s age','age','int','input','12'],['the legal age','(written in the if)','int','fixed','18']],
+  body:['    int age;','    cout << "Enter your age: ";','    cin >> age;','    if (age >= 18) {','        cout << "You can drink." << endl;','    } else {','        cout << "Sorry, you cannot drink." << endl;','    }'],
+  tagOf:['input','input','input','decision','output','decision','output','decision'],
+  blocks:[['Boxes','One box for the input: the age is a whole number.',[0]],['Ask','Print a question, then read the answer into the box.',[1,2]],['Process','The decision: is age 18 or more? Two paths.',[3,5,7]],['Print','One message on each path.',[4,6]]],
+  notes:['Make an empty box called age for a whole number.','Print a question so the user knows what to type.','Wait for the user to type a number, and put it in age.','The decision. Compare the value in age with 18.','Only when the check is true.','else = the other path, when the check is false.','Only when the check is false.','End of the if / else.'],
+  inputs:[['age','Age',12]],tests:[12,18,25],
+  run(I){const T=tracer();T.at(4);T.at(5);T.v.age='?';T.at(6);T.print('Enter your age: ');T.at(7);T.v.age=I.age;T.echo(I.age);
+    const c=I.age>=18;T.at(8,`age >= 18  →  ${I.age} >= 18  →  <b class="${c?'t':'f'}">${c}</b>`);
+    if(c){T.at(9);T.print('You can drink.\n')}else{T.at(10);T.at(11);T.print('Sorry, you cannot drink.\n')}T.at(12);T.at(13);return T.S},
+  twist:'In Malaysia the legal age is 21. Change the program, and print the number of years the customer still has to wait.',
+  twistCode:['    int age;','    cout << "Enter your age: ";','    cin >> age;','    if (age >= 21) {','        cout << "You can drink." << endl;','    } else {','        cout << "Wait " << 21 - age << " more years." << endl;','    }']},
+ {id:'canteen',title:'The canteen',kind:'Calculation',
+  story:'At the canteen, {{price|one plate of nasi lemak costs RM 4.50}}. {{p|Mei}} buys {{qty|3 plates}}. Write a program that {{ask|asks how many plates the customer buys}}, {{calc|calculates the total price}}, and {{show|prints the total}}.',
+  tags:{price:'fixed',p:'none',qty:'input',ask:'input',calc:'calc',show:'output'},
+  why:{price:'The price is the same for everybody: fixed value.',p:'The name is not needed.',qty:'3 is only Mei’s choice. The next customer buys another number: input.',ask:'“asks” = input.',calc:'“calculates the total” = calculation: total = plates × price.',show:'“prints” = output.'},
+  plan:[['number of plates','plates','int','input','3'],['price of one plate','price','double','fixed','4.50'],['total to pay','total','double','result','13.5']],
+  body:['    int plates;','    double price = 4.50;','    cout << "How many plates? ";','    cin >> plates;','    double total = plates * price;','    cout << "Total: RM " << total << endl;'],
+  tagOf:['input','fixed','input','input','calc','output'],
+  blocks:[['Boxes','One box for the input, one for the fixed price (it has decimals: double).',[0,1]],['Ask','Ask, then read into plates.',[2,3]],['Process','The calculation, stored in a new box total.',[4]],['Print','Show the result.',[5]]],
+  notes:['An empty box for the number of plates (whole number).','A box for the price, filled now with 4.50 (decimal: double).','Ask the question.','Read the number typed by the user into plates.','Multiply and keep the answer in a new box called total.','Print the total. cout does not print the useless 0: 13.50 shows as 13.5.'],
+  inputs:[['plates','Plates',3]],tests:[3,1,10],
+  run(I){const T=tracer();T.at(4);T.at(5);T.v.plates='?';T.at(6);T.v.price=4.5;T.at(7);T.print('How many plates? ');T.at(8);T.v.plates=I.plates;T.echo(I.plates);T.at(9,`plates * price  →  ${I.plates} * 4.5  →  ${num(I.plates*4.5)}`);T.v.total=num(I.plates*4.5);T.at(10);T.print(`Total: RM ${num(I.plates*4.5)}\n`);T.at(11);return T.S},
+  twist:'Add a drink: the customer also buys some cups of teh tarik at RM 1.80 each. Print the new total.',
+  twistCode:['    int plates, cups;','    double price = 4.50, teh = 1.80;','    cout << "Plates and cups? ";','    cin >> plates >> cups;','    double total = plates * price + cups * teh;','    cout << "Total: RM " << total << endl;']},
+ {id:'bus',title:'The bus ticket',kind:'Decision + calculation',
+  story:'{{full|A bus ticket costs RM 2.00}}. {{rule|Children under 12 pay half price}}. {{kid|Sara is 9}}. Write a program that {{ask|asks the passenger’s age}}, {{decide|finds the right price}}, and {{show|prints the price of the ticket}}.',
+  tags:{full:'fixed',rule:'decision',kid:'input',ask:'input',decide:'calc',show:'output'},
+  why:{full:'RM 2.00 is the same for everyone: fixed value.',rule:'“under 12” is a condition: if (age < 12). Half price is what happens inside it.',kid:'9 is Sara’s age. It changes for every passenger: input.',ask:'“asks” = input.',decide:'Finding the price means calculating it: price = price / 2 for children.',show:'“prints” = output.'},
+  plan:[['the passenger’s age','age','int','input','9'],['the ticket price','price','double','fixed','2.00 (then maybe 1.00)']],
+  body:['    int age;','    double price = 2.00;','    cout << "Age: ";','    cin >> age;','    if (age < 12) {','        price = price / 2;','    }','    cout << "Ticket: RM " << price << endl;'],
+  tagOf:['input','fixed','input','input','decision','calc','decision','output'],
+  blocks:[['Boxes','The age (input) and the price, which starts at the full price.',[0,1]],['Ask','Read the age.',[2,3]],['Process','Only for children: halve the price.',[4,5,6]],['Print','One cout for everybody.',[7]]],
+  notes:['An empty box for the age.','The price box starts with the full price 2.00.','Ask the age.','Read it into age.','The decision: is the passenger under 12?','Only for children: replace price by half of it.','End of the if. Adults skip it and keep 2.00.','Print the price, whatever it is now.'],
+  inputs:[['age','Age',9]],tests:[9,12,30],
+  run(I){const T=tracer();T.at(4);T.at(5);T.v.age='?';T.at(6);T.v.price=2;T.at(7);T.print('Age: ');T.at(8);T.v.age=I.age;T.echo(I.age);const c=I.age<12;T.at(9,`age < 12  →  ${I.age} < 12  →  <b class="${c?'t':'f'}">${c}</b>`);
+    if(c){T.at(10);T.v.price=1}T.at(12);T.print(`Ticket: RM ${num(T.v.price)}\n`);T.at(13);return T.S},
+  twist:'Seniors aged 60 and over also pay half price. Change the condition.',
+  twistCode:['    int age;','    double price = 2.00;','    cout << "Age: ";','    cin >> age;','    if (age < 12 || age >= 60) {','        price = price / 2;','    }','    cout << "Ticket: RM " << price << endl;']},
+ {id:'shop',title:'The shop discount',kind:'Decision + calculation',
+  story:'In a shop, {{rule|if you spend more than RM 100}}, you get {{disc|a 10% discount}}. {{p|Ravi}} spends {{amt|RM 150}}. Write a program that {{ask|asks the amount spent}}, {{calc|applies the discount when needed}}, and {{show|prints the amount to pay}}.',
+  tags:{rule:'decision',disc:'fixed',p:'none',amt:'input',ask:'input',calc:'calc',show:'output'},
+  why:{rule:'“if … more than RM 100” = a decision: if (amount > 100).',disc:'10% is the same for everyone: fixed value (0.10).',p:'The name is not needed.',amt:'RM 150 is only Ravi’s amount: input.',ask:'“asks” = input.',calc:'Applying 10% off is a calculation: amount − amount × 0.10.',show:'“prints” = output.'},
+  plan:[['amount spent','amount','double','input','150'],['amount to pay','pay','double','result','135'],['discount rate','(written: 0.10)','double','fixed','0.10']],
+  body:['    double amount;','    cout << "Amount spent: RM ";','    cin >> amount;','    double pay = amount;','    if (amount > 100) {','        pay = amount - amount * 0.10;','    }','    cout << "To pay: RM " << pay << endl;'],
+  tagOf:['input','input','input','calc','decision','calc','decision','output'],
+  blocks:[['Boxes','The amount (money has decimals: double).',[0]],['Ask','Read the amount.',[1,2]],['Process','Start with pay = amount, then take 10% off only when amount > 100.',[3,4,5,6]],['Print','Show pay.',[7]]],
+  notes:['An empty box for the amount (decimal).','Ask the amount.','Read it.','Start with no discount: pay is the same as amount.','The decision: more than 100?','Take 10% off: 150 − 15 = 135.','End of the if.','Print what the customer pays.'],
+  inputs:[['amount','Amount (RM)',150]],tests:[150,100,80],
+  run(I){const T=tracer();T.at(4);T.at(5);T.v.amount='?';T.at(6);T.print('Amount spent: RM ');T.at(7);T.v.amount=num(I.amount);T.echo(I.amount);T.at(8);T.v.pay=num(I.amount);const c=I.amount>100;T.at(9,`amount > 100  →  ${num(I.amount)} > 100  →  <b class="${c?'t':'f'}">${c}</b>`);
+    let pay=I.amount;if(c){pay=I.amount-I.amount*0.10;T.at(10,`amount - amount * 0.10  →  ${num(I.amount)} - ${num(I.amount*0.1)}  →  ${num(pay)}`);T.v.pay=num(pay)}T.at(12);T.print(`To pay: RM ${num(pay)}\n`);T.at(13);return T.S},
+  twist:'Spending more than RM 300 now gives 20% off (and more than RM 100 still gives 10%). Use else if.',
+  twistCode:['    double amount;','    cout << "Amount spent: RM ";','    cin >> amount;','    double pay = amount;','    if (amount > 300) {','        pay = amount - amount * 0.20;','    } else if (amount > 100) {','        pay = amount - amount * 0.10;','    }','    cout << "To pay: RM " << pay << endl;']},
+ {id:'grade',title:'The grade',kind:'Many decisions',
+  story:'The lecturer gives {{a|A for 80 and above}}, {{b|B for 65 to 79}}, {{c|C for 50 to 64}} and {{f|F below 50}}. {{p|Kumar}} has {{mark|72}}. Write a program that {{ask|reads a mark}} and {{show|prints the grade}}.',
+  tags:{a:'decision',b:'decision',c:'decision',f:'decision',p:'none',mark:'input',ask:'input',show:'output'},
+  why:{a:'A condition: mark >= 80.',b:'A condition: mark >= 65 (we already know it is below 80).',c:'A condition: mark >= 50.',f:'What is left: else.',p:'The name is not needed.',mark:'72 is Kumar’s mark only: input.',ask:'“reads” = input.',show:'“prints” = output.'},
+  plan:[['the mark','mark','int','input','72']],
+  body:['    int mark;','    cout << "Mark: ";','    cin >> mark;','    if (mark >= 80) {','        cout << "Grade A" << endl;','    } else if (mark >= 65) {','        cout << "Grade B" << endl;','    } else if (mark >= 50) {','        cout << "Grade C" << endl;','    } else {','        cout << "Grade F" << endl;','    }'],
+  tagOf:['input','input','input','decision','output','decision','output','decision','output','decision','output','decision'],
+  blocks:[['Boxes','Only one input: the mark.',[0]],['Ask','Read the mark.',[1,2]],['Process','Test from the highest grade down. The first true check wins; the others are skipped.',[3,5,7,9,11]],['Print','One message per grade.',[4,6,8,10]]],
+  notes:['An empty box for the mark.','Ask.','Read the mark.','First check: 80 or more?','Grade A.','Only if the first check was false: 65 or more?','Grade B.','Only if both were false: 50 or more?','Grade C.','Nothing was true.','Grade F.','End of the chain.'],
+  inputs:[['mark','Mark',72]],tests:[72,85,50,30],
+  run(I){const T=tracer();const m=I.mark;T.at(4);T.at(5);T.v.mark='?';T.at(6);T.print('Mark: ');T.at(7);T.v.mark=m;T.echo(m);
+    const ck=(l,t,v)=>T.at(l,`${t.replace('X',m)}  →  <b class="${v?'t':'f'}">${v}</b>`);
+    ck(8,'mark >= 80  →  X >= 80',m>=80);if(m>=80){T.at(9);T.print('Grade A\n')}else{ck(10,'mark >= 65  →  X >= 65',m>=65);if(m>=65){T.at(11);T.print('Grade B\n')}else{ck(12,'mark >= 50  →  X >= 50',m>=50);if(m>=50){T.at(13);T.print('Grade C\n')}else{T.at(14);T.at(15);T.print('Grade F\n')}}}
+    T.at(17);T.at(18);return T.S},
+  twist:'Marks must be between 0 and 100. Print “Invalid mark” for anything else, before giving a grade.',
+  twistCode:['    int mark;','    cout << "Mark: ";','    cin >> mark;','    if (mark < 0 || mark > 100) {','        cout << "Invalid mark" << endl;','    } else if (mark >= 80) {','        cout << "Grade A" << endl;','    } else if (mark >= 65) {','        cout << "Grade B" << endl;','    } else if (mark >= 50) {','        cout << "Grade C" << endl;','    } else {','        cout << "Grade F" << endl;','    }']},
+ {id:'save',title:'Saving for a phone',kind:'Repeat (while)',
+  story:'{{p|Mei}} wants a phone that costs {{target|RM 60}}. She {{save|saves RM 10 every week}}. Write a program that {{ask|asks the price of the phone}}, {{loop|keeps adding RM 10 until she has enough}}, {{count|counts the weeks}}, and {{show|prints how many weeks she needs}}.',
+  tags:{p:'none',target:'input',save:'fixed',ask:'input',loop:'loop',count:'calc',show:'output'},
+  why:{p:'The name is not needed.',target:'RM 60 is this phone only: another phone has another price. Input.',save:'RM 10 every week is the rule: fixed value. “every week” also hints at a repeat.',ask:'“asks” = input.',loop:'“keeps … until” = repeat: while (saved < target).',count:'Counting = a calculation done each turn: weeks = weeks + 1.',show:'“prints” = output.'},
+  plan:[['phone price','target','int','input','60'],['money saved','saved','int','result','starts at 0'],['number of weeks','weeks','int','result','starts at 0'],['saving per week','(written: 10)','int','fixed','10']],
+  body:['    int target;','    int saved = 0;','    int weeks = 0;','    cout << "Phone price: RM ";','    cin >> target;','    while (saved < target) {','        saved = saved + 10;','        weeks = weeks + 1;','    }','    cout << "Weeks needed: " << weeks << endl;'],
+  tagOf:['input','calc','calc','input','input','loop','calc','calc','loop','output'],
+  blocks:[['Boxes','The input, and two counters that start at 0.',[0,1,2]],['Ask','Read the price.',[3,4]],['Process','Repeat while she does not have enough: add 10, count one week.',[5,6,7,8]],['Print','After the loop, print the weeks.',[9]]],
+  notes:['An empty box for the price.','Money saved so far: 0 at the start.','Weeks counted so far: 0.','Ask the price.','Read it.','Check: not enough money yet? Then one more turn.','One week of saving.','Count that week.','Back up to the while line.','The loop is over: print the answer.'],
+  inputs:[['target','Price (RM)',60]],tests:[60,35,10],
+  run(I){const T=tracer();const t=I.target;T.at(4);T.at(5);T.v.target='?';T.at(6);T.v.saved=0;T.at(7);T.v.weeks=0;T.at(8);T.print('Phone price: RM ');T.at(9);T.v.target=t;T.echo(t);
+    let g=0;while(true){const c=T.v.saved<t;T.at(10,`saved < target  →  ${T.v.saved} < ${t}  →  <b class="${c?'t':'f'}">${c}</b>`);if(!c||g++>60)break;T.at(11);T.v.saved+=10;T.at(12);T.v.weeks+=1}
+    T.at(14);T.print(`Weeks needed: ${T.v.weeks}\n`);T.at(15);return T.S},
+  twist:'Mei now saves RM 15 a week, and her grandmother gives her RM 20 at the start. Change the program.',
+  twistCode:['    int target;','    int saved = 20;','    int weeks = 0;','    cout << "Phone price: RM ";','    cin >> target;','    while (saved < target) {','        saved = saved + 15;','        weeks = weeks + 1;','    }','    cout << "Weeks needed: " << weeks << endl;']},
+ {id:'table',title:'The times table',kind:'Repeat (for)',
+  story:'{{p|A primary school pupil}} must learn {{t|the times table of a number}}, {{range|from 1 to 10}}. Write a program that {{ask|asks the number}} and {{show|prints each line, like 7 x 1 = 7}}.',
+  tags:{p:'none',t:'calc',range:'loop',ask:'input',show:'output'},
+  why:{p:'Not needed.',t:'Each line is a multiplication: n × i.',range:'“from 1 to 10” = repeat a known number of times: for (int i = 1; i <= 10; i++).',ask:'“asks” = input.',show:'“prints each line” = cout inside the loop.'},
+  plan:[['the number','n','int','input','7'],['the counter 1 to 10','i','int','result','1, 2, … 10']],
+  body:['    int n;','    cout << "Number: ";','    cin >> n;','    for (int i = 1; i <= 10; i++) {','        cout << n << " x " << i << " = " << n * i << endl;','    }'],
+  tagOf:['input','input','input','loop','output','loop'],
+  blocks:[['Boxes','The number to multiply.',[0]],['Ask','Read it.',[1,2]],['Process','Repeat 10 times with i = 1, 2, …, 10.',[3,5]],['Print','Inside the loop: one line each turn.',[4]]],
+  notes:['An empty box for the number.','Ask.','Read it.','The loop: i starts at 1, runs while i <= 10, and grows by 1 each turn.','Print one line: n x i = n*i.','Back to the for line.'],
+  inputs:[['n','Number',7]],tests:[7,3,12],
+  run(I){const T=tracer();const n=I.n;T.at(4);T.at(5);T.v.n='?';T.at(6);T.print('Number: ');T.at(7);T.v.n=n;T.echo(n);
+    for(let i=1;;i++){const c=i<=10;T.at(8,`${i===1?'start: i = 1':'i++  →  i = '+i}\ni <= 10  →  ${i} <= 10  →  <b class="${c?'t':'f'}">${c}</b>`);if(!c){delete T.v.i;break}T.v.i=i;T.at(9);T.print(`${n} x ${i} = ${n*i}\n`)}
+    T.at(11);T.at(12);return T.S},
+  twist:'Print only the even lines (2, 4, 6, 8, 10). Hint: change how i grows.',
+  twistCode:['    int n;','    cout << "Number: ";','    cin >> n;','    for (int i = 2; i <= 10; i = i + 2) {','        cout << n << " x " << i << " = " << n * i << endl;','    }']}
+ ,{id:'team',title:'Even or odd team',kind:'Decision with %',
+  story:'{{p|A teacher}} splits the class into two teams. {{rule|Students with an even number go to team Blue, the others go to team Red}}. {{ex|Lina has number 17}}. Write a program that {{ask|asks a student’s number}}, {{check|checks if it is even}}, and {{show|prints the team}}.',
+  tags:{p:'none',rule:'decision',ex:'input',ask:'input',check:'decision',show:'output'},
+  why:{p:'Not needed by the program.',rule:'“even … the others” = a decision with two paths.',ex:'17 is only Lina’s number: input.',ask:'“asks” = input.',check:'Even means: the remainder of number ÷ 2 is 0. In C++: number % 2 == 0.',show:'“prints” = output.'},
+  plan:[['the student’s number','number','int','input','17']],
+  body:['    int number;','    cout << "Your number: ";','    cin >> number;','    if (number % 2 == 0) {','        cout << "Team Blue" << endl;','    } else {','        cout << "Team Red" << endl;','    }'],
+  tagOf:['input','input','input','decision','output','decision','output','decision'],
+  blocks:[['Boxes','One whole number.',[0]],['Ask','Read it.',[1,2]],['Process','% gives the remainder. Remainder 0 when dividing by 2 = even.',[3,5,7]],['Print','One team on each path.',[4,6]]],
+  notes:['An empty box for the number.','Ask.','Read it.','number % 2 is the remainder of number ÷ 2. If it is 0, the number is even.','Even: team Blue.','Otherwise…','…odd: team Red.','End of the if / else.'],
+  inputs:[['number','Number',17]],tests:[17,8,0],
+  run(I){const T=tracer();const n=I.number;T.at(4);T.at(5);T.v.number='?';T.at(6);T.print('Your number: ');T.at(7);T.v.number=n;T.echo(n);const r=n%2,c=r===0;
+    T.at(8,`number % 2 == 0  →  ${n} % 2 == 0  →  ${r} == 0  →  <b class="${c?'t':'f'}">${c}</b>`);if(c){T.at(9);T.print('Team Blue\n')}else{T.at(10);T.at(11);T.print('Team Red\n')}T.at(12);T.at(13);return T.S},
+  twist:'Make three teams: remainder 0 when dividing by 3 → Blue, remainder 1 → Red, remainder 2 → Green.',
+  twistCode:['    int number;','    cout << "Your number: ";','    cin >> number;','    if (number % 3 == 0) {','        cout << "Team Blue" << endl;','    } else if (number % 3 == 1) {','        cout << "Team Red" << endl;','    } else {','        cout << "Team Green" << endl;','    }']}
+ ,{id:'temp',title:'Celsius to Fahrenheit',kind:'Calculation',
+  story:'A weather app shows {{c|the temperature in °C}}, but {{p|a tourist from the USA}} only understands °F. {{rule|The formula is F = C × 9 / 5 + 32}}. Write a program that {{ask|reads a temperature in °C}}, {{calc|converts it}}, and {{show|prints both temperatures}}.',
+  tags:{c:'input',p:'none',rule:'calc',ask:'input',calc:'calc',show:'output'},
+  why:{c:'The temperature changes every day: input.',p:'Not needed.',rule:'A formula = a calculation. 9, 5 and 32 are fixed values inside it.',ask:'“reads” = input.',calc:'“converts” = the calculation.',show:'“prints” = output.'},
+  plan:[['temperature in °C','c','double','input','30'],['temperature in °F','f','double','result','86']],
+  body:['    double c;','    cout << "Temperature in C: ";','    cin >> c;','    double f = c * 9 / 5 + 32;','    cout << c << " C = " << f << " F" << endl;'],
+  tagOf:['input','input','input','calc','output'],
+  blocks:[['Boxes','A temperature can have decimals: double.',[0]],['Ask','Read it.',[1,2]],['Process','Copy the formula: × is *, ÷ is /.',[3]],['Print','Print both values.',[4]]],
+  notes:['An empty box for the °C temperature (decimal).','Ask.','Read it.','The formula. C++ does * and / before +, like in maths.','Print both temperatures.'],
+  inputs:[['c','°C',30,'d']],tests:[30,37.5,0],
+  run(I){const T=tracer();const c=I.c,f=c*9/5+32;T.at(4);T.at(5);T.v.c='?';T.at(6);T.print('Temperature in C: ');T.at(7);T.v.c=num(c);T.echo(num(c));T.at(8,`c * 9 / 5 + 32  →  ${num(c)} * 9 / 5 + 32  →  ${num(f)}`);T.v.f=num(f);T.at(9);T.print(`${num(c)} C = ${num(f)} F\n`);T.at(10);return T.S},
+  twist:'Do the opposite: read °F and print °C, with C = (F − 32) × 5 / 9.',
+  twistCode:['    double f;','    cout << "Temperature in F: ";','    cin >> f;','    double c = (f - 32) * 5 / 9;','    cout << f << " F = " << c << " C" << endl;']}
+ ,{id:'taxi',title:'The taxi fare',kind:'Calculation',
+  story:'A taxi ride costs {{start|RM 3.00 to start}} plus {{km|RM 1.20 for each kilometre}}. {{p|Hafiz}} travels {{dist|8 km}}. Write a program that {{ask|asks the distance}}, {{calc|calculates the fare}}, and {{show|prints it}}.',
+  tags:{start:'fixed',km:'fixed',p:'none',dist:'input',ask:'input',calc:'calc',show:'output'},
+  why:{start:'Same for every ride: fixed value.',km:'Same for every ride: fixed value.',p:'Not needed.',dist:'8 km is only this ride: input.',ask:'“asks” = input.',calc:'fare = 3.00 + 1.20 × km.',show:'“prints” = output.'},
+  plan:[['distance','km','double','input','8'],['fare','fare','double','result','12.6']],
+  body:['    double km;','    cout << "Distance (km): ";','    cin >> km;','    double fare = 3.00 + 1.20 * km;','    cout << "Fare: RM " << fare << endl;'],
+  tagOf:['input','input','input','calc','output'],
+  blocks:[['Boxes','A distance can have decimals.',[0]],['Ask','Read it.',[1,2]],['Process','Start price + price per km × km.',[3]],['Print','Print the fare.',[4]]],
+  notes:['An empty box for the distance (decimal).','Ask.','Read it.','Multiplication first, then the addition.','Print the fare.'],
+  inputs:[['km','Distance (km)',8,'d']],tests:[8,2.5,20],
+  run(I){const T=tracer();const k=I.km,f=3+1.2*k;T.at(4);T.at(5);T.v.km='?';T.at(6);T.print('Distance (km): ');T.at(7);T.v.km=num(k);T.echo(num(k));T.at(8,`3.00 + 1.20 * km  →  3 + 1.2 * ${num(k)}  →  ${num(f)}`);T.v.fare=num(f);T.at(9);T.print(`Fare: RM ${num(f)}\n`);T.at(10);return T.S},
+  twist:'The minimum fare is RM 5.00. If the fare is smaller, the customer pays RM 5.00.',
+  twistCode:['    double km;','    cout << "Distance (km): ";','    cin >> km;','    double fare = 3.00 + 1.20 * km;','    if (fare < 5.00) {','        fare = 5.00;','    }','    cout << "Fare: RM " << fare << endl;']}
+ ,{id:'pin',title:'The ATM PIN',kind:'Decision with ==',
+  story:'A bank card has {{pin|the secret PIN 4321}}. {{p|A user}} types {{try|1234}}. Write a program that {{ask|asks the PIN}}, {{check|compares it with the secret PIN}}, and {{show|prints “Access granted” or “Wrong PIN”}}.',
+  tags:{pin:'fixed',p:'none',try:'input',ask:'input',check:'decision',show:'output'},
+  why:{pin:'The secret PIN is stored in the program: fixed value.',p:'Not needed.',try:'What the user types changes every time: input.',ask:'“asks” = input.',check:'“compares” = a decision with == (two = signs).',show:'“prints” = output.'},
+  plan:[['the PIN typed','pin','int','input','1234'],['the secret PIN','(written: 4321)','int','fixed','4321']],
+  body:['    int pin;','    cout << "Enter PIN: ";','    cin >> pin;','    if (pin == 4321) {','        cout << "Access granted" << endl;','    } else {','        cout << "Wrong PIN" << endl;','    }'],
+  tagOf:['input','input','input','decision','output','decision','output','decision'],
+  blocks:[['Boxes','One box for what the user types.',[0]],['Ask','Read it.',[1,2]],['Process','== asks “is it equal?”. A single = would put 4321 into pin!',[3,5,7]],['Print','One message on each path.',[4,6]]],
+  notes:['An empty box for the PIN typed.','Ask.','Read it.','== compares. It does not change pin.','Equal: let the user in.','Otherwise…','…refuse.','End of the if / else.'],
+  inputs:[['pin','PIN',1234]],tests:[1234,4321],
+  run(I){const T=tracer();const p=I.pin,c=p===4321;T.at(4);T.at(5);T.v.pin='?';T.at(6);T.print('Enter PIN: ');T.at(7);T.v.pin=p;T.echo(p);T.at(8,`pin == 4321  →  ${p} == 4321  →  <b class="${c?'t':'f'}">${c}</b>`);if(c){T.at(9);T.print('Access granted\n')}else{T.at(10);T.at(11);T.print('Wrong PIN\n')}T.at(12);T.at(13);return T.S},
+  twist:'Give the user 3 tries. After 3 wrong PINs, print “Card blocked”. (Use a while loop.)',
+  twistCode:['    int pin;','    int tries = 1;','    cout << "Enter PIN: ";','    cin >> pin;','    while (pin != 4321 && tries < 3) {','        tries = tries + 1;','        cout << "Wrong PIN, try again: ";','        cin >> pin;','    }','    if (pin == 4321) {','        cout << "Access granted" << endl;','    } else {','        cout << "Card blocked" << endl;','    }']}
+ ,{id:'phone',title:'The cheaper shop',kind:'Two inputs + decision',
+  story:'{{p|Siti}} compares the price of a phone in two shops: {{a|shop A sells it for RM 899}} and {{b|shop B for RM 849}}. Write a program that {{ask|reads the two prices}}, {{check|finds the cheaper shop}}, {{diff|calculates how much she saves}}, and {{show|prints which shop to choose}}.',
+  tags:{p:'none',a:'input',b:'input',ask:'input',check:'decision',diff:'calc',show:'output'},
+  why:{p:'Not needed.',a:'Prices change from phone to phone: input.',b:'Second input.',ask:'Two values to read: two variables in one cin.',check:'“cheaper” = compare: if (a < b).',diff:'The saving is a subtraction.',show:'“prints” = output.'},
+  plan:[['price in shop A','a','double','input','899'],['price in shop B','b','double','input','849']],
+  body:['    double a, b;','    cout << "Price at shop A and shop B: ";','    cin >> a >> b;','    if (a < b) {','        cout << "Choose shop A, save RM " << b - a << endl;','    } else {','        cout << "Choose shop B, save RM " << a - b << endl;','    }'],
+  tagOf:['input','input','input','decision','output','decision','output','decision'],
+  blocks:[['Boxes','Two prices, declared on one line.',[0]],['Ask','One cin can read several values: cin >> a >> b.',[1,2]],['Process','Compare the two prices.',[3,5,7]],['Print','Print the shop and the saving (calculated inside cout).',[4,6]]],
+  notes:['Two empty boxes for decimals.','Ask for both prices.','Read the first value into a, the second into b.','Is A cheaper?','Yes: shop A, saving b − a.','Otherwise…','…shop B, saving a − b.','End of the if / else.'],
+  inputs:[['a','Shop A',899],['b','Shop B',849]],tests:[[899,849],[500,650],[300,300]],
+  run(I){const T=tracer();const a=I.a,b=I.b,c=a<b;T.at(4);T.at(5);T.v.a='?';T.v.b='?';T.at(6);T.print('Price at shop A and shop B: ');T.at(7);T.v.a=num(a);T.v.b=num(b);T.echo(num(a)+' '+num(b));T.at(8,`a < b  →  ${num(a)} < ${num(b)}  →  <b class="${c?'t':'f'}">${c}</b>`);
+    if(c){T.at(9);T.print(`Choose shop A, save RM ${num(b-a)}\n`)}else{T.at(10);T.at(11);T.print(`Choose shop B, save RM ${num(a-b)}\n`)}T.at(12);T.at(13);return T.S},
+  twist:'When both prices are equal, print “Same price, choose any shop”.',
+  twistCode:['    double a, b;','    cout << "Price at shop A and shop B: ";','    cin >> a >> b;','    if (a < b) {','        cout << "Choose shop A, save RM " << b - a << endl;','    } else if (b < a) {','        cout << "Choose shop B, save RM " << a - b << endl;','    } else {','        cout << "Same price, choose any shop" << endl;','    }']}
+ ,{id:'avg',title:'The quiz average',kind:'Loop + input + total',
+  story:'A quiz has {{n|3 students}}. {{p|The lecturer}} types {{marks|each mark one by one: 70, 85 and 60}}. Write a program that {{loop|reads the 3 marks with a loop}}, {{calc|adds them up}}, and {{show|prints the average}}.',
+  tags:{n:'fixed',p:'none',marks:'input',loop:'loop',calc:'calc',show:'output'},
+  why:{n:'3 students: the loop runs 3 times. Fixed value.',p:'Not needed.',marks:'The marks change for every quiz: input.',loop:'“one by one … with a loop” = for (int i = 1; i <= 3; i++).',calc:'Adding up = a total that grows each turn.',show:'“prints” = output.'},
+  plan:[['one mark','mark','int','input','70, then 85, then 60'],['the total','total','int','result','starts at 0'],['the average','(calculated: total / 3.0)','double','result','71.6667']],
+  body:['    int mark;','    int total = 0;','    for (int i = 1; i <= 3; i++) {','        cout << "Mark " << i << ": ";','        cin >> mark;','        total = total + mark;','    }','    cout << "Average: " << total / 3.0 << endl;'],
+  tagOf:['input','calc','loop','input','input','calc','loop','output'],
+  blocks:[['Boxes','One box for the mark (reused each turn) and a total that starts at 0.',[0,1]],['Ask + Process','The loop: ask, read, add. 3 times.',[2,3,4,5,6]],['Print','After the loop, divide by 3.0 to keep the decimals.',[7]]],
+  notes:['An empty box for one mark. Each turn puts a new mark in it.','The total starts at 0.','Repeat 3 times, with i = 1, 2, 3.','Ask for mark number i.','Read the mark (the old one is replaced).','Add it to the total.','Back to the for line.','total / 3.0 gives decimals. total / 3 would cut them.'],
+  inputs:[['m1','Mark 1',70],['m2','Mark 2',85],['m3','Mark 3',60]],tests:[[70,85,60],[50,50,51],[100,90,80]],
+  run(I){const T=tracer();const M=[I.m1,I.m2,I.m3];T.at(4);T.at(5);T.v.mark='?';T.at(6);T.v.total=0;
+    for(let i=1;;i++){const c=i<=3;T.at(7,`${i===1?'start: i = 1':'i++  →  i = '+i}\ni <= 3  →  ${i} <= 3  →  <b class="${c?'t':'f'}">${c}</b>`);if(!c){delete T.v.i;break}T.v.i=i;T.at(8);T.print(`Mark ${i}: `);T.at(9);T.v.mark=M[i-1];T.echo(M[i-1]);T.at(10,`total + mark  →  ${T.v.total} + ${M[i-1]}  →  ${T.v.total+M[i-1]}`);T.v.total+=M[i-1]}
+    T.at(12,`total / 3.0  →  ${T.v.total} / 3.0  →  ${num(T.v.total/3)}`);T.print(`Average: ${num(T.v.total/3)}\n`);T.at(13);return T.S},
+  twist:'Also print the highest mark. (Hint: a box best that starts at 0 and changes when a mark is bigger.)',
+  twistCode:['    int mark;','    int total = 0;','    int best = 0;','    for (int i = 1; i <= 3; i++) {','        cout << "Mark " << i << ": ";','        cin >> mark;','        total = total + mark;','        if (mark > best) best = mark;','    }','    cout << "Average: " << total / 3.0 << endl;','    cout << "Highest: " << best << endl;']}
+ ,{id:'rocket',title:'The rocket countdown',kind:'Loop going down',
+  story:'Before {{event|a rocket launch}}, the screen counts down {{from|from a starting number}} {{to|to 1}}, then {{show|shows “Lift off!”}}. Write a program that {{ask|asks the starting number}} and {{loop|prints the countdown, one number per line}}.',
+  tags:{event:'none',from:'input',to:'fixed',show:'output',ask:'input',loop:'loop'},
+  why:{event:'The story, not the program.',from:'The start can be 5, 10, 3…: input.',to:'Always 1: fixed value (the loop stops after 1).',show:'Printed once, after the loop.',ask:'“asks” = input.',loop:'“counts down” = a loop where i goes down: i--.'},
+  plan:[['starting number','start','int','input','5'],['the counter','i','int','result','5, 4, 3, 2, 1']],
+  body:['    int start;','    cout << "Start from: ";','    cin >> start;','    for (int i = start; i >= 1; i--) {','        cout << i << endl;','    }','    cout << "Lift off!" << endl;'],
+  tagOf:['input','input','input','loop','output','loop','output'],
+  blocks:[['Boxes','The starting number.',[0]],['Ask','Read it.',[1,2]],['Process','i starts at start and goes down by 1 while i >= 1.',[3,5]],['Print','One number each turn, then Lift off! after the loop.',[4,6]]],
+  notes:['An empty box for the start.','Ask.','Read it.','i starts at start, the loop runs while i >= 1, and i-- takes 1 away each turn.','Print the current number.','Back to the for line.','After the loop: Lift off!'],
+  inputs:[['start','Start',5]],tests:[5,3,1],
+  run(I){const T=tracer();const s=I.start;T.at(4);T.at(5);T.v.start='?';T.at(6);T.print('Start from: ');T.at(7);T.v.start=s;T.echo(s);
+    for(let i=s,first=true;;i--,first=false){const c=i>=1;T.at(8,`${first?'start: i = '+s:'i--  →  i = '+i}\ni >= 1  →  ${i} >= 1  →  <b class="${c?'t':'f'}">${c}</b>`);if(!c||s-i>50){delete T.v.i;break}T.v.i=i;T.at(9);T.print(`${i}\n`)}
+    T.at(11);T.print('Lift off!\n');T.at(12);return T.S},
+  twist:'Write the same countdown with a while loop instead of for.',
+  twistCode:['    int start;','    cout << "Start from: ";','    cin >> start;','    int i = start;','    while (i >= 1) {','        cout << i << endl;','        i--;','    }','    cout << "Lift off!" << endl;']}
+ ,{id:'atm',title:'The ATM withdrawal',kind:'Several rules',
+  story:'{{p|Zul}} has {{bal|RM 500 in his account}}. {{rule1|He cannot take more than he has}}, and {{rule2|the ATM only gives multiples of RM 10}}. He asks for {{amt|RM 120}}. Write a program that {{ask|reads the amount}}, {{check|checks both rules}}, {{calc|calculates the new balance}}, and {{show|prints a message}}.',
+  tags:{p:'none',bal:'fixed',rule1:'decision',rule2:'decision',amt:'input',ask:'input',check:'decision',calc:'calc',show:'output'},
+  why:{p:'Not needed.',bal:'For this exercise the balance is set in the program: fixed starting value (it can change later).',rule1:'A condition: amount > balance → refuse.',rule2:'A condition with %: amount % 10 != 0 → refuse.',amt:'The amount changes each time: input.',ask:'“reads” = input.',check:'Two rules = if … else if … else.',calc:'New balance = balance − amount.',show:'“prints” = output.'},
+  plan:[['money in the account','balance','int','fixed','500'],['amount asked','amount','int','input','120']],
+  body:['    int balance = 500;','    int amount;','    cout << "Amount: RM ";','    cin >> amount;','    if (amount > balance) {','        cout << "Not enough money" << endl;','    } else if (amount % 10 != 0) {','        cout << "Only multiples of RM 10" << endl;','    } else {','        balance = balance - amount;','        cout << "New balance: RM " << balance << endl;','    }'],
+  tagOf:['fixed','input','input','input','decision','output','decision','output','decision','calc','output','decision'],
+  blocks:[['Boxes','The balance (starts at 500) and the amount asked.',[0,1]],['Ask','Read the amount.',[2,3]],['Process','Check rule 1, then rule 2. Only if both are OK, take the money.',[4,6,8,9,11]],['Print','A message for each case.',[5,7,10]]],
+  notes:['The balance box starts at 500.','An empty box for the amount.','Ask.','Read it.','Rule 1: more than the balance?','Refuse.','Rule 2: is there a remainder when dividing by 10? != means “not equal”.','Refuse.','Both rules are OK.','Take the money out of the balance.','Show the new balance.','End of the chain.'],
+  inputs:[['amount','Amount (RM)',120]],tests:[120,700,55],
+  run(I){const T=tracer();const a=I.amount;T.at(4);T.at(5);T.v.balance=500;T.at(6);T.v.amount='?';T.at(7);T.print('Amount: RM ');T.at(8);T.v.amount=a;T.echo(a);
+    const c1=a>500;T.at(9,`amount > balance  →  ${a} > 500  →  <b class="${c1?'t':'f'}">${c1}</b>`);
+    if(c1){T.at(10);T.print('Not enough money\n')}else{const r=a%10,c2=r!==0;T.at(11,`amount % 10 != 0  →  ${a} % 10 != 0  →  ${r} != 0  →  <b class="${c2?'t':'f'}">${c2}</b>`);
+      if(c2){T.at(12);T.print('Only multiples of RM 10\n')}else{T.at(13);T.at(14,`balance - amount  →  500 - ${a}  →  ${500-a}`);T.v.balance=500-a;T.at(15);T.print(`New balance: RM ${500-a}\n`)}}
+    T.at(16);T.at(17);return T.S},
+  twist:'The bank adds a third rule: at most RM 300 per withdrawal.',
+  twistCode:['    int balance = 500;','    int amount;','    cout << "Amount: RM ";','    cin >> amount;','    if (amount > balance) {','        cout << "Not enough money" << endl;','    } else if (amount > 300) {','        cout << "Maximum RM 300" << endl;','    } else if (amount % 10 != 0) {','        cout << "Only multiples of RM 10" << endl;','    } else {','        balance = balance - amount;','        cout << "New balance: RM " << balance << endl;','    }']}
+ ,{id:'fcfs',title:'FCFS waiting times (OS)',kind:'Loop + running total',
+  story:'In an operating system, {{n|3 processes}} arrive at time 0 and {{rule|run one after the other (FCFS)}}. {{p|The lecturer}} gives {{bursts|their burst times: 5, 3 and 8}}. Write a program that {{ask|reads the 3 burst times}}, {{calc|calculates the waiting time of each process}}, and {{show|prints each waiting time and the average}}.',
+  tags:{n:'fixed',rule:'loop',p:'none',bursts:'input',ask:'input',calc:'calc',show:'output'},
+  why:{n:'3 processes: the loop runs 3 times.',rule:'“one after the other” = a loop over the processes.',p:'Not needed.',bursts:'Burst times change for every question: input.',ask:'“reads” = input, inside the loop.',calc:'A process waits for all the bursts before it: a running total.',show:'“prints” = output.'},
+  plan:[['one burst time','burst','int','input','5, then 3, then 8'],['current waiting time','wait','int','result','0, 5, 8'],['sum of waiting times','totalWait','int','result','13']],
+  body:['    int burst;','    int wait = 0;','    int totalWait = 0;','    for (int i = 1; i <= 3; i++) {','        cout << "Burst of P" << i << ": ";','        cin >> burst;','        cout << "P" << i << " waits " << wait << endl;','        totalWait = totalWait + wait;','        wait = wait + burst;','    }','    cout << "Average waiting: " << totalWait / 3.0 << endl;'],
+  tagOf:['input','calc','calc','loop','input','input','output','calc','calc','loop','output'],
+  blocks:[['Boxes','One burst (reused), the current wait and the total of waits.',[0,1,2]],['Ask + Process','For each process: read its burst, print its wait, then add the burst so the next one waits longer.',[3,4,5,6,7,8,9]],['Print','After the loop: the average.',[10]]],
+  notes:['An empty box for one burst time.','The first process waits 0.','The total of waiting times starts at 0.','Repeat for P1, P2, P3.','Ask for this process’s burst.','Read it.','Print how long this process waits.','Add this wait to the total.','The next process waits this burst more.','Back to the for line.','Average = total of waits / 3.0.'],
+  inputs:[['b1','Burst P1',5],['b2','Burst P2',3],['b3','Burst P3',8]],tests:[[5,3,8],[2,4,6],[10,1,1]],
+  run(I){const T=tracer();const B=[I.b1,I.b2,I.b3];T.at(4);T.at(5);T.v.burst='?';T.at(6);T.v.wait=0;T.at(7);T.v.totalWait=0;
+    for(let i=1;;i++){const c=i<=3;T.at(8,`${i===1?'start: i = 1':'i++  →  i = '+i}\ni <= 3  →  ${i} <= 3  →  <b class="${c?'t':'f'}">${c}</b>`);if(!c){delete T.v.i;break}T.v.i=i;
+      T.at(9);T.print(`Burst of P${i}: `);T.at(10);T.v.burst=B[i-1];T.echo(B[i-1]);T.at(11);T.print(`P${i} waits ${T.v.wait}\n`);T.at(12,`totalWait + wait  →  ${T.v.totalWait} + ${T.v.wait}  →  ${T.v.totalWait+T.v.wait}`);T.v.totalWait+=T.v.wait;T.at(13,`wait + burst  →  ${T.v.wait} + ${B[i-1]}  →  ${T.v.wait+B[i-1]}`);T.v.wait+=B[i-1]}
+    T.at(15,`totalWait / 3.0  →  ${T.v.totalWait} / 3.0  →  ${num(T.v.totalWait/3)}`);T.print(`Average waiting: ${num(T.v.totalWait/3)}\n`);T.at(16);return T.S},
+  twist:'Also print the turnaround time of each process (turnaround = wait + burst).',
+  twistCode:['    int burst;','    int wait = 0;','    int totalWait = 0;','    for (int i = 1; i <= 3; i++) {','        cout << "Burst of P" << i << ": ";','        cin >> burst;','        cout << "P" << i << " waits " << wait << ", turnaround " << wait + burst << endl;','        totalWait = totalWait + wait;','        wait = wait + burst;','    }','    cout << "Average waiting: " << totalWait / 3.0 << endl;']}
+];
+// ---------- parts ----------
+const PARTS=[['p1','Part 1 · The process','What a program does'],['pk','Part 2 · Key words','Meaning + C++ syntax'],['p2','Part 3 · The method','Story → code in 5 steps'],['p3','Part 4 · Practise',CASES.length+' real-life cases']];
+$('#parts').innerHTML=PARTS.map(([id,a,b],i)=>`<button role="tab" data-part="${id}" aria-selected="${i===0}"><b>${a}</b><span>${b}</span></button>`).join('');
+$$('[data-part]').forEach(b=>b.onclick=()=>part(b.dataset.part));
+function part(id){$$('[data-part]').forEach(b=>b.setAttribute('aria-selected',b.dataset.part===id));PARTS.forEach(([p])=>$('#'+p).hidden=p!==id);stop();store.set('part',id)}
+// be the computer
+let bcT=[];
+$('#bcRun').onclick=()=>{bcT.forEach(clearTimeout);const a=parseInt($('#bcAge').value,10);if(isNaN(a)){$('#bc1').textContent='Type a whole number first.';return}
+  $('#bcBox').textContent='?';$('#bc2').textContent='…';$('#bc3').textContent='';$('#bc1').textContent='cin >> age; The guard asks…';
+  bcT.push(setTimeout(()=>{$('#bcBox').textContent=a;$('#bcBox').classList.add('flash');$('#bc1').textContent=`The value ${a} goes into the box age.`},700));
+  bcT.push(setTimeout(()=>{$('#bcBox').classList.remove('flash');$('#bc2').innerHTML=`age >= 18 → ${a} >= 18 → <b>${a>=18}</b>`},1700));
+  bcT.push(setTimeout(()=>{$('#bc3').textContent=a>=18?'You can drink.':'Sorry, you cannot drink.'},2700))};
+// skeleton
+const SK=[['#include <iostream>',''],['using namespace std;',''],['',''],['int main() {',''],['    // 1. Boxes: one variable per input','input'],['    // 2. Ask: cout a question, then cin','input'],['    // 3. Process: if / calculation / loop','decision'],['    // 4. Print: cout the answer','output'],['    return 0;',''],['}','']];
+$('#skel').innerHTML=SK.map(([l,t],i)=>`<div class="ln ${t?'t-'+t:''}"><span class="bar"></span><i>${i+1}</i><span>${l.startsWith('    //')?`<span style="color:var(--c);font-weight:600">${esc(l)}</span>`:hl(l)||' '}</span></div>`).join('');
+// [group, term, definition, syntax lines, everyday example]
+const TERMS=[
+ ['Basics','Program','A list of instructions the computer follows, one line after the other, from the top of main to the bottom.',['int main() {','    // instructions here','    return 0;','}'],'A recipe: the cook follows the steps in order.'],
+ ['Basics','Statement','One instruction. In C++ most statements end with a semicolon ;',['cout << "Hi";','age = 18;'],'One sentence in the recipe: “Boil the water.”'],
+ ['Basics','Semicolon ;','The full stop of C++. It tells the computer where one statement ends. Forgetting it is the most common error.',['int age;','cin >> age;'],'The full stop at the end of a sentence.'],
+ ['Basics','Block { }','Curly brackets group several statements together, for example the lines that belong to an if or a loop.',['if (age >= 18) {','    cout << "OK";','    cout << "Welcome";','}'],'A paragraph: the lines inside belong together.'],
+ ['Basics','Comment','A note for humans. The computer ignores it.',['// one-line comment','/* comment on','   several lines */'],'A sticky note on the recipe: “Mum likes it spicy.”'],
+ ['Basics','#include and main','#include brings in ready-made tools (iostream gives cin and cout). main is where every program starts.',['#include <iostream>','using namespace std;','int main() { ... }'],'Taking the tools out of the drawer before you start cooking.'],
+ ['Boxes','Variable','A named box in memory that holds one value. The value can change while the program runs.',['int score;','score = 10;','score = score + 5;   // now 15'],'The score in a game: same name, the number changes.'],
+ ['Boxes','Data type','Tells what kind of value a box can hold, so the computer knows how much space to give it.',['int age = 12;          // whole number','double price = 4.50;   // decimal','char grade = \'A\';      // one character','string name = "Mei";   // text','bool open = true;      // true or false'],'Different boxes for eggs, milk and flour.'],
+ ['Boxes','Value','The thing stored in a box: a number, a letter, a text, true or false.',['18','4.50','\'A\'','"Hello"','true'],'The 18 written on an ID card.'],
+ ['Boxes','Declaration','Creating a box: giving it a type and a name. Every box must be declared before it is used.',['int age;','double a, b;   // two boxes'],'Putting an empty, labelled jar on the shelf.'],
+ ['Boxes','Assignment =','Putting a value into a box. The right side is calculated first, then stored in the box on the left. It is NOT a question.',['age = 18;','total = total + price;'],'Writing a new number on the scoreboard (the old one is erased).'],
+ ['Boxes','Initialisation','Declaring a box and filling it in the same line.',['int total = 0;','double rate = 0.10;'],'A jar that arrives already full.'],
+ ['Boxes','Constant','A box whose value can never change after it is created.',['const double PI = 3.14159;','const int LEGAL_AGE = 18;'],'The number of days in a week: always 7.'],
+ ['Input / output','Input (cin)','Reading a value typed by the user and putting it into a box. The program waits until the user presses Enter.',['cin >> age;','cin >> a >> b;    // two values'],'A cashier asking “How many plates?” and waiting for the answer.'],
+ ['Input / output','Output (cout)','Printing text or values on the screen. << sends each piece to the screen.',['cout << "Total: " << total;','cout << endl;    // new line'],'The screen of the cash register showing the total.'],
+ ['Input / output','endl','Ends the line: the next print starts on a new line.',['cout << "Line 1" << endl;','cout << "Line 2" << endl;'],'Pressing Enter in a chat message.'],
+ ['Operators','Arithmetic operators','+ add, − subtract, * multiply, / divide, % remainder. * / % are done before + −.',['total = price * qty;','avg = sum / 3.0;','r = 17 % 5;     // 2'],'A calculator.'],
+ ['Operators','Integer division','When both numbers are int, / cuts the decimals. Use 3.0 or a double to keep them.',['7 / 2      // 3','7 / 2.0    // 3.5'],'Sharing 7 sweets between 2 kids: each gets 3 whole sweets.'],
+ ['Operators','Remainder %','What is left after a whole division. Used for even/odd and “multiple of”.',['10 % 3     // 1','n % 2 == 0 // n is even'],'7 sweets for 2 kids: 1 sweet is left over.'],
+ ['Operators','Comparison operators','Ask a question and give true or false: == equal, != not equal, < > <= >=.',['age >= 18','pin == 4321','mark != 0'],'“Is the customer at least 18?” Yes or no.'],
+ ['Operators','Logical operators','Combine conditions: && and (both true), || or (at least one true), ! not.',['age >= 13 && age <= 19','day == 6 || day == 7','!open'],'“Free entry if you are a student OR over 60.”'],
+ ['Operators','Increment ++ / decrement --','Add 1 to a box, or take 1 away.',['i++;   // i = i + 1','i--;   // i = i - 1'],'Counting people at the door with a clicker.'],
+ ['Decisions','Condition','A question whose answer is true or false. The program uses it to choose what to do.',['(age >= 18)','(total > 100 && member)'],'“Is it raining?”'],
+ ['Decisions','if / else','If the condition is true, do the first block. Otherwise (else), do the second block. Only one block runs.',['if (age >= 18) {','    cout << "Yes";','} else {','    cout << "No";','}'],'If it rains, take an umbrella; otherwise take sunglasses.'],
+ ['Decisions','else if','Checks the next condition only when the ones before were false. Good for grades and price levels.',['if (m >= 80) g = \'A\';','else if (m >= 60) g = \'B\';','else g = \'C\';'],'A grading scale: check A first, then B, then C.'],
+ ['Decisions','switch','Chooses one case from a list of exact values (int or char). break stops at the end of the case.',['switch (day) {','    case 1: cout << "Mon"; break;','    case 2: cout << "Tue"; break;','    default: cout << "?";','}'],'A lift: press 3, it goes to floor 3.'],
+ ['Loops','Loop','Repeats a block of statements while a condition is true.',['while (condition) { ... }','for (start; condition; step) { ... }'],'Stirring the soup until it boils.'],
+ ['Loops','for loop','A loop with a counter. Best when you know how many times to repeat.',['for (int i = 1; i <= 5; i++) {','    cout << i << endl;','}'],'Doing 10 push-ups: you count each one.'],
+ ['Loops','while loop','Checks the condition first, then runs the block. Best when you do not know how many turns.',['while (saved < 300) {','    saved = saved + 20;','}'],'Saving every week until you can buy the phone.'],
+ ['Loops','do-while loop','Runs the block first, then checks the condition. The block always runs at least once.',['do {','    cin >> pin;','} while (pin != 4321);'],'A game menu: it is shown at least once, then again until you choose Quit.'],
+ ['Loops','Counter','A box that counts how many times something happened. Starts at 0, +1 each time.',['int count = 0;','count++;'],'The number of people who entered the shop.'],
+ ['Loops','Accumulator (total)','A box that adds up values. Starts at 0, then total = total + value each turn.',['int total = 0;','total = total + mark;'],'The shopping basket total at the cashier.'],
+ ['Loops','Infinite loop','A loop whose condition never becomes false. The program never stops. Usually a bug.',['int i = 1;','while (i <= 5) {','    cout << i;   // i never changes!','}'],'A song on repeat forever.'],
+ ['Bigger tools','Array','Many boxes of the same type under one name, numbered from 0.',['int marks[3] = {70, 85, 60};','marks[0]   // 70','marks[2]   // 60'],'A row of lockers: locker 0, locker 1, locker 2.'],
+ ['Bigger tools','Index','The number of a box inside an array. The first index is 0, the last is size − 1.',['marks[1] = 90;','for (int i = 0; i < 3; i++)','    cout << marks[i];'],'The number on a locker door.'],
+ ['Bigger tools','string','A text: a sequence of characters, written between double quotes.',['#include <string>','string name = "Ali";','name.length()   // 3'],'The name written on a parcel.'],
+ ['Bigger tools','Function','A named block of code that does one job. You write it once and call it many times.',['int square(int x) {','    return x * x;','}','int s = square(4);   // 16'],'A blender: you put fruit in, you get juice out.'],
+ ['Bigger tools','Parameter / argument','A parameter is the box in the function header that receives a value. The argument is the value you send when you call it.',['double area(double w, double h)  // parameters','area(3, 4)                       // arguments'],'Telling the blender which fruit: mango, banana.'],
+ ['Bigger tools','return','Ends a function and sends a value back to the line that called it. void functions return nothing.',['return x * x;','void hello() { cout << "Hi"; }'],'The blender gives you the juice back.'],
+ ['Bigger tools','struct','A group of boxes of different types under one name.',['struct Student {','    string name;','    int mark;','};','Student s;','s.mark = 85;'],'A student ID card: name, number and photo together.'],
+ ['Bigger tools','class / object','A class is a plan (a struct plus functions that act on its data). An object is one real thing made from that plan.',['class Account {','public:','    double balance = 0;','    void deposit(double x) { balance += x; }','};','Account a;  a.deposit(50);'],'The plan of a car (class) and your own car (object).'],
+ ['Bigger tools','Pointer','A box that holds the address of another box. * reads the value at that address, & gives the address.',['int age = 12;','int *p = &age;','cout << *p;   // 12'],'A note with a house address on it, not the house itself.'],
+ ['Errors','Syntax error','The code breaks the grammar of C++, so it does not compile. The compiler shows the line.',['cout << "Hi"     // missing ;','int 2age;        // name cannot start with a digit'],'A sentence with a spelling mistake: the reader stops.'],
+ ['Errors','Logic error','The program runs but gives the wrong answer, because the steps are wrong.',['avg = a + b / 2;     // wrong','avg = (a + b) / 2.0; // right'],'A recipe that works but uses salt instead of sugar.'],
+ ['Errors','= versus ==','= puts a value in a box. == asks whether two values are equal. Writing = in an if is a classic bug.',['if (pin = 4321)   // wrong: puts 4321 in pin','if (pin == 4321)  // right: compares'],'“Write 18 on the card” versus “Is the card 18?”']
+];
+
+let tGroup='All';
+const GROUPS=['All',...new Set(TERMS.map(t=>t[0]))];
+$('#tGroups').innerHTML=GROUPS.map(g=>`<button data-g="${esc(g)}" aria-pressed="${g==='All'}">${esc(g)}</button>`).join('');
+$$('[data-g]').forEach(b=>b.onclick=()=>{tGroup=b.dataset.g;$$('[data-g]').forEach(x=>x.setAttribute('aria-pressed',x===b));drawTerms()});
+$('#tSearch').oninput=drawTerms;
+function drawTerms(){const q=$('#tSearch').value.trim().toLowerCase();
+  const L=TERMS.filter(t=>(tGroup==='All'||t[0]===tGroup)&&(!q||(t[1]+' '+t[2]+' '+t[3].join(' ')+' '+t[4]).toLowerCase().includes(q)));
+  $('#terms').innerHTML=L.map(t=>`<article class="card term"><span class="grp">${esc(t[0])}</span><h3>${esc(t[1])}</h3><p>${esc(t[2])}</p><pre class="snip">${t[3].map(l=>hl(l)||' ').join('\n')}</pre><p class="life"><b>In real life</b><br>${esc(t[4])}</p></article>`).join('')||'<p class="muted">No word found.</p>';
+  $('#tCount').textContent=`${L.length} word${L.length===1?'':'s'}`}
+drawTerms();
+let qOk=0,qN=0,qCur=null;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newQ(){const t=TERMS[Math.floor(Math.random()*TERMS.length)];const others=shuffle(TERMS.filter(x=>x!==t)).slice(0,3);
+  const useCode=Math.random()<.5;qCur={t,opts:shuffle([t,...others]),done:false};
+  $('#qBody').innerHTML=`<div class="qdef">${useCode?`<span class="muted" style="font-size:.9rem">Which word does this code show?</span><pre class="snip" style="background:var(--panel);margin-top:6px">${t[3].map(l=>hl(l)||' ').join('\n')}</pre>`:esc(t[2].replace(new RegExp(t[1].split(/[ (\/]/)[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),'…'))}</div><div class="opts" style="margin-top:10px">${qCur.opts.map((o,i)=>`<button data-o="${i}">${esc(o[1])}</button>`).join('')}</div><p class="why" id="qWhy" style="margin-top:8px"></p>`;
+  $$('[data-o]').forEach(b=>b.onclick=()=>{if(qCur.done)return;qCur.done=true;qN++;const o=qCur.opts[+b.dataset.o];const ok=o===qCur.t;if(ok)qOk++;
+    b.classList.add(ok?'right':'wrong');$$('[data-o]').forEach(x=>{if(qCur.opts[+x.dataset.o]===qCur.t)x.classList.add('right')});
+    $('#qWhy').innerHTML=(ok?'<b style="color:var(--ok)">Right.</b> ':`<b style="color:var(--bad)">Not quite.</b> It is <b>${esc(qCur.t[1])}</b>. `)+esc(qCur.t[2]);
+    $('#qScore').className='fb '+(qOk===qN?'ok':'');$('#qScore').textContent=`Score: ${qOk} / ${qN}`})}
+$('#qNext').onclick=newQ;newQ();
+// ---------- cases ----------
+let C=CASES[0],sel='input',tagState={},steps=[],k=0,timer=null,shown=0;
+$('#cases').innerHTML=CASES.map((c,i)=>`<button data-c="${i}" aria-pressed="${i===0}">${i+1}. ${c.title} <small>${c.kind}</small></button>`).join('');
+$$('[data-c]').forEach(b=>b.onclick=()=>{stop();C=CASES[+b.dataset.c];$$('[data-c]').forEach(x=>x.setAttribute('aria-pressed',x===b));store.set('case',+b.dataset.c);loadCase()});
+$('#palette').innerHTML=Object.entries(TAGS).map(([k,v])=>`<button class="t-${k}" data-tag="${k}" aria-pressed="${k==='input'}">${v}</button>`).join('');
+$$('[data-tag]').forEach(b=>b.onclick=()=>{sel=b.dataset.tag;$$('[data-tag]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#legend').innerHTML=Object.entries(TAGS).filter(([k])=>k!=='none').map(([k,v])=>`<span class="tag t-${k}">${v}</span>`).join('');
+function codeLines(c,body){return [...HEAD,...body,...TAIL]}
+function drawStory(reveal){$('#story').innerHTML=C.story.replace(/\{\{(\w+)\|([^}]+)\}\}/g,(m,key,txt)=>{const t=reveal?C.tags[key]:tagState[key];return `<button class="ph ${t?'t-'+t:''}" data-k="${key}" ${t?`data-t="${t}"`:''}>${esc(txt)}${t?`<span class="lab">${TAGS[t]}</span>`:''}</button>`});
+  $$('.ph').forEach(b=>b.onclick=()=>{const key=b.dataset.k;tagState[key]=tagState[key]===sel?undefined:sel;drawStory();$('#tagFb').textContent='';$('#tagWhy').innerHTML=''})}
+$('#tagCheck').onclick=()=>{let ok=0,n=0;drawStory();$$('.ph').forEach(b=>{const key=b.dataset.k;n++;if(tagState[key]===C.tags[key]){ok++;b.classList.add('right')}else b.classList.add('wrong')});
+  $('#tagFb').className='fb '+(ok===n?'ok':'no');$('#tagFb').textContent=ok===n?'All right!':`${ok} of ${n} right. Red parts: think again.`;
+  if(ok===n)whys()};
+function whys(){$('#tagWhy').innerHTML='<ul style="margin:6px 0 0;padding-left:20px">'+Object.keys(C.tags).map(k=>`<li><span class="tag t-${C.tags[k]}">${TAGS[C.tags[k]]}</span> ${esc(C.why[k])}</li>`).join('')+'</ul>'}
+$('#tagShow').onclick=()=>{Object.assign(tagState,C.tags);drawStory(true);$('#tagFb').textContent='';whys()};
+function drawPlan(){$('#plan').innerHTML='<tr><th>Information</th><th>Box name</th><th>Type</th><th>Comes from</th><th>Example</th></tr>'+C.plan.map((r,i)=>`<tr><td>${esc(r[0])}</td><td><code>${esc(r[1])}</code></td>
+  <td><select id="pt${i}" aria-label="type of ${esc(r[0])}"><option value="">choose</option><option>int</option><option>double</option><option>string</option><option>bool</option></select></td>
+  <td><select id="pk${i}" aria-label="origin of ${esc(r[0])}"><option value="">choose</option><option value="input">input (asked)</option><option value="fixed">fixed value</option><option value="result">calculated</option></select></td><td class="mono">${esc(r[4])}</td></tr>`).join('');$('#planFb').textContent=''}
+$('#planCheck').onclick=()=>{let ok=0,n=0;C.plan.forEach((r,i)=>{[['pt',r[2]],['pk',r[3]]].forEach(([p,want])=>{const s=$('#'+p+i);n++;const g=s.value===want;s.className=s.value?(g?'good':'bad'):'';if(g)ok++})});
+  $('#planFb').className='fb '+(ok===n?'ok':'no');$('#planFb').textContent=ok===n?'All right! Now build the program.':`${ok} of ${n} right. Ask: can it have decimals? Does it change for every user?`};
+function drawBuild(){const L=codeLines(C,C.body);const visible=new Set();C.blocks.slice(0,shown).forEach(b=>b[2].forEach(i=>visible.add(i)));
+  $('#build').innerHTML=L.map((l,j)=>{const bi=j-HEAD.length;const isBody=bi>=0&&bi<C.body.length;const t=isBody?C.tagOf[bi]:'';const hide=isBody&&!visible.has(bi);const isNew=isBody&&shown>0&&C.blocks[shown-1][2].includes(bi);
+    return `<div class="ln ${t?'t-'+t:''}${hide?' hide':''}${isNew?' new':''}" title="${isBody?esc(C.notes[bi]):''}"><span class="bar"></span><i>${j+1}</i><span>${hl(l)||' '}</span></div>`}).join('');
+  $('#blocks').innerHTML=C.blocks.map((b,i)=>`<div class="blk${i<shown?' done':''}"><div><h3>${i+1} · ${b[0]}</h3><p class="muted">${b[1]}</p></div>${i===shown?`<button class="btn sm" id="addBlk">Add</button>`:i<shown?'<span class="ok-t" style="color:var(--ok);font-weight:700">✓</span>':''}</div>`).join('')+(shown>=C.blocks.length?'<p class="fb ok">The program is complete. Hover a line to read what it does, then run it below.</p>':'');
+  const a=$('#addBlk');if(a)a.onclick=()=>{shown++;drawBuild()}}
+function drawInputs(){$('#inputs').innerHTML=C.inputs.map(([k,lab,d])=>`<label for="in-${k}"><b>${lab}</b></label><input type="number" id="in-${k}" value="${d}">`).join('')+`<button class="btn" id="go">Run</button><span class="muted">Try:</span>`+C.tests.map((t,i)=>`<button class="btn ghost sm" data-test="${i}">${[].concat(t).join(', ')}</button>`).join('');
+  $('#go').onclick=startRun;$$('[data-test]').forEach(b=>b.onclick=()=>{[].concat(C.tests[+b.dataset.test]).forEach((v,j)=>$('#in-'+C.inputs[j][0]).value=v);startRun()})}
+function startRun(){stop();const I={};for(const [kk,,,ty] of C.inputs){const v=parseFloat($('#in-'+kk).value);if(isNaN(v)){$('#explain').textContent='Type a number first.';return}I[kk]=(C.id==='shop'||ty==='d')?v:Math.trunc(v)}steps=C.run(I);k=0;drawRun()}
+function drawRun(){const L=codeLines(C,C.body);const s=steps[k];
+  $('#runCode').innerHTML=L.map((l,j)=>{const bi=j-HEAD.length;const t=bi>=0&&bi<C.body.length?C.tagOf[bi]:'';return `<div class="ln ${t?'t-'+t:''}${s&&s.line===j+1?' cur':''}"><span class="bar"></span><i>${j+1}</i><span>${hl(l)||' '}</span></div>`}).join('');
+  if(!s){$('#explain').textContent='Press Run.';$('#mem').innerHTML='';$('#scr').textContent='';$('#rCount').textContent='';return}
+  const bi=s.line-1-HEAD.length;const note=s.line===4?'The program starts here, at main.':bi>=0&&bi<C.body.length?C.notes[bi]:s.line===L.length-1?'End main: the program is finished.':'';
+  $('#explain').innerHTML=esc(note)+(s.check?`<div class="check">Check: ${s.check.replace(/\n/g,'<br>Check: ')}</div>`:'');
+  const pv=k>0?steps[k-1].vars:{};
+  $('#mem').innerHTML=Object.keys(s.vars).length?Object.entries(s.vars).map(([n,v])=>`<div class="vbox"><div class="nm">${esc(n)}</div><div class="val${k>0&&String(pv[n])!==String(v)?' flash':''}">${esc(v)}</div></div>`).join(''):'<p class="muted">No boxes yet.</p>';
+  $('#scr').innerHTML=esc(s.out).replace(/\u0001(.*?)\u0002/g,'<span class="in">$1</span>')||'<span style="opacity:.5">(empty)</span>';
+  $('#rPrev').disabled=k===0;$('#rNext').disabled=k>=steps.length-1;$('#rCount').textContent=`Step ${k+1} of ${steps.length}`}
+$('#rNext').onclick=()=>{stop();if(k<steps.length-1){k++;drawRun()}};
+$('#rPrev').onclick=()=>{stop();if(k>0){k--;drawRun()}};
+$('#rPlay').onclick=()=>{if(timer){stop();return}if(!steps.length)startRun();$('#rPlay').textContent='❚❚ Pause';timer=setInterval(()=>{if(k<steps.length-1){k++;drawRun()}else stop()},1500)};
+function stop(){clearInterval(timer);timer=null;$('#rPlay').textContent='▶ Play'}
+function loadCase(){tagState={};shown=0;drawStory();$('#tagFb').textContent='';$('#tagWhy').innerHTML='';drawPlan();drawBuild();drawInputs();startRun();
+  $('#twist').textContent=C.twist;$('#twistCode').hidden=true;$('#twistCode').innerHTML=codeLines(C,C.twistCode).map((l,j)=>`<div class="ln"><span class="bar"></span><i>${j+1}</i><span>${hl(l)||' '}</span></div>`).join('');}
+$('#twistShow').onclick=()=>{$('#twistCode').hidden=!$('#twistCode').hidden};
+const c0=Math.min(store.get('case',0),CASES.length-1);C=CASES[c0];$$('[data-c]').forEach((x,i)=>x.setAttribute('aria-pressed',i===c0));loadCase();part(store.get('part','p1'));
+</script>
+
+</body></html>

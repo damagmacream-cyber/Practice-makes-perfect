@@ -1,0 +1,371 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside Addressing Modes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+</style>
+<div class="wrap">
+  <header><h1>Inside Addressing Modes</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 7 (Addressing Modes and Instruction Format). One tab per tutorial question: an everyday situation, the method, then a live demo.</p></header>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="intro"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><p class="think" id="qThink"></p></div>
+
+  <section id="d1" class="wrap" style="gap:16px" hidden><div class="card">
+    <h2>Follow a direct LOAD</h2>
+    <div class="row"><label for="dA" class="muted">Instruction: LOAD</label><input type="number" id="dA" class="mono-in" min="0" max="23" value="13" style="width:5em"><button class="btn ghost sm" id="dRst">Restart</button></div>
+    <div class="grid2"><div><h3>Memory</h3><div class="mem" id="dMem"></div></div><div style="display:flex;flex-direction:column;gap:10px;min-width:0"><div class="row"><span class="muted">AC =</span><span class="big" id="dAC">—</span></div><div class="actbox" id="dAct"></div><div class="row"><button class="btn ghost" id="dBack">◀ Back</button><button class="btn" id="dNext">Next ▶</button></div></div></div>
+  </div></section>
+  <section id="d2" class="wrap" style="gap:16px" hidden><div class="card"><h2>Write it for 3, 2 and 1 addresses</h2><div id="m7"></div></div></section>
+  <section id="d3" class="wrap" style="gap:16px" hidden><div class="card">
+    <h2>Same field, five places</h2>
+    <div class="row"><label for="fv" class="muted">Address field =</label><input type="range" id="fv" min="0" max="15" value="9" style="flex:1;min-width:140px"><b class="big" id="fvV" style="font-size:1.2rem">9</b></div>
+    <div class="chips" role="group" aria-label="Mode" id="modes"></div>
+    <div class="actbox" id="fAct"></div>
+    <div class="grid2"><div><h3>Registers</h3><div class="mem" id="fReg"></div></div><div><h3>Memory</h3><div class="mem" id="fMem"></div></div></div>
+  </div></section>
+  <section id="d4" class="wrap" style="gap:16px" hidden><div class="card">
+    <h2>Effective address calculator</h2>
+    <div class="row"><label>Instruction at <input type="number" id="eL" class="mono-in" value="300" style="width:6em"></label><label>address field <input type="number" id="eF" class="mono-in" value="700" style="width:6em"></label><label>R1 <input type="number" id="eR" class="mono-in" value="250" style="width:6em"></label><label>base <input type="number" id="eB" class="mono-in" value="50" style="width:6em"></label><label>memory rule: M[n] = n + <input type="number" id="eK" class="mono-in" value="300" style="width:5em"></label></div>
+    <p class="muted" style="font-size:.92rem">The instruction takes 2 words, so while it runs the PC already points to the next instruction.</p>
+    <div class="scroll"><table class="t" id="eT"></table></div>
+    <div class="actbox" id="eAct"></div>
+  </div></section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+  <footer>The examples on this page are not the tutorial answers: use them to understand the method, then answer the tutorial yourself.</footer>
+</div><script>
+const PFX='am-';
+// ---------- n-address machine simulator ----------
+// kind: 0,1,2,3. Program: lines. Operands: names (memory) or #number (immediate).
+function parseProg(src){return src.split('\n').map((l,i)=>({n:i+1,raw:l.replace(/[;].*$/,'').trim()})).filter(x=>x.raw).map(x=>{const m=x.raw.match(/^([A-Za-z]+)\s*(.*)$/);if(!m)return {...x,err:'cannot read'};
+  const op=m[1].toUpperCase();let args=m[2].replace(/[←]/g,',').split(/\s*,\s*/).filter(Boolean);
+  // accept "X <- Y + Z" style: keep only names/numbers
+  if(args.length===1&&/[+\-×*\/]/.test(args[0])&&!/^#?-?\d/.test(args[0]))args=args[0].split(/[^A-Za-z0-9#.\-]+/).filter(Boolean);
+  return {...x,op,args}})}
+const OPS={ADD:(a,b)=>a+b,SUB:(a,b)=>a-b,MUL:(a,b)=>a*b,DIV:(a,b)=>a/b};
+const SYM={ADD:'+',SUB:'−',MUL:'×',DIV:'÷'};
+function runProg(kind,src,mem0){const P=parseProg(src);const mem={...mem0};const st={stack:[],ac:null};const trace=[];let err=null;
+  const val=a=>{if(/^#/.test(a))return Number(a.slice(1));if(/^-?\d+(\.\d+)?$/.test(a))return Number(a);if(!(a in mem))throw Error(`${a} has no value yet`);return mem[a]};
+  const need=(p,k)=>{if(p.args.length!==k)throw Error(`${p.op} needs ${k} operand${k===1?'':'s'} on a ${kind}-address machine`)};
+  for(const p of P){let msg='';try{
+    if(p.err)throw Error(p.err);
+    if(kind===0){if(p.op==='PUSH'){need(p,1);st.stack.push(val(p.args[0]));msg=`push ${p.args[0]} (${fmt(val(p.args[0]))})`}
+      else if(p.op==='POP'){need(p,1);if(!st.stack.length)throw Error('stack is empty');mem[p.args[0]]=st.stack.pop();msg=`pop the top into ${p.args[0]} = ${fmt(mem[p.args[0]])}`}
+      else if(OPS[p.op]){need(p,0);if(st.stack.length<2)throw Error(`${p.op} needs 2 values on the stack`);const b=st.stack.pop(),a=st.stack.pop();const r=OPS[p.op](a,b);st.stack.push(r);msg=`pop ${fmt(b)} and ${fmt(a)}, push ${fmt(a)} ${SYM[p.op]} ${fmt(b)} = ${fmt(r)}`}
+      else throw Error(`${p.op} is not a 0-address instruction`)}
+    else if(kind===1){if(p.op==='LOAD'){need(p,1);st.ac=val(p.args[0]);msg=`AC ← ${p.args[0]} = ${fmt(st.ac)}`}
+      else if(p.op==='STORE'){need(p,1);if(st.ac===null)throw Error('AC is empty');mem[p.args[0]]=st.ac;msg=`${p.args[0]} ← AC = ${fmt(st.ac)}`}
+      else if(OPS[p.op]){need(p,1);if(st.ac===null)throw Error('LOAD something first');const o=st.ac;st.ac=OPS[p.op](o,val(p.args[0]));msg=`AC ← AC ${SYM[p.op]} ${p.args[0]} = ${fmt(o)} ${SYM[p.op]} ${fmt(val(p.args[0]))} = ${fmt(st.ac)}`}
+      else throw Error(`${p.op} is not a 1-address instruction`)}
+    else if(kind===2){need(p,2);const [x,y]=p.args;if(/^#|^\d/.test(x))throw Error('the first operand must be a memory name');
+      if(p.op==='MOV'){mem[x]=val(y);msg=`${x} ← ${y} = ${fmt(mem[x])}`}else if(OPS[p.op]){const o=val(x);mem[x]=OPS[p.op](o,val(y));msg=`${x} ← ${x} ${SYM[p.op]} ${y} = ${fmt(o)} ${SYM[p.op]} ${fmt(val(y))} = ${fmt(mem[x])}`}else throw Error(`${p.op} is not a 2-address instruction`)}
+    else{if(p.op==='MOV'){need(p,2);mem[p.args[0]]=val(p.args[1]);msg=`${p.args[0]} ← ${p.args[1]} = ${fmt(mem[p.args[0]])}`}
+      else if(OPS[p.op]){need(p,3);const [x,y,z]=p.args;mem[x]=OPS[p.op](val(y),val(z));msg=`${x} ← ${y} ${SYM[p.op]} ${z} = ${fmt(val(y))} ${SYM[p.op]} ${fmt(val(z))} = ${fmt(mem[x])}`}else throw Error(`${p.op} is not a 3-address instruction`)}
+  }catch(e){err={line:p.n,msg:e.message};trace.push({p,msg:'',err:e.message,stack:[...st.stack],ac:st.ac,mem:{...mem}});break}
+  trace.push({p,msg,stack:[...st.stack],ac:st.ac,mem:{...mem}})}
+  return {trace,mem,err,count:P.length}}
+const fmt=x=>x===null||x===undefined?'—':Number.isInteger(x)?String(x):String(+x.toFixed(6));
+//={runProg,parseProg,fmt};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const store={get(k,d){try{const v=localStorage.getItem(PFX+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(PFX+k,JSON.stringify(v))}catch(e){}}};
+const nbar=x=>`<span class="nb">${x}</span>`;
+function setupTabs(QS){$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+  $$('[data-tab]').forEach(b=>b.onclick=()=>showQ(+b.dataset.tab));
+  window.showQ=i=>{i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));
+    QS.forEach(x=>{const el=$('#'+x.show);if(el)el.hidden=true});$('#'+q.show).hidden=false;
+    $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;
+    $('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');if(q.onShow)q.onShow();store.set('q',i)};
+  showQ(store.get('q',0))}
+// expression evaluator for A..Z single letters, + - * / × ÷ ^ ² ( )
+function evalArith(expr,vars){let s=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/\s+/g,'');
+  if(!/^[A-Za-z0-9.+\-*/^()]+$/.test(s))throw Error('use letters, numbers, + − × ÷ ^ and brackets');
+  s=s.replace(/\^/g,'**').replace(/([0-9)])([A-Za-z(])/g,'$1*$2').replace(/([A-Za-z])(?=[A-Za-z(])/g,'$1*');
+  const names=[...new Set(s.match(/[A-Za-z]+/g)||[])];for(const n of names)if(!(n in vars))throw Error(`no value for ${n}`);
+  return Function(...names,'return ('+s+')')(...names.map(n=>vars[n]))}
+// ---------- machine UI ----------
+const KNAMES={0:'0-address (stack)',1:'1-address (accumulator)',2:'2-address',3:'3-address'};
+const KHELP={0:'PUSH M · POP M · ADD · SUB · MUL · DIV (they use the two values on top: SUB = second − top)',1:'LOAD M · STORE M · ADD M · SUB M · MUL M · DIV M (AC ← AC op M)',2:'MOV X, Y · ADD X, Y (X ← X + Y) · SUB · MUL · DIV',3:'MOV X, Y · ADD X, Y, Z (X ← Y + Z) · SUB · MUL · DIV'};
+function mountMachine(root,cfg){const id=root.id;let kind=cfg.kinds[0];const progs={...cfg.programs};let mem={...cfg.mem};let res=null,k=-1;
+  root.innerHTML=`<div class="row"><span class="muted">Machine</span><div class="chips" role="group" aria-label="Machine type">${cfg.kinds.map(x=>`<button data-mk="${x}" aria-pressed="${x===kind}">${KNAMES[x]}</button>`).join('')}</div></div>
+  <p class="muted mhelp" style="font-size:.92rem"></p>
+  <div class="grid2"><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><label class="muted" for="${id}-src">Program (one instruction per line, ; for comments)</label><textarea id="${id}-src" rows="12" class="mono-in" style="width:100%;resize:vertical"></textarea>
+   <div class="row"><span class="muted">Values:</span><span class="row mvals"></span></div>
+   <div class="row"><label class="muted" for="${id}-ex">Check ${cfg.target} =</label><input type="text" id="${id}-ex" class="mono-in" style="width:min(100%,16em)" value="${esc(cfg.expr)}"></div>
+   <div class="row"><button class="btn mrun">Run all</button><button class="btn ghost mstep">Step ▶</button><button class="btn ghost mreset">Reset</button><button class="btn ghost sm mload">Load the example</button></div></div>
+   <div style="display:flex;flex-direction:column;gap:8px;min-width:0"><div class="mstate"></div><div class="actbox mact"></div></div></div>
+  <div class="scroll"><table class="t mtrace"></table></div>`;
+  const q=s=>root.querySelector(s);const src=q('textarea');
+  function vals(){q('.mvals').innerHTML=Object.entries(mem).filter(([n])=>cfg.inputs.includes(n)).map(([n,v])=>`<label class="row" style="gap:4px">${n}<input type="number" data-mv="${n}" value="${v}" class="mono-in" style="width:4.5em"></label>`).join('');
+    root.querySelectorAll('[data-mv]').forEach(i=>i.oninput=()=>{mem[i.dataset.mv]=Number(i.value);reset()})}
+  function setKind(x){progs[kind]=src.value;kind=x;root.querySelectorAll('[data-mk]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.mk===x));q('.mhelp').textContent='Instructions: '+KHELP[x];src.value=progs[x]||'';reset()}
+  function reset(){res=null;k=-1;draw()}
+  function compute(){res=runProg(kind,src.value,mem)}
+  function draw(){const tr=res?res.trace.slice(0,k+1):[];const last=tr[tr.length-1];
+    q('.mstate').innerHTML=kind===0?`<b>Stack</b> (top first)<div class="stackv">${last&&last.stack.length?[...last.stack].reverse().map((v,i)=>`<span class="${i===0?'top':''}">${fmt(v)}</span>`).join(''):'<span class="muted" style="border:0">empty</span>'}</div>`:kind===1?`<b>Accumulator AC</b><div class="big">${last?fmt(last.ac):'—'}</div>`:`<b>Memory</b><div class="big" style="font-size:1rem">${last?Object.entries(last.mem).filter(([n])=>!cfg.inputs.includes(n)).map(([n,v])=>`${n} = ${fmt(v)}`).join(' · ')||'—':'—'}</div>`;
+    q('.mtrace').innerHTML=tr.length?'<tr><th>#</th><th>Instruction</th><th>What happens</th></tr>'+tr.map((t,i)=>`<tr class="${i===tr.length-1?'top':''}"><td>${i+1}</td><td style="text-align:left">${esc(t.p.raw)}</td><td style="text-align:left;font-family:var(--body)">${t.err?`<b style="color:var(--bad)">Error: ${esc(t.err)}</b>`:esc(t.msg)}</td></tr>`).join(''):'';
+    let a='';if(!res)a='<b>Ready</b><ol><li>Write your program (or load the example), then press Step or Run all.</li></ol>';
+    else{const done=k>=res.trace.length-1;const X=res.mem[cfg.target];let want=null,werr='';try{want=evalArith(q('#'+id+'-ex').value,mem)}catch(e){werr=e.message}
+      a=`<b>${done?'Finished':'Running'}</b><ol><li>${tr.length} of ${res.count} instruction${res.count===1?'':'s'} done.</li>`;
+      if(res.err&&done)a+=`<li style="color:var(--bad)">Stopped at line ${res.err.line}: ${esc(res.err.msg)}</li>`;
+      else if(done){a+=`<li>${cfg.target} = <b>${fmt(X)}</b>. ${werr?`(${esc(werr)})`:`The formula gives <b>${fmt(want)}</b>: ${X!==undefined&&Math.abs(X-want)<1e-9?'<b style="color:var(--ok)">correct ✓</b>':'<b style="color:var(--bad)">not the same ✗</b>'}`}</li><li>Instructions used: <b>${res.count}</b>.</li>`}
+      a+='</ol>'}
+    q('.mact').innerHTML=a}
+  root.querySelectorAll('[data-mk]').forEach(b=>b.onclick=()=>setKind(+b.dataset.mk));
+  q('.mrun').onclick=()=>{compute();k=res.trace.length-1;draw()};q('.mstep').onclick=()=>{if(!res)compute();if(k<res.trace.length-1)k++;draw()};q('.mreset').onclick=reset;
+  q('.mload').onclick=()=>{src.value=cfg.programs[kind]||'';reset()};src.oninput=reset;q('#'+id+'-ex').oninput=draw;
+  vals();q('.mhelp').textContent='Instructions: '+KHELP[kind];src.value=progs[kind]||'';reset();
+  return {setKinds(){}};}
+
+// Q1 direct
+const MEM=[...Array(24).keys()].map(a=>(a*37+11)%90+10);let dk=0;
+function dSteps(){const a=Math.max(0,Math.min(23,parseInt($('#dA').value,10)||0));return [
+ {t:`The CPU fetches the instruction <b>LOAD ${a}</b>.`,hl:[],ac:null},
+ {t:`It reads the <b>address field</b>: ${a}. In direct addressing this number IS the address of the data: EA = ${a}.`,hl:[a],ac:null},
+ {t:`It goes to memory location ${a} (one memory access) and reads the value there: <b>${MEM[a]}</b>.`,hl:[a],ac:null,read:true},
+ {t:`The value ${MEM[a]} is copied into the accumulator. Done: AC = ${MEM[a]}. Note: the CPU loaded ${MEM[a]}, not ${a}.`,hl:[a],ac:MEM[a],read:true}]}
+function dDraw(){const S=dSteps(),st=S[dk];$('#dMem').innerHTML=MEM.map((v,a)=>`<div class="${st.hl.includes(a)?(st.read?'hl':'hl2'):''}"><small>addr ${a}</small>${v}</div>`).join('');$('#dAC').textContent=st.ac??'—';
+  $('#dAct').innerHTML=`<b>Step ${dk+1} of ${S.length}</b><ol><li>${st.t}</li></ol>`;$('#dBack').disabled=dk===0;$('#dNext').disabled=dk===S.length-1}
+$('#dNext').onclick=()=>{dk++;dDraw()};$('#dBack').onclick=()=>{dk--;dDraw()};$('#dRst').onclick=()=>{dk=0;dDraw()};$('#dA').oninput=()=>{dk=0;dDraw()};dDraw();
+// Q2 machine
+mountMachine($('#m7'),{kinds:[3,2,1],target:'W',expr:'X² − 5X + 6',inputs:['X','TWO','THREE','FIVE','SIX'],mem:{X:4,TWO:2,THREE:3,FIVE:5,SIX:6},programs:{
+ 3:'MUL T, X, X      ; x²\nMUL U, X, FIVE   ; 5x\nSUB T, T, U\nADD W, T, SIX',
+ 2:'MOV T, X\nMUL T, X     ; x²\nMOV U, X\nMUL U, FIVE  ; 5x\nSUB T, U\nADD T, SIX\nMOV W, T',
+ 1:'LOAD X\nMUL X     ; x²\nSTORE T\nLOAD X\nMUL FIVE  ; 5x\nSTORE U\nLOAD T\nSUB U\nADD SIX\nSTORE W'}});
+// Q3 explorer
+const REG=[...Array(16).keys()].map(i=>(i*7+3)%32),M2=[...Array(32).keys()].map(a=>(a*5+11)%32+a%3*40);
+const MODES=[['imm','Immediate'],['dir','Direct'],['ind','Indirect'],['reg','Register'],['rind','Register indirect']];let MD='imm';
+$('#modes').innerHTML=MODES.map(([k,n])=>`<button data-md="${k}" aria-pressed="${k===MD}">${n}</button>`).join('');
+$$('[data-md]').forEach(b=>b.onclick=()=>{MD=b.dataset.md;$$('[data-md]').forEach(x=>x.setAttribute('aria-pressed',x===b));fDraw()});
+function fDraw(){const f=+$('#fv').value;$('#fvV').textContent=f;let rH=[],mH=[],mH2=[],L=[];
+  if(MD==='imm')L=[`The operand is inside the instruction itself: operand = <b>${f}</b>.`,'No memory access at all to get it. Fast, but the value is fixed in the program.'];
+  if(MD==='dir'){mH=[f];L=[`The field is the address of the operand: EA = ${f}.`,`Operand = M[${f}] = <b>${M2[f]}</b> (1 memory access).`]}
+  if(MD==='ind'){const p=M2[f]%32;mH2=[f];mH=[p];L=[`Memory location ${f} holds the address of the operand: M[${f}] = ${M2[f]}${M2[f]!==p?` (we keep ${p} so it fits in this small memory)`:''}.`,`EA = ${p}, operand = M[${p}] = <b>${M2[p]}</b> (2 memory accesses).`]}
+  if(MD==='reg'){rH=[f];L=[`The field names a register: R${f}.`,`Operand = R${f} = <b>${REG[f]}</b> (no memory access).`]}
+  if(MD==='rind'){rH=[f];mH=[REG[f]];L=[`Register R${f} holds the address: R${f} = ${REG[f]}.`,`EA = ${REG[f]}, operand = M[${REG[f]}] = <b>${M2[REG[f]]}</b> (1 memory access).`]}
+  $('#fAct').innerHTML=`<b>${MODES.find(m=>m[0]===MD)[1]} addressing, field = ${f}</b><ol>${L.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+  $('#fReg').innerHTML=REG.map((v,i)=>`<div class="${rH.includes(i)?'hl':''}"><small>R${i}</small>${v}</div>`).join('');
+  $('#fMem').innerHTML=M2.map((v,a)=>`<div class="${mH.includes(a)?'hl':mH2.includes(a)?'hl2':''}"><small>addr ${a}</small>${v}</div>`).join('')}
+$('#fv').oninput=fDraw;fDraw();
+// Q4 EA
+function eDraw(){const g=id=>parseInt($(id).value,10)||0;const L=g('#eL'),F=g('#eF'),R=g('#eR'),B=g('#eB'),K=g('#eK');const M=n=>n+K,PC=L+2;
+  const rows=[['Direct','EA = field',`${F}`,`M[${F}] = ${M(F)}`],['Immediate','the field is the operand',`${L+1} (inside the instruction)`,`${F}`],['Indirect','EA = M[field]',`M[${F}] = ${M(F)}`,`M[${M(F)}] = ${M(M(F))}`],['PC relative','EA = PC + field',`${PC} + ${F} = ${PC+F}`,`M[${PC+F}] = ${M(PC+F)}`],['Displacement (base)','EA = base + field',`${B} + ${F} = ${B+F}`,`M[${B+F}] = ${M(B+F)}`],['Register','operand is in R1','R1 (no memory address)',`${R}`],['Register indirect','EA = R1',`${R}`,`M[${R}] = ${M(R)}`]];
+  $('#eT').innerHTML='<tr><th>Mode</th><th>Rule</th><th>Effective address</th><th>Operand loaded</th></tr>'+rows.map(r=>`<tr><td style="text-align:left"><b>${r[0]}</b></td><td style="text-align:left;font-family:var(--body)">${r[1]}</td><td>${r[2]}</td><td><b>${r[3]}</b></td></tr>`).join('');
+  $('#eAct').innerHTML=`<b>Check your method</b><ol><li>Memory rule: every location n holds n + ${K}, e.g. M[${F}] = ${M(F)}.</li><li>The instruction uses locations ${L} and ${L+1}, so PC = ${PC} while it runs.</li><li>Immediate: the operand ${F} is stored in the word at ${L+1}.</li><li>Indirect needs two memory reads; register needs none.</li></ol>`}
+['#eL','#eF','#eR','#eB','#eK'].forEach(s=>$(s).oninput=eDraw);eDraw();
+setupTabs([
+ {tab:'Q1',sub:'Direct addressing',title:'Direct addressing',show:'d1',life:'A locker room: the instruction says “take what is in locker 13”. You go straight to locker 13 and take its content. The number 13 is the locker, not the thing inside.',how:['Read the address field of the instruction.','In direct mode it is the address of the data: EA = field.','One memory access to fetch the operand.'],think:'Follow the steps below. What is the difference between the number written in the instruction and the value that gets loaded?',frame:['Definition: EA = address field.','How the CPU uses it (steps).','An example with numbers.','One advantage and one limit.']},
+ {tab:'Q2',sub:'y = x² + 2x + 3',title:'One formula, three instruction formats',show:'d2',life:'Doing a recipe with three kinds of notebooks: one where each line names the result and two ingredients, one where the result replaces the first ingredient, and one where everything happens in a single mixing bowl (the accumulator).',how:['Split the formula into small steps (x², then the 2x term, then the sum, then + constant).','Constants like 2 and 3 live in memory (TWO, THREE).','Write the steps with 3, then 2, then 1 address.'],think:'Run the example (another quadratic) on each machine. Then type the tutorial formula in “Check W =” and write your own programs until they are correct.',frame:['a) Three-address program.','b) Two-address program.','c) One-address program.','Number of instructions in each.']},
+ {tab:'Q3',sub:'Field = 14',title:'Where is the operand?',show:'d3',life:'The note “14” can mean: “take 14 sweets” (immediate), “open box 14” (direct), “box 14 has a paper telling which box to open” (indirect), “ask friend 14” (register), or “friend 14 tells you which box” (register indirect).',how:['Immediate: the field is the value.','Direct: the field is a memory address.','Indirect: the field is the address of the address.','Register: the field names a register.','Register indirect: the register holds the address.'],think:'Move the field value and switch modes. Then answer the tutorial with the value 14, in words.',frame:['One line per mode: where the operand is.','Write it also as a formula (e.g. operand = M[M[14]]).']},
+ {tab:'Q4',sub:'Effective address',title:'Effective address and operand',show:'d4',life:'A treasure hunt: sometimes the clue is the treasure, sometimes it gives the box number, sometimes it says “count 500 boxes from where you stand” (PC relative) or “from the blue door” (base).',how:['Write the memory rule (what each location contains).','Find the PC while the instruction runs.','For each mode: compute the EA, then read the operand.'],think:'Use the calculator with these numbers, then put the tutorial numbers on paper and check each line here.',frame:['The memory rule and the PC value.','A table: mode, EA, operand.','Show the calculation for PC relative and displacement.']}]);
+
+</script>
+</body></html>

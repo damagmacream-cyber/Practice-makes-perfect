@@ -1,0 +1,290 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Add-Shift Bit Train</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Familjen+Grotesk:wght@600;700&family=JetBrains+Mono:wght@600;800&display=swap">
+<style>
+/* Layout: one big "train" of bit boxes in the middle (add-shift: C | A | Q, Booth: A | Q | Q−1); the narration and the "shift in 4 actions" box under it; recipe, letters and history below. Purple = A, amber = Q, grey = the extra box. */
+:root{
+  --bg:#F2F1EC; --panel:#FFFFFF; --ink:#1C2230; --muted:#5D6474; --line:#D5D3CB; --soft:#E9E7E0;
+  --a:#6A4BC4; --a-soft:#ECE6FB; --q:#C46A0E; --q-soft:#FBEBDC; --c:#56606F; --hl:#FFE9A8; --ok:#1E7B52; --neg:#B4372B;
+  --display:"Familjen Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#14161C; --panel:#1D2029; --ink:#ECEDF2; --muted:#A4AAB8; --line:#353A47; --soft:#262A35;
+  --a:#A88CFF; --a-soft:#2C2545; --q:#F2A04E; --q-soft:#3A2A1A; --c:#A4AAB8; --hl:#4A3F1A; --ok:#4CC08A; --neg:#F0796C; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#14161C; --panel:#1D2029; --ink:#ECEDF2; --muted:#A4AAB8; --line:#353A47; --soft:#262A35;
+  --a:#A88CFF; --a-soft:#2C2545; --q:#F2A04E; --q-soft:#3A2A1A; --c:#A4AAB8; --hl:#4A3F1A; --ok:#4CC08A; --neg:#F0796C; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font:700 clamp(1.8rem,4.5vw,2.8rem)/1.1 var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pick label{display:flex;gap:6px;align-items:center;font-weight:700}
+select{padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel)}
+.seg{display:inline-flex;border:2px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 14px;font-weight:700;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 18px;display:flex;flex-direction:column;gap:16px;overflow:hidden}
+.mrow{display:flex;gap:10px 12px;align-items:center;flex-wrap:wrap;font-weight:700}
+.mbits{font:800 1.3rem var(--mono);letter-spacing:.18em;color:var(--a);background:var(--a-soft);padding:4px 12px;border-radius:8px}
+.mbits.neg{color:var(--neg)}
+.tour{margin-left:auto;font:700 1rem var(--mono);color:var(--muted)}
+.trainwrap{overflow-x:auto;padding-bottom:70px;margin-bottom:-56px}
+.train{--w:64px;display:grid;gap:8px;width:max-content;margin:0 auto;position:relative}
+.lab{font:700 .95rem var(--display);text-align:center;padding-bottom:4px;border-bottom:3px solid;white-space:nowrap}
+.lab.c{color:var(--c);border-color:var(--c)} .lab.a{color:var(--a);border-color:var(--a)} .lab.q{color:var(--q);border-color:var(--q)}
+.cell{height:calc(var(--w)*1.15);border-radius:10px;border:2px solid var(--line);background:var(--soft);position:relative}
+.cell.c{border-color:var(--c)} .cell.a{border-color:var(--a);background:var(--a-soft)} .cell.q{border-color:var(--q);background:var(--q-soft)}
+.cell.look{box-shadow:0 0 0 4px var(--hl);border-color:var(--ink)}
+.bit{position:absolute;inset:0;display:grid;place-items:center;font:800 calc(var(--w)*.55) var(--mono);transition:transform .7s cubic-bezier(.3,.7,.2,1),opacity .7s}
+.bit.chg{color:var(--ok)}
+.bit.pop{animation:pop .5s ease}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.ptr{text-align:center;font:700 .85rem var(--body);color:var(--muted);line-height:1.2}
+.ptr b{display:block;font-size:1.3rem;color:var(--ink)}
+.rules{border-collapse:collapse;font-size:1rem;align-self:center}
+.rules td,.rules th{border:1px solid var(--line);padding:4px 12px}
+.rules th{background:var(--soft);font-size:.82rem;color:var(--muted)}
+.rules td:first-child{font:800 1.05rem var(--mono)}
+.rules tr.on td{background:var(--hl);font-weight:700}
+.sum{font:800 1.2rem/1.5 var(--mono);background:var(--soft);border-radius:10px;padding:10px 16px;white-space:pre;overflow-x:auto;align-self:center;max-width:100%}
+.sum .m{color:var(--a)} .sum .n{color:var(--neg)}
+.say{font-size:1.2rem;line-height:1.45;background:var(--hl);border-radius:12px;padding:12px 16px;min-height:3.3em}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:10px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.dots{display:flex;gap:4px;flex-wrap:wrap}
+.dots button{width:12px;height:8px;border:0;border-radius:4px;background:var(--line);cursor:pointer;padding:0}
+.dots button.on{background:var(--ink)}
+.recipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.recipe div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.recipe h2{font:700 1.05rem var(--display);margin:0 0 4px}
+.recipe p{margin:0;color:var(--muted);font-size:.98rem}
+.hist{overflow-x:auto}
+table.h{border-collapse:collapse;font-size:.98rem}
+table.h th,table.h td{border:1px solid var(--line);padding:5px 10px;text-align:center}
+table.h th{background:var(--soft);font-size:.82rem;color:var(--muted)}
+td.b{font:700 1rem var(--mono);letter-spacing:.08em}
+td.l{text-align:left}
+tr.cur td{background:var(--hl)}
+.how4{display:grid;gap:8px;background:var(--soft);border-radius:12px;padding:12px 16px}
+.how4 h3{margin:0;font:700 1.05rem var(--display)}
+.how4 .st{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr);gap:4px 14px;align-items:baseline}
+.how4 .st span{color:var(--muted)}
+.how4 code{font:800 1.12rem var(--mono);letter-spacing:.1em;word-break:break-all}
+.how4 code s{color:var(--q);text-decoration-thickness:3px}
+.how4 code i{font-style:normal;color:var(--ok)}
+.how4 code u{text-decoration:none;color:var(--a)}
+.how4 small{font-family:var(--body);letter-spacing:0;color:var(--muted)}
+.how4 .why{margin:0;color:var(--muted)}
+.letters{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.letters h2{font:700 1.05rem var(--display);margin:0 0 6px}
+.letters code{font:800 1.2rem var(--mono);letter-spacing:.25em}
+@media (max-width:560px){.how4 .st{grid-template-columns:1fr}}
+@media (prefers-reduced-motion: reduce){.bit{transition:none}.bit.pop{animation:none}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1 id="h1"></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="pick">
+      <span class="seg" role="group" aria-label="Method"><button id="mAS" aria-pressed="true">Add-shift</button><button id="mBO" aria-pressed="false">Booth</button></span>
+      <label for="selN" id="nWrap" hidden><span id="lN"></span> <select id="selN"><option value="4">4</option><option value="6">6</option></select></label>
+      <label for="selM"><span id="lM"></span> <select id="selM"></select></label>
+      <label for="selQ"><span id="lQ"></span> <select id="selQ"></select></label>
+      <span class="seg" role="group" aria-label="Language"><button id="fr" aria-pressed="true">FR</button><button id="en" aria-pressed="false">EN</button></span>
+    </div>
+  </div>
+
+  <section class="stage">
+    <div class="mrow" id="mrow"></div>
+    <div class="trainwrap"><div class="train" id="train"></div></div>
+    <table class="rules" id="rules" hidden></table>
+    <div class="sum" id="sum" hidden></div>
+    <div class="say" id="say" aria-live="polite"></div>
+    <div class="how4" id="how4" hidden></div>
+    <div class="ctl">
+      <button class="btn ghost" id="prev" aria-label="Previous">◀</button>
+      <button class="btn" id="next"></button>
+      <button class="btn ghost" id="auto"></button>
+      <button class="btn ghost" id="reset"></button>
+      <div class="dots" id="dots"></div>
+    </div>
+  </section>
+
+  <div class="recipe" id="recipe"></div>
+  <div class="letters" id="letters"></div>
+  <div class="hist"><table class="h" id="hist"></table></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+let L='fr',MODE='as';
+const bn=(x,n)=>(((x%2**n)+2**n)%2**n).toString(2).padStart(n,'0');
+const sv=(u,n)=>u>=2**(n-1)?u-2**n:u; // signed value of n-bit pattern
+const T={
+ fr:{h1:'Le train des bits',
+  sub:{as:'La multiplication add-shift, case par case. Avance avec « Étape suivante » et regarde les chiffres bouger.',bo:'L’algorithme de Booth, case par case. Même train, mais on regarde 2 cases et on recopie le signe.'},
+  lN:'Bits',lM:'M (1er nombre)',lQ:'Q (2e nombre)',next:'Étape suivante ▶',auto:'▶ Auto',stop:'❚❚ Pause',reset:'Recommencer',
+  mside:'M reste à côté :',mneg:'et −M (complément à 2 de M) :',tour:(i,n)=>`Tour ${i} sur ${n}`,ptr:'on regarde ici',ptr2:'on regarde ces 2 cases',
+  recipe:{as:[['1 · Ranger','C = 0, A = 0000 (vide), Q = le 2e nombre. M reste à côté.'],['2 · Regarder','La dernière case à droite. Si c’est 1 : A = A + M. Si c’est 0 : rien.'],['3 · Décaler','Tout le train avance d’une case à droite. Le dernier chiffre tombe, un 0 entre à gauche.'],['4 · Répéter','4 tours (4 bits). Résultat = A et Q collés.']],
+          bo:[['1 · Ranger','A = 0 (vide), Q = le 2e nombre, Q−1 = 0 (une case en plus). M et −M restent à côté.'],['2 · Regarder 2 cases','Q0 et Q−1. « 1 0 » : A = A − M. « 0 1 » : A = A + M. « 0 0 » ou « 1 1 » : rien.'],['3 · Décaler','Tout le train avance d’une case à droite. Le dernier chiffre tombe, et le 1er chiffre de A est recopié à gauche.'],['4 · Répéter','Autant de tours que de bits. Résultat = A et Q collés.']]},
+  th:{as:['Étape','C','A','Q','Ce qui se passe'],bo:['Étape','A','Q','Q−1','Ce qui se passe']},
+  start:{as:(f)=>`On range les nombres. <b>A = 0000</b> (vide, le résultat va s’y construire), <b>Q = ${f.Qn} = ${bn(f.Qn,4)}</b>, et <b>M = ${f.M} = ${bn(f.M,4)}</b> reste à côté.`,
+         bo:(f)=>`On range les nombres. <b>A = ${bn(0,f.n)}</b> (vide), <b>Q = ${f.Qn} = ${bn(f.Qn,f.n)}</b>, et une case en plus <b>Q−1 = 0</b>. M = ${bn(f.M,f.n)} et −M = ${bn(-f.M,f.n)} restent à côté.`},
+  look1:i=>`<b>Tour ${i}.</b> On regarde la dernière case (Q0) : c’est <b>1</b>. Donc on va ajouter M dans A.`,
+  look0:i=>`<b>Tour ${i}.</b> On regarde la dernière case (Q0) : c’est <b>0</b>. Donc on n’ajoute rien.`,
+  lookB:(i,a,b)=>`<b>Tour ${i}.</b> On regarde les 2 dernières cases : Q0 = <b>${a}</b> et Q−1 = <b>${b}</b>, donc « ${a} ${b} ». `+({'10':'Règle : <b>on soustrait M</b> (A = A − M).','01':'Règle : <b>on ajoute M</b> (A = A + M).','00':'Règle : <b>on ne fait rien</b>.','11':'Règle : <b>on ne fait rien</b>.'})[''+a+b],
+  add:(f)=>`A + M = ${bn(f.a0,4)} + ${bn(f.M,4)} = <b>${bn(f.A,4)}</b>${f.C?' et une retenue va dans C':''}. Les chiffres verts ont changé.`,
+  addB:(f)=>`A + M = ${bn(f.a0,f.n)} + ${bn(f.M,f.n)} = <b>${bn(f.A,f.n)}</b>. Si une retenue sort à gauche, on l’ignore.`,
+  subB:(f)=>`A − M, c’est A + (−M) = ${bn(f.a0,f.n)} + ${bn(-f.M,f.n)} = <b>${bn(f.A,f.n)}</b>. Si une retenue sort à gauche, on l’ignore.`,
+  shift:{as:'<b>On décale :</b> chaque chiffre avance d’une case vers la droite. Le dernier chiffre tombe, un 0 entre à gauche.',
+         bo:'<b>On décale :</b> chaque chiffre avance d’une case vers la droite. Le dernier chiffre tombe, et <b>le 1er chiffre de A est recopié</b> à gauche (au lieu d’un 0).'},
+  end:(A,Q,P,M,Qn,n)=>`Fini après ${n} tours. On colle A et Q : <b>${A} ${Q} = ${P}</b>. Vérification : ${M} × ${Qn} = ${M*Qn}.`,
+  hs:'départ',hl:'regarder',ha:'A = A + M',hsu:'A = A − M',hsh:'décalage',
+  howT:'Le décalage en 4 actions',
+  howS:{as:['1 · Écrire les 9 chiffres à la suite (C, puis A, puis Q)','2 · Enlever le dernier chiffre à droite','3 · Ajouter un 0 au début','4 · Redécouper : 1 chiffre pour C, 4 pour A, 4 pour Q'],
+        bo:n=>[`1 · Écrire les ${2*n+1} chiffres à la suite (A, puis Q, puis Q−1)`,'2 · Enlever le dernier chiffre à droite','3 · Recopier le 1er chiffre au début',`4 · Redécouper : ${n} pour A, ${n} pour Q, 1 pour Q−1`]},
+  howN:['chiffres','il en reste','de nouveau'],
+  why:'Pourquoi recopier le 1er chiffre ? C’est le bit de signe (1 = négatif). En le recopiant, un nombre négatif reste négatif quand on le divise par 2.',
+  letT:'Le décalage avec des lettres',
+  let:{as:['A B C D E F G H I','0 A B C D E F G H','Toutes les lettres glissent d’une place vers la droite. Le I sort, un 0 entre au début. Avec les chiffres, c’est pareil : le dernier chiffre de A passe au début de Q.'],
+       bo:['A B C D E F G H I','A A B C D E F G H','Toutes les lettres glissent d’une place vers la droite. Le I sort, et la 1re lettre (A) est recopiée au début. Avec les chiffres, c’est pareil : le bit de signe est recopié.']}},
+ en:{h1:'The bit train',
+  sub:{as:'Add-shift multiplication, box by box. Press "Next step" and watch the bits move.',bo:'Booth’s algorithm, box by box. Same train, but we look at 2 boxes and copy the sign.'},
+  lN:'Bits',lM:'M (1st number)',lQ:'Q (2nd number)',next:'Next step ▶',auto:'▶ Auto',stop:'❚❚ Pause',reset:'Restart',
+  mside:'M waits on the side:',mneg:'and −M (two’s complement of M):',tour:(i,n)=>`Round ${i} of ${n}`,ptr:'look here',ptr2:'look at these 2 boxes',
+  recipe:{as:[['1 · Set up','C = 0, A = 0000 (empty), Q = the 2nd number. M waits on the side.'],['2 · Look','At the last box on the right. If it is 1: A = A + M. If it is 0: nothing.'],['3 · Shift','The whole train moves one box to the right. The last bit falls off, a 0 enters on the left.'],['4 · Repeat','4 rounds (4 bits). Result = A and Q together.']],
+          bo:[['1 · Set up','A = 0 (empty), Q = the 2nd number, Q−1 = 0 (one extra box). M and −M wait on the side.'],['2 · Look at 2 boxes','Q0 and Q−1. “1 0”: A = A − M. “0 1”: A = A + M. “0 0” or “1 1”: nothing.'],['3 · Shift','The whole train moves one box to the right. The last bit falls off, and the 1st bit of A is copied on the left.'],['4 · Repeat','As many rounds as bits. Result = A and Q together.']]},
+  th:{as:['Step','C','A','Q','What happens'],bo:['Step','A','Q','Q−1','What happens']},
+  start:{as:(f)=>`Set up the numbers. <b>A = 0000</b> (empty, the result is built here), <b>Q = ${f.Qn} = ${bn(f.Qn,4)}</b>, and <b>M = ${f.M} = ${bn(f.M,4)}</b> waits on the side.`,
+         bo:(f)=>`Set up the numbers. <b>A = ${bn(0,f.n)}</b> (empty), <b>Q = ${f.Qn} = ${bn(f.Qn,f.n)}</b>, and one extra box <b>Q−1 = 0</b>. M = ${bn(f.M,f.n)} and −M = ${bn(-f.M,f.n)} wait on the side.`},
+  look1:i=>`<b>Round ${i}.</b> Look at the last box (Q0): it is <b>1</b>. So we add M into A.`,
+  look0:i=>`<b>Round ${i}.</b> Look at the last box (Q0): it is <b>0</b>. So we add nothing.`,
+  lookB:(i,a,b)=>`<b>Round ${i}.</b> Look at the last 2 boxes: Q0 = <b>${a}</b> and Q−1 = <b>${b}</b>, so “${a} ${b}”. `+({'10':'Rule: <b>subtract M</b> (A = A − M).','01':'Rule: <b>add M</b> (A = A + M).','00':'Rule: <b>do nothing</b>.','11':'Rule: <b>do nothing</b>.'})[''+a+b],
+  add:(f)=>`A + M = ${bn(f.a0,4)} + ${bn(f.M,4)} = <b>${bn(f.A,4)}</b>${f.C?', and a carry goes into C':''}. Green bits changed.`,
+  addB:(f)=>`A + M = ${bn(f.a0,f.n)} + ${bn(f.M,f.n)} = <b>${bn(f.A,f.n)}</b>. A carry out of the left is ignored.`,
+  subB:(f)=>`A − M is A + (−M) = ${bn(f.a0,f.n)} + ${bn(-f.M,f.n)} = <b>${bn(f.A,f.n)}</b>. A carry out of the left is ignored.`,
+  shift:{as:'<b>Shift:</b> every bit moves one box to the right. The last bit falls off, a 0 enters on the left.',
+         bo:'<b>Shift:</b> every bit moves one box to the right. The last bit falls off, and <b>the 1st bit of A is copied</b> on the left (not a 0).'},
+  end:(A,Q,P,M,Qn,n)=>`Done after ${n} rounds. Put A and Q together: <b>${A} ${Q} = ${P}</b>. Check: ${M} × ${Qn} = ${M*Qn}.`,
+  hs:'start',hl:'look',ha:'A = A + M',hsu:'A = A − M',hsh:'shift',
+  howT:'The shift in 4 actions',
+  howS:{as:['1 · Write the 9 bits in a row (C, then A, then Q)','2 · Remove the last bit on the right','3 · Add a 0 at the start','4 · Cut again: 1 bit for C, 4 for A, 4 for Q'],
+        bo:n=>[`1 · Write the ${2*n+1} bits in a row (A, then Q, then Q−1)`,'2 · Remove the last bit on the right','3 · Copy the 1st bit at the start',`4 · Cut again: ${n} for A, ${n} for Q, 1 for Q−1`]},
+  howN:['bits','left','again'],
+  why:'Why copy the 1st bit? It is the sign bit (1 = negative). Copying it keeps a negative number negative when it is halved.',
+  letT:'The shift with letters',
+  let:{as:['A B C D E F G H I','0 A B C D E F G H','Every letter slides one place to the right. The I falls off, a 0 comes in at the start. With bits it is the same: the last bit of A moves to the start of Q.'],
+       bo:['A B C D E F G H I','A A B C D E F G H','Every letter slides one place to the right. The I falls off, and the 1st letter (A) is copied at the start. With bits it is the same: the sign bit is copied.']}}
+};
+let F=[],k=0,timer=null,busy=false,N=4;
+function fillSelects(){
+  const sM=$('#selM'),sQ=$('#selQ');sM.innerHTML='';sQ.innerHTML='';
+  if(MODE==='as'){for(let i=1;i<=15;i++){sM.add(new Option(`${i} = ${bn(i,4)}`,i));sQ.add(new Option(`${i} = ${bn(i,4)}`,i))}sM.value=5;sQ.value=3}
+  else{const h=2**(N-1);for(let i=-(h-1);i<=h-1;i++)sM.add(new Option(`${i} = ${bn(i,N)}`,i));for(let i=-h;i<=h-1;i++)sQ.add(new Option(`${i} = ${bn(i,N)}`,i));sM.value=3;sQ.value=N===4?5:13}
+}
+// ---------- frames ----------
+function build(){const M=+$('#selM').value,Qn=+$('#selQ').value;F=[];
+  if(MODE==='as'){let C=0,A=0,Q=Qn;const base={M,Qn,n:4};F.push({...base,kind:'start',C,A,Q});
+    for(let i=1;i<=4;i++){const q0=Q&1;F.push({...base,kind:'look',i,q0,C,A,Q});
+      if(q0){const s=A+M,a0=A;C=s>>4;A=s&15;F.push({...base,kind:'add',i,a0,C,A,Q})}
+      const all=(C<<8)|(A<<4)|Q,m=all>>1;C=(m>>8)&1;A=(m>>4)&15;Q=m&15;F.push({...base,kind:'shift',i,C,A,Q})}
+    F.push({...base,kind:'end',C,A,Q});}
+  else{const n=N,mask=2**n-1;let A=0,Q=Qn&mask,q1=0;const base={M,Qn,n};F.push({...base,kind:'start',A,Q,q1});
+    for(let i=1;i<=n;i++){const q0=Q&1;F.push({...base,kind:'look',i,q0,q1v:q1,A,Q,q1});
+      if(q0===1&&q1===0){const a0=A;A=(A-M+2**n*4)&mask;F.push({...base,kind:'sub',i,a0,A,Q,q1})}
+      else if(q0===0&&q1===1){const a0=A;A=(A+M+2**n*4)&mask;F.push({...base,kind:'addB',i,a0,A,Q,q1})}
+      const sign=A>>(n-1);q1=Q&1;Q=(Q>>1)|((A&1)<<(n-1));A=(A>>1)|(sign<<(n-1));F.push({...base,kind:'shift',i,A,Q,q1})}
+    F.push({...base,kind:'end',A,Q,q1});}
+  k=0;}
+function groups(){return MODE==='as'?[['C','c',1],['A','a',4],['Q','q',4]]:[['A','a',N],['Q','q',N],['Q−1','c',1]]}
+function bits(f){return MODE==='as'?[f.C,...bn(f.A,4),...bn(f.Q,4)].map(String):[...bn(f.A,f.n),...bn(f.Q,f.n),f.q1].map(String)}
+function cellW(){const total=groups().reduce((s,g)=>s+g[2],0),avail=Math.min($('.stage').clientWidth-40,1000);return Math.max(26,Math.min(72,Math.floor((avail-(total-1)*8)/total)))}
+function drawTrain(f,opt={}){const t=T[L],tr=$('#train'),bs=bits(f),G=groups(),total=bs.length;
+  tr.style.gridTemplateColumns=`repeat(${total},var(--w))`;tr.style.setProperty('--w',cellW()+'px');
+  let h=G.map(([l,c,s])=>`<div class="lab ${c}" style="grid-column:span ${s}">${l}</div>`).join('');
+  const gOf=i=>{let x=0;for(const g of G){if(i<x+g[2])return g[1];x+=g[2]}};
+  const aStart=MODE==='as'?1:0,aEnd=aStart+(MODE==='as'?4:N);
+  const lookIdx=f.kind==='look'?(MODE==='as'?[total-1]:[total-2,total-1]):[];
+  const changed=i=>(f.kind==='add'||f.kind==='sub'||f.kind==='addB')&&i>=aStart&&i<aEnd&&bn(f.a0,f.n)[i-aStart]!==bn(f.A,f.n)[i-aStart];
+  bs.forEach((b,i)=>{h+=`<div class="cell ${gOf(i)}${lookIdx.includes(i)?' look':''}" style="grid-row:2"><span class="bit${changed(i)?' chg':''}${opt.pop&&i===0?' pop':''}" id="b${i}">${b}</span></div>`});
+  const pc=MODE==='as'?`${total} / span 1`:`${total-1} / span 2`;
+  h+=`<div class="ptr" style="grid-row:3;grid-column:${pc}"><b>↑</b>${MODE==='as'?t.ptr:t.ptr2}</div>`;
+  tr.innerHTML=h;}
+function render(anim){const f=F[k],t=T[L],n=f.n;
+  $('#mrow').innerHTML=`<span>${t.mside}</span><span class="mbits">${bn(f.M,n)}</span>${MODE==='bo'?`<span>${t.mneg}</span><span class="mbits neg">${bn(-f.M,n)}</span>`:''}<span class="tour">${f.i?t.tour(f.i,MODE==='as'?4:n):''}</span>`;
+  // rules table (Booth, look step)
+  const r=$('#rules');
+  if(MODE==='bo'&&f.kind==='look'){const key=''+f.q0+f.q1v;r.hidden=false;
+    r.innerHTML=`<tr><th>Q0 Q−1</th><th>${L==='fr'?'action':'action'}</th></tr>`+[['1 0','A = A − M'],['0 1','A = A + M'],['0 0',L==='fr'?'rien':'nothing'],['1 1',L==='fr'?'rien':'nothing']].map(([a,b])=>`<tr class="${a.replace(' ','')===key?'on':''}"><td>${a}</td><td>${b}</td></tr>`).join('')}else r.hidden=true;
+  const s=$('#sum');
+  if(f.kind==='add'){s.hidden=false;s.innerHTML=`  A   ${bn(f.a0,4)}\n<span class="m">+ M   ${bn(f.M,4)}</span>\n= A ${f.C?'1':' '} ${bn(f.A,4)}`}
+  else if(f.kind==='addB'){s.hidden=false;s.innerHTML=`   A  ${bn(f.a0,n)}\n<span class="m">+  M  ${bn(f.M,n)}</span>\n=  A  ${bn(f.A,n)}`}
+  else if(f.kind==='sub'){s.hidden=false;s.innerHTML=`   A  ${bn(f.a0,n)}\n<span class="n">+ −M  ${bn(-f.M,n)}</span>\n=  A  ${bn(f.A,n)}`}
+  else s.hidden=true;
+  const P=MODE==='as'?(f.A<<4)|f.Q:sv(f.A*2**n+f.Q,2*n);
+  $('#say').innerHTML=f.kind==='start'?t.start[MODE](f):f.kind==='look'?(MODE==='as'?(f.q0?t.look1(f.i):t.look0(f.i)):t.lookB(f.i,f.q0,f.q1v)):f.kind==='add'?t.add(f):f.kind==='addB'?t.addB(f):f.kind==='sub'?t.subB(f):f.kind==='shift'?t.shift[MODE]:t.end(bn(f.A,n),bn(f.Q,n),P,f.M,f.Qn,MODE==='as'?4:n);
+  const hw=$('#how4');
+  if(f.kind==='shift'){const prev=bits(F[k-1]).join(''),tot=prev.length,keep=prev.slice(0,tot-1),first=MODE==='as'?'0':prev[0],now=first+keep,steps=MODE==='as'?t.howS.as:t.howS.bo(n);
+    const cut=MODE==='as'?`<i>${now[0]}</i> | <u>${now.slice(1,5)}</u> | ${now.slice(5)} &nbsp;→ C = ${f.C}, A = ${bn(f.A,4)}, Q = ${bn(f.Q,4)}`:`<u>${now.slice(0,n)}</u> | ${now.slice(n,2*n)} | ${now.slice(2*n)} &nbsp;→ A = ${bn(f.A,n)}, Q = ${bn(f.Q,n)}, Q−1 = ${f.q1}`;
+    const g=MODE==='as'?`${prev[0]} ${prev.slice(1,5)} ${prev.slice(5)}`:`${prev.slice(0,n)} ${prev.slice(n,2*n)} ${prev.slice(2*n)}`;
+    hw.hidden=false;hw.innerHTML=`<h3>${t.howT}</h3>
+    <div class="st"><span>${steps[0]}</span><code>${g} → ${prev} <small>(${tot} ${t.howN[0]})</small></code></div>
+    <div class="st"><span>${steps[1]}</span><code>${keep}<s>${prev[tot-1]}</s> → ${keep} <small>(${t.howN[1]} ${tot-1})</small></code></div>
+    <div class="st"><span>${steps[2]}</span><code><i>${first}</i>${keep} <small>(${t.howN[2]} ${tot})</small></code></div>
+    <div class="st"><span>${steps[3]}</span><code>${cut}</code></div>`+(MODE==='bo'?`<p class="why">${t.why}</p>`:'');}
+  else hw.hidden=true;
+  if(anim&&f.kind==='shift'){busy=true;const prev=F[k-1];drawTrain({...prev,kind:'x'});const tot=bits(prev).length;
+    const w=$('#train .cell').getBoundingClientRect().width+8;
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{for(let i=0;i<tot;i++){const el=$('#b'+i);el.style.transform=i===tot-1?`translate(${w}px,70px) rotate(25deg)`:`translateX(${w}px)`;if(i===tot-1)el.style.opacity='0'}}));
+    setTimeout(()=>{drawTrain(f,{pop:true});busy=false},reduce()?0:760);
+  }else drawTrain(f);
+  $('#prev').disabled=k===0;$('#next').disabled=k===F.length-1;
+  $('#dots').innerHTML=F.map((_,i)=>`<button class="${i<=k?'on':''}" aria-label="${i+1}" data-k="${i}"></button>`).join('');
+  document.querySelectorAll('[data-k]').forEach(d=>d.onclick=()=>{stop();k=+d.dataset.k;render(false)});
+  hist();}
+function reduce(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}}
+function hist(){const t=T[L];let h=`<tr>${t.th[MODE].map(x=>`<th>${x}</th>`).join('')}</tr>`;
+  F.slice(0,k+1).forEach((f,i)=>{if(f.kind==='end')return;const n=f.n;
+    const what=f.kind==='start'?t.hs:f.kind==='look'?(MODE==='as'?`${t.hl}: Q0 = ${f.q0}`:`${t.hl}: Q0 Q−1 = ${f.q0}${f.q1v}`):f.kind==='add'||f.kind==='addB'?t.ha:f.kind==='sub'?t.hsu:t.hsh;
+    const cols=MODE==='as'?[f.C,bn(f.A,4),bn(f.Q,4)]:[bn(f.A,n),bn(f.Q,n),f.q1];
+    h+=`<tr class="${i===k?'cur':''}"><td class="l">${f.i?f.i+' · ':''}${what}</td>${cols.map(c=>`<td class="b">${c}</td>`).join('')}<td class="l"></td></tr>`});
+  $('#hist').innerHTML=h;}
+function stop(){clearInterval(timer);timer=null;$('#auto').textContent=T[L].auto}
+function next(){if(busy||k>=F.length-1)return false;k++;render(true);return true}
+$('#next').onclick=()=>{stop();next()};
+$('#prev').onclick=()=>{stop();if(k>0){k--;render(false)}};
+$('#reset').onclick=()=>{stop();k=0;render(false)};
+$('#auto').onclick=()=>{if(timer){stop();return}$('#auto').textContent=T[L].stop;timer=setInterval(()=>{if(!next()&&k>=F.length-1)stop()},2600)};
+$('#selM').onchange=$('#selQ').onchange=()=>{stop();build();render(false)};
+$('#selN').onchange=()=>{N=+$('#selN').value;stop();fillSelects();build();render(false)};
+function mode(m){MODE=m;stop();$('#mAS').setAttribute('aria-pressed',m==='as');$('#mBO').setAttribute('aria-pressed',m==='bo');$('#nWrap').hidden=m!=='bo';fillSelects();build();texts();}
+$('#mAS').onclick=()=>mode('as');$('#mBO').onclick=()=>mode('bo');
+function texts(){const t=T[L];$('#h1').textContent=t.h1;$('#sub').textContent=t.sub[MODE];$('#lN').textContent=t.lN;$('#lM').textContent=t.lM;$('#lQ').textContent=t.lQ;
+  $('#next').textContent=t.next;$('#reset').textContent=t.reset;$('#auto').textContent=timer?t.stop:t.auto;
+  $('#recipe').innerHTML=t.recipe[MODE].map(([a,b])=>`<div><h2>${a}</h2><p>${b}</p></div>`).join('');
+  const lt=t.let[MODE];$('#letters').innerHTML=`<h2>${t.letT}</h2><p><code>${lt[0]}</code><br><code>${lt[1]}</code> <span style="color:var(--muted)">(I →)</span></p><p style="margin:0;color:var(--muted)">${lt[2]}</p>`;
+  render(false)}
+function lang(l){L=l;$('#fr').setAttribute('aria-pressed',l==='fr');$('#en').setAttribute('aria-pressed',l==='en');document.documentElement.lang=l;texts()}
+$('#fr').onclick=()=>lang('fr');$('#en').onclick=()=>lang('en');
+addEventListener('resize',()=>{if(!busy)drawTrain(F[k])});
+document.addEventListener('keydown',e=>{if(e.target.matches('select'))return;if(e.key==='ArrowRight'){stop();next()}if(e.key==='ArrowLeft'){stop();if(k>0){k--;render(false)}}});
+fillSelects();build();lang('fr');
+</script>
+
+</body></html>

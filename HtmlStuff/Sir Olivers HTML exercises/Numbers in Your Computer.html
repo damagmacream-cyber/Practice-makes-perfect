@@ -1,0 +1,395 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Numbers in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1EFEA; --panel:#FFFFFF; --ink:#1F2433; --muted:#5D6375; --line:#D3D0C7; --soft:#E9E6DE;
+  --b2:#2F6FDB; --b8:#7B5EA7; --b10:#2E8B57; --b16:#C2571A; --term:#14161C; --termtx:#D7F5DE; --bad:#C0392B;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+    --b2:#6C9BF0; --b8:#A98BD6; --b10:#4FB57D; --b16:#EE8A4F; --term:#0B0C10; --bad:#E86A5C;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+  --b2:#6C9BF0; --b8:#A98BD6; --b10:#4FB57D; --b16:#EE8A4F; --term:#0B0C10; --bad:#E86A5C;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--b2);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.65rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+input.mono{font-family:"JetBrains Mono",monospace}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.b2{color:var(--b2)} .b8{color:var(--b8)} .b10{color:var(--b10)} .b16{color:var(--b16)}
+.sw{width:100%;height:90px;border-radius:10px;border:1px solid var(--line);margin-bottom:10px}
+.perm{border-collapse:collapse;margin-bottom:10px}
+.perm td,.perm th{padding:6px 10px;text-align:center;border:1px solid var(--line)}
+.perm th{font-size:.8rem;color:var(--muted)}
+.big{font:700 1.6rem "JetBrains Mono",monospace}
+.bytes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;margin:8px 0}
+.bytes span{border:1px solid var(--line);border-radius:6px;text-align:center;padding:4px 0;font:700 .9rem "JetBrains Mono",monospace}
+.bytes small{display:block;font-size:.7rem;color:var(--muted);font-weight:500}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center;color:var(--muted)}
+.bar{height:22px;border-radius:6px;background:var(--soft);overflow:hidden;display:flex;margin:4px 0 10px}
+.bar i{display:block;height:100%}
+.out{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.note{font-size:.88rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Numbers in Your Computer</h1>
+  <p>CCA102 / CST131, Tutorial 2 in practice. Binary, octal, decimal and hexadecimal are not just exercises: your computer shows them every day. In each station, do the steps on your own computer, then play with the tool on the right.</p>
+</header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+
+<!-- 1 Calculator -->
+<section class="st" id="s1" data-t="1 · Calculator" data-s="Programmer mode">
+  <div class="left">
+    <h2>Your calculator speaks 4 bases</h2>
+    <p class="where">Every Windows and Mac computer has a calculator with a Programmer mode that shows HEX, DEC, OCT and BIN at the same time.</p>
+    <span class="tag">Tutorial 2 · all questions</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="calc"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="calc" data-v="w"><li>Open <b>Calculator</b>.</li><li>Click the menu ☰ and choose <b>Programmer</b>.</li><li>Click <b>DEC</b>, type <code>200</code>: read the HEX, OCT and BIN lines.</li><li>Click <b>HEX</b> and type <code>2F</code>: what is it in DEC?</li></ol>
+      <ol data-for="calc" data-v="m" hidden><li>Open <b>Calculator</b>.</li><li>Press <kbd>⌘</kbd> + <kbd>3</kbd> (View → Programmer).</li><li>Choose <b>10</b> (decimal), type <code>200</code>, then switch to <b>16</b> and <b>8</b>.</li><li>The binary bits are shown under the display.</li></ol>
+    </div>
+    <p class="think"><strong>Rule for today:</strong> solve the tutorial question by hand first. Use the calculator only to check. In the exam, there is no calculator for this!</p>
+  </div>
+  <div class="try"><h3>Try it here: one number, four bases</h3>
+    <div class="row"><input type="text" id="cIn" class="mono" value="200" aria-label="Number" size="12"><label>written in base <select id="cBase"><option>10</option><option>2</option><option>8</option><option>16</option></select></label></div>
+    <table class="t" id="cOut"></table>
+    <p class="note">Whole numbers only here. The Windows calculator also works with whole numbers only in Programmer mode: fractions (Q3, Q4) must be done by hand.</p>
+  </div>
+</section>
+
+<!-- 2 Colours -->
+<section class="st" id="s2" hidden data-t="2 · Colours" data-s="Hex colour codes">
+  <div class="left">
+    <h2>Every colour on screen is 3 hex numbers</h2>
+    <p class="where">A colour like <code>#E8590C</code> is three bytes: Red, Green, Blue. Each pair of hex digits is a number from 0 to 255.</p>
+    <span class="tag">Q4 · hex → decimal</span><span class="tag">Q6 · hex → binary</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="col"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="col" data-v="w"><li>Open <b>Paint</b> → <b>Edit colours</b> (or Word → Font colour → More colours → Custom).</li><li>Pick any colour: read the <b>Red, Green, Blue</b> values (decimal) and the <b>Hex</b> code.</li><li>Check one pair by hand: <code>E8</code> = 14 × 16 + 8 = ?</li></ol>
+      <ol data-for="col" data-v="m" hidden><li>Open <b>Digital Color Meter</b> (Applications → Utilities).</li><li>Choose <b>Display in sRGB</b>, then View → Display Values → <b>as Hexadecimal</b>.</li><li>Move the mouse over any colour on screen and read the values.</li></ol>
+    </div>
+    <p class="think"><strong>Think:</strong> why do colour codes use exactly 2 hex digits per colour? How many bits is that?</p>
+  </div>
+  <div class="try"><h3>Try it here: pick a colour</h3>
+    <div class="row"><input type="color" id="colIn" value="#e8590c" aria-label="Colour"> <span class="out" id="colHex"></span></div>
+    <div class="sw" id="colSw"></div>
+    <table class="t" id="colOut"></table>
+  </div>
+</section>
+
+<!-- 3 Text -->
+<section class="st" id="s3" hidden data-t="3 · Text" data-s="Letters are numbers">
+  <div class="left">
+    <h2>Every letter you type is a number</h2>
+    <p class="where">The computer stores each character as a code. In ASCII, <code>A</code> is 65, which is <code>41</code> in hex and <code>01000001</code> in binary.</p>
+    <span class="tag">Q3 · decimal → binary</span><span class="tag">Q6 · hex</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="txt"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="txt" data-v="w"><li>Open <b>Notepad</b>.</li><li>Hold <kbd>Alt</kbd> and type <code>65</code> on the <b>numeric keypad</b>, then release <kbd>Alt</kbd>: a letter appears!</li><li>Try <code>Alt + 97</code>, <code>Alt + 64</code>. Which characters are they?</li></ol>
+      <ol data-for="txt" data-v="m" hidden><li>Open <b>Terminal</b>.</li><li>Type the command below: it shows each letter of "Hi" as hex bytes.</li></ol>
+      <div class="term"><button class="copy">Copy</button><span class="c"># Mac / Linux terminal</span>
+printf 'Hi' | xxd
+<span class="c"># Windows PowerShell</span>
+[System.Text.Encoding]::ASCII.GetBytes('Hi') | % { '{0:X2}' -f $_ }</div>
+    </div>
+    <p class="think"><strong>Think:</strong> capital <code>A</code> is 65 and small <code>a</code> is 97. Look at their binary codes: which single bit changes?</p>
+  </div>
+  <div class="try"><h3>Try it here: type a word</h3>
+    <div class="row"><input type="text" id="txIn" value="USM" maxlength="12" aria-label="Text"></div>
+    <table class="t" id="txOut"></table>
+  </div>
+</section>
+
+<!-- 4 Files -->
+<section class="st" id="s4" hidden data-t="4 · Files" data-s="Files in hex">
+  <div class="left">
+    <h2>Every file starts with a hex "signature"</h2>
+    <p class="where">Open any file as raw bytes and you see hexadecimal. The first bytes tell what kind of file it is, whatever its name.</p>
+    <span class="tag">Q6 · hex ↔ binary</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="file"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="file" data-v="w"><li>Open <b>PowerShell</b> in a folder with a picture or a PDF.</li><li>Run the command below (change the file name).</li><li>Compare the first bytes with the table on the right.</li></ol>
+      <ol data-for="file" data-v="m" hidden><li>Open <b>Terminal</b> in a folder with a picture or a PDF.</li><li>Run the command below (change the file name).</li></ol>
+      <div class="term"><button class="copy">Copy</button><span class="c"># Windows PowerShell</span>
+Format-Hex .\photo.png | Select-Object -First 2
+<span class="c"># Mac / Linux</span>
+xxd photo.png | head -2</div>
+    </div>
+    <table class="t"><tr><th>file type</th><th>first bytes (hex)</th><th>as text</th></tr>
+      <tr><td>PNG image</td><td class="n b16">89 50 4E 47</td><td class="n">.PNG</td></tr>
+      <tr><td>PDF</td><td class="n b16">25 50 44 46</td><td class="n">%PDF</td></tr>
+      <tr><td>JPEG photo</td><td class="n b16">FF D8 FF</td><td class="n">…</td></tr>
+      <tr><td>ZIP, DOCX, XLSX</td><td class="n b16">50 4B 03 04</td><td class="n">PK..</td></tr></table>
+  </div>
+  <div class="try"><h3>Try it here: drop a file</h3>
+    <label class="drop" id="drop" for="fIn">Choose or drop any file (it stays on your computer)<br><input type="file" id="fIn" style="margin-top:8px"></label>
+    <div id="fOut"></div>
+    <p class="note">Why does a .docx file start with "PK"? Rename a copy to .zip and open it: a Word file is a ZIP folder!</p>
+  </div>
+</section>
+
+<!-- 5 Network -->
+<section class="st" id="s5" hidden data-t="5 · Network" data-s="IP and MAC addresses">
+  <div class="left">
+    <h2>Your network address is binary</h2>
+    <p class="where">An IPv4 address like <code>192.168.1.10</code> is 4 bytes written in decimal. Your network card's MAC address is 6 bytes written in hex.</p>
+    <span class="tag">Q3 · decimal → binary</span><span class="tag">Q6 · hex</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="net"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="net" data-v="w"><li>Open <b>Command Prompt</b> and run the command below.</li><li>Find your <b>IPv4 Address</b> and <b>Subnet Mask</b> (decimal) and your <b>Physical Address</b> (hex).</li><li>Type your IP and mask in the tool on the right.</li></ol>
+      <ol data-for="net" data-v="m" hidden><li>Open <b>Terminal</b> and run the command below.</li><li>Look for <code>inet</code> (IP), <code>netmask</code> (written in hex!) and <code>ether</code> (MAC, hex).</li></ol>
+      <div class="term"><button class="copy">Copy</button><span class="c"># Windows</span>
+ipconfig /all
+<span class="c"># Mac</span>
+ifconfig en0</div>
+    </div>
+    <p class="think"><strong>Think:</strong> why does the mask 255.255.255.0 start with 24 ones in binary? On Mac it shows as <code>0xffffff00</code>: is that the same number?</p>
+  </div>
+  <div class="try"><h3>Try it here: IP address in binary</h3>
+    <div class="row"><label>IP <input type="text" id="ipIn" class="mono" value="192.168.1.10" size="15"></label><label>Mask <input type="text" id="mkIn" class="mono" value="255.255.255.0" size="15"></label></div>
+    <table class="t" id="ipOut"></table>
+  </div>
+</section>
+
+<!-- 6 Permissions -->
+<section class="st" id="s6" hidden data-t="6 · Permissions" data-s="Octal in chmod">
+  <div class="left">
+    <h2>File permissions are octal</h2>
+    <p class="where">On Linux and Mac, <code>chmod 755</code> sets who can read, write and run a file. Each octal digit is exactly 3 bits: read, write, execute.</p>
+    <span class="tag">Q5 · 1 octal digit = 3 bits</span>
+    <div class="box"><h3>Do it on your computer (Mac, Linux, or WSL on Windows)</h3>
+      <div class="term"><button class="copy">Copy</button>touch test.txt
+ls -l test.txt        <span class="c"># -rw-r--r--</span>
+chmod 750 test.txt
+ls -l test.txt        <span class="c"># what changed?</span>
+stat -f "%Lp" test.txt  <span class="c"># Mac: show the octal value</span></div>
+      <p class="note">On Windows without WSL, look at a file's Properties → Security: the same idea (read, write, execute) without octal.</p>
+    </div>
+    <p class="think"><strong>Think:</strong> why does octal fit permissions perfectly? What would a hex digit (4 bits) give?</p>
+  </div>
+  <div class="try"><h3>Try it here: tick the permissions</h3>
+    <table class="perm" id="perm"></table>
+    <div class="big" id="permOut"></div>
+    <p class="note" id="permTxt"></p>
+  </div>
+</section>
+
+<!-- 7 Fractions -->
+<section class="st" id="s7" hidden data-t="7 · 0.1 + 0.2" data-s="Fractions in binary">
+  <div class="left">
+    <h2>Why 0.1 + 0.2 is not 0.3</h2>
+    <p class="where">Your computer stores fractions in binary. Some decimal fractions, like 0.625, are exact in binary. Others, like 0.1, never end, so the computer rounds them.</p>
+    <span class="tag">Q3 · fractions × 2</span><span class="tag">Q4 · hex fractions</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <ol><li>In any browser, press <kbd>F12</kbd> (Mac: <kbd>⌘</kbd> <kbd>⌥</kbd> <kbd>I</kbd>) and open <b>Console</b>.</li><li>Type the lines below one by one.</li></ol>
+      <div class="term"><button class="copy">Copy</button>0.1 + 0.2
+0.5 + 0.125
+(0.625).toString(2)
+(0.1).toString(2)</div>
+    </div>
+    <p class="think"><strong>Think:</strong> use the "multiply by 2" method from Q3 on 0.1. When does it stop? Why does 0.625 stop after 3 steps?</p>
+  </div>
+  <div class="try"><h3>Try it here: is it exact in binary?</h3>
+    <div class="row"><label>Fraction 0.<input type="text" id="frIn" class="mono" value="1" size="6"></label><button class="btn" id="frGo">Multiply by 2, step by step</button></div>
+    <table class="t" id="frOut"></table>
+    <div class="out" id="frRes"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="addGo">Run 0.1 + 0.2 in this browser</button><span class="out" id="addOut"></span></div>
+  </div>
+</section>
+
+<!-- 8 Storage -->
+<section class="st" id="s8" hidden data-t="8 · Storage" data-s="Where did my GB go?">
+  <div class="left">
+    <h2>Where did my gigabytes go?</h2>
+    <p class="where">A disk sold as 512 GB shows less in Windows. Makers count 1 GB = 1000³ bytes (decimal). Windows counts 1 GB = 1024³ bytes (powers of 2).</p>
+    <span class="tag">Powers of 2</span><span class="tag">OS Tutorial 2 · Q1 (1K = 1024)</span>
+    <div class="box"><h3>Do it on your computer</h3>
+      <div class="os" data-os="sto"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+      <ol data-for="sto" data-v="w"><li>Open <b>File Explorer</b> → This PC → right-click <b>C:</b> → <b>Properties</b>.</li><li>Read the <b>Capacity</b>: it shows bytes AND GB. Divide the bytes by 1024 three times.</li></ol>
+      <ol data-for="sto" data-v="m" hidden><li>Apple menu → About This Mac → <b>Storage</b> (or Disk Utility).</li><li>macOS counts in powers of 10, like the box! Compare with a Windows PC.</li></ol>
+    </div>
+    <p class="think"><strong>Think:</strong> 2<sup>10</sup> = 1024 is close to 1000. Why does the gap grow bigger for GB and TB?</p>
+  </div>
+  <div class="try"><h3>Try it here: advertised vs shown</h3>
+    <div class="row"><label>Disk on the box <select id="stIn"><option>128</option><option>256</option><option selected>512</option><option>1000</option><option>2000</option></select> GB</label></div>
+    <div id="stOut"></div>
+  </div>
+</section>
+
+<!-- 9 Code -->
+<section class="st" id="s9" hidden data-t="9 · Code" data-s="Prefixes 0x 0b 0o">
+  <div class="left">
+    <h2>Programmers write bases with prefixes</h2>
+    <p class="where">In code, <code>0x</code> means hex, <code>0b</code> binary, <code>0o</code> octal. Windows error codes are hex too: <code>0x80070005</code> means "access denied".</p>
+    <span class="tag">All questions</span>
+    <div class="box"><h3>Do it on your computer (Python or browser console)</h3>
+      <div class="term"><button class="copy">Copy</button><span class="c"># Python</span>
+bin(42)        <span class="c"># '0b101010'</span>
+hex(255)       <span class="c"># '0xff'</span>
+oct(64)        <span class="c"># '0o100'</span>
+int('2F', 16)  <span class="c"># 47</span>
+int('101', 2)  <span class="c"># 5</span>
+<span class="c"># JavaScript (browser console)</span>
+(42).toString(2)
+parseInt('2F', 16)
+(44).toString(5)   <span class="c"># any base from 2 to 36!</span></div>
+    </div>
+    <p class="think"><strong>Think:</strong> <code>toString(5)</code> converts to base 5. Which method from the tutorial is the computer using inside?</p>
+  </div>
+  <div class="try"><h3>Try it here: read a prefixed number</h3>
+    <div class="row"><input type="text" id="pxIn" class="mono" value="0x80070005" size="16" aria-label="Prefixed number"></div>
+    <table class="t" id="pxOut"></table>
+    <p class="note">Try <code>0b1111</code>, <code>0o777</code>, <code>0xFF</code>, <code>0xC0FFEE</code>.</p>
+  </div>
+</section>
+
+<footer>Practical companion for CCA102 / CST131 Tutorial 2. Solve by hand first; use the computer to check and to see where these numbers live.</footer>
+</div>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+// OS toggles
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+  $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+// copy buttons
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').replace(/\s+#.*$/gm,'').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+const pad=(s,n)=>s.padStart(n,'0');
+const grp=(s,n)=>s.replace(new RegExp(`\\B(?=(\\d{${n}})+(?!\\d))`,'g'),' ');
+
+// 1 calculator
+function calc(){ const b=+$('#cBase').value, s=$('#cIn').value.trim().toUpperCase(); const ok=s&&[...s].every(c=>{const d=parseInt(c,36);return !isNaN(d)&&d<b;});
+  if(!ok){ $('#cOut').innerHTML=`<tr><td style="color:var(--bad)">"${s}" is not a valid base-${b} number. Allowed digits: ${'0123456789ABCDEF'.slice(0,b).split('').join(' ')}</td></tr>`; return; }
+  const v=BigInt(parseInt(s,b)); const r=[['HEX',16,'b16'],['DEC',10,'b10'],['OCT',8,'b8'],['BIN',2,'b2']];
+  $('#cOut').innerHTML=r.map(([n,base,c])=>`<tr><th>${n}</th><td class="n ${c}">${base===2?grp(v.toString(2),4):v.toString(base).toUpperCase()}</td></tr>`).join(''); }
+$('#cIn').oninput=calc; $('#cBase').onchange=calc; calc();
+
+// 2 colours
+function col(){ const h=$('#colIn').value.toUpperCase(); $('#colHex').textContent=h; $('#colSw').style.background=h;
+  const parts=[['Red',h.slice(1,3)],['Green',h.slice(3,5)],['Blue',h.slice(5,7)]];
+  $('#colOut').innerHTML='<tr><th>channel</th><th>hex</th><th>calculation</th><th>decimal</th><th>binary</th></tr>'+parts.map(([n,x])=>{const a=parseInt(x[0],16),b=parseInt(x[1],16);return `<tr><td>${n}</td><td class="n b16">${x}</td><td class="n">${a} × 16 + ${b}</td><td class="n b10">${a*16+b}</td><td class="n b2">${pad(a.toString(2),4)} ${pad(b.toString(2),4)}</td></tr>`;}).join(''); }
+$('#colIn').oninput=col; col();
+
+// 3 text
+function txt(){ const s=$('#txIn').value; $('#txOut').innerHTML='<tr><th>char</th><th>decimal</th><th>hex</th><th>binary</th></tr>'+[...s].map(c=>{const v=c.codePointAt(0);return `<tr><td class="n">${c===' '?'(space)':c}</td><td class="n b10">${v}</td><td class="n b16">${v.toString(16).toUpperCase()}</td><td class="n b2">${v<256?grp(pad(v.toString(2),8),4):grp(v.toString(2),4)}</td></tr>`;}).join(''); }
+$('#txIn').oninput=txt; txt();
+
+// 4 files
+const SIG=[['89504E47','PNG image'],['25504446','PDF document'],['FFD8FF','JPEG image'],['504B0304','ZIP archive (also DOCX, XLSX, PPTX)'],['47494638','GIF image'],['4D5A','Windows program (EXE)'],['7F454C46','Linux program (ELF)']];
+function readFile(f){ if(!f) return; f.slice(0,16).arrayBuffer().then(buf=>{ const b=[...new Uint8Array(buf)]; const hex=b.map(x=>pad(x.toString(16).toUpperCase(),2));
+  const kind=(SIG.find(([s])=>hex.join('').startsWith(s))||[0,'not in our list'])[1];
+  $('#fOut').innerHTML=`<p><b>${f.name}</b> · ${f.size.toLocaleString()} bytes · type from bytes: <b>${kind}</b></p><div class="bytes">${b.map((x,k)=>`<span class="b16">${hex[k]}<small>${x>31&&x<127?String.fromCharCode(x):'·'} · ${x}</small></span>`).join('')}</div><p class="note">Each box: hex byte, then the character and the decimal value.</p>`; }); }
+$('#fIn').onchange=e=>readFile(e.target.files[0]);
+const dr=$('#drop'); dr.ondragover=e=>{e.preventDefault();dr.style.borderColor='var(--b2)';}; dr.ondragleave=()=>dr.style.borderColor=''; dr.ondrop=e=>{e.preventDefault();dr.style.borderColor='';readFile(e.dataTransfer.files[0]);};
+
+// 5 network
+function ip(){ const p=s=>s.trim().split('.').map(Number); const a=p($('#ipIn').value), m=p($('#mkIn').value);
+  const ok=x=>x.length===4&&x.every(n=>Number.isInteger(n)&&n>=0&&n<=255);
+  if(!ok(a)||!ok(m)){ $('#ipOut').innerHTML='<tr><td style="color:var(--bad)">Write 4 numbers from 0 to 255, separated by dots.</td></tr>'; return; }
+  const ones=m.map(n=>pad(n.toString(2),8)).join('').split('').filter(x=>x==='1').length;
+  $('#ipOut').innerHTML='<tr><th>byte</th><th>IP (dec)</th><th>IP (binary)</th><th>mask (binary)</th></tr>'+a.map((n,k)=>`<tr><td>${k+1}</td><td class="n b10">${n}</td><td class="n b2">${pad(n.toString(2),8)}</td><td class="n">${pad(m[k].toString(2),8)}</td></tr>`).join('')+
+   `<tr><th colspan="4">Mask = ${ones} ones → written /${ones} · in hex 0x${m.map(n=>pad(n.toString(16),2)).join('')}</th></tr>`; }
+$('#ipIn').oninput=ip; $('#mkIn').oninput=ip; ip();
+
+// 6 permissions
+const WHO=['Owner','Group','Others'], RWX=['read (4)','write (2)','execute (1)'];
+let P=[[1,1,1],[1,0,1],[1,0,1]];
+function perm(){ $('#perm').innerHTML='<tr><th></th>'+RWX.map(r=>`<th>${r}</th>`).join('')+'<th>bits</th><th>octal</th></tr>'+WHO.map((w,i)=>`<tr><th>${w}</th>${P[i].map((v,j)=>`<td><input type="checkbox" aria-label="${w} ${RWX[j]}" data-p="${i}${j}" ${v?'checked':''}></td>`).join('')}<td class="n b2">${P[i].join('')}</td><td class="n b8">${P[i][0]*4+P[i][1]*2+P[i][2]}</td></tr>`).join('');
+  $$('[data-p]').forEach(c=>c.onchange=()=>{P[+c.dataset.p[0]][+c.dataset.p[1]]=c.checked?1:0;perm();});
+  const oct=P.map(r=>r[0]*4+r[1]*2+r[2]).join('');
+  $('#permOut').innerHTML=`chmod <span class="b8">${oct}</span> &nbsp; <span class="b2" style="font-size:1.1rem">${P.map(r=>r.join('')).join(' ')}</span>`;
+  $('#permTxt').textContent='ls -l shows: -'+P.map(r=>(r[0]?'r':'-')+(r[1]?'w':'-')+(r[2]?'x':'-')).join(''); }
+perm();
+
+// 7 fractions
+$('#frGo').onclick=()=>{ const s=$('#frIn').value.trim(); if(!/^\d{1,6}$/.test(s)){ $('#frRes').textContent='Type the digits after "0." (e.g. 625).'; return; }
+  let num=BigInt(s), den=10n**BigInt(s.length); const rows=[], seen=new Map(); let bits='', loop=-1;
+  for(let k=0;k<24&&num;k++){ if(seen.has(num.toString())){loop=seen.get(num.toString());break;} seen.set(num.toString(),k);
+    const m=num*2n, d=m>=den?1:0; rows.push([num,m,d]); bits+=d; num=m-BigInt(d)*den; }
+  const f=x=>{ let s=(x*10n**12n/den).toString().padStart(12,'0').replace(/0+$/,''); return '0.'+(s||'0'); };
+  $('#frOut').innerHTML='<tr><th>fraction</th><th>× 2</th><th>bit</th></tr>'+rows.slice(0,12).map(r=>`<tr><td class="n">${f(r[0])}</td><td class="n">${r[1]>=den?'1'+f(r[1]-den).slice(1):f(r[1])}</td><td class="n b2">${r[2]}</td></tr>`).join('')+(rows.length>12?'<tr><td colspan="3">…</td></tr>':'');
+  $('#frRes').innerHTML=num===0n?`0.${s} = <span class="b2">0.${bits}</span>₂ — exact, it stops!`:(loop>=0?`0.${s} = <span class="b2">0.${bits.slice(0,loop)}(${bits.slice(loop)})…</span>₂ — it repeats forever, so the computer must round it.`:`0.${s} = <span class="b2">0.${bits}…</span>₂ — still going…`); };
+$('#frGo').click();
+$('#addGo').onclick=()=>{ $('#addOut').textContent='0.1 + 0.2 = '+(0.1+0.2); };
+
+// 8 storage
+function sto(){ const g=+$('#stIn').value, bytes=g*1e9, win=bytes/1024**3, lost=g-win;
+  $('#stOut').innerHTML=`<p>On the box: <b>${g} GB</b> = ${g} × 1000³ = <span class="n b10">${bytes.toLocaleString()}</span> bytes</p><p>Windows divides by 1024³ = <span class="n">1,073,741,824</span>:</p><p class="big b2">${win.toFixed(1)} GB</p><div class="bar" aria-hidden="true"><i style="width:${win/g*100}%;background:var(--b2)"></i><i style="width:${lost/g*100}%;background:var(--bad)"></i></div><p class="note">Nothing is missing: ${lost.toFixed(1)} "GB" are the same bytes counted with a different unit (${(lost/g*100).toFixed(1)}%).</p>`; }
+$('#stIn').onchange=sto; sto();
+
+// 9 prefixes
+function px(){ const s=$('#pxIn').value.trim().toLowerCase(); const m=s.match(/^0([xbo])([0-9a-f]+)$/); const B={x:16,b:2,o:8}; let v=null;
+  if(m){ const b=B[m[1]]; if([...m[2]].every(c=>parseInt(c,16)<b)) v=BigInt(parseInt(m[2],b)); }
+  if(v===null){ $('#pxOut').innerHTML='<tr><td style="color:var(--bad)">Start with 0x (hex), 0b (binary) or 0o (octal), then valid digits.</td></tr>'; return; }
+  const extra=s==='0x80070005'?'<tr><th>meaning</th><td>Windows error "E_ACCESSDENIED": the 5 at the end is error 5 = access denied.</td></tr>':'';
+  $('#pxOut').innerHTML=`<tr><th>base</th><td>${{x:'hexadecimal (16)',b:'binary (2)',o:'octal (8)'}[m[1]]}</td></tr><tr><th>decimal</th><td class="n b10">${v.toLocaleString()}</td></tr><tr><th>hex</th><td class="n b16">0x${v.toString(16).toUpperCase()}</td></tr><tr><th>octal</th><td class="n b8">0o${v.toString(8)}</td></tr><tr><th>binary</th><td class="n b2">${grp(v.toString(2),4)}</td></tr>`+extra; }
+$('#pxIn').oninput=px; px();
+</script>
+</body>
+</html>
+
+</body></html>

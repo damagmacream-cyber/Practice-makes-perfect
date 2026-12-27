@@ -1,0 +1,525 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside I/O</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+
+.addt{border-collapse:collapse;font-family:var(--mono);margin:0 auto}.addt th,.addt td{padding:4px 6px;text-align:center}.addt th{font-weight:600;font-size:.85rem;text-align:right}
+.addt td{min-width:30px;font-size:1.15rem;font-weight:700}.addt tr.carry td{color:var(--accent);font-size:.9rem;height:1.4em}.addt tr.res td{border-top:2px solid var(--ink)}
+.addt td.cur{background:var(--on-s);border-radius:6px}.addt tr.res td.hide{color:var(--muted)}
+.bitb{width:30px;height:34px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:700 1.05rem var(--mono);cursor:pointer}.bitb.one{border-color:var(--on);background:var(--on-s)}
+.flags{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.flag{border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;display:flex;flex-direction:column;background:var(--panel)}
+.flag b{font:700 1.2rem var(--mono)}.flag span{font-size:.72rem;color:var(--muted)}.flag em{font:700 1.4rem var(--mono);font-style:normal}
+.flag.on1{border-color:var(--on);background:var(--on-s)}.flag.on0{border-color:var(--line)}
+.dp{width:100%;height:auto;display:block;max-width:480px;margin:0 auto}
+.paper{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}.paper ol{margin:4px 0 0;padding-left:20px}.paper code{font-size:.9rem}
+.pipe{border-collapse:collapse;font-family:var(--mono)}.pipe th,.pipe td{border:1px solid var(--line);padding:4px 6px;text-align:center;min-width:34px;font-size:.85rem}
+.pipe th small{display:block;font-size:.65rem;color:var(--bad)}.pipe td.st{font-weight:700}.pipe td.FI{background:var(--accent-s)}.pipe td.DA{background:var(--on-s)}.pipe td.FO{background:var(--soft)}.pipe td.EX{background:var(--ok-s)}
+.pipe td.flushed{background:var(--bad-s)!important;text-decoration:line-through;color:var(--bad)}.pipe td.tgt{outline:2px solid var(--on);outline-offset:-2px}.pipe .nowc{box-shadow:inset 0 -3px 0 var(--ink)}
+.score2{display:flex;gap:8px;margin-bottom:8px}.score2 .sc{flex:1;border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:6px 10px;text-align:center}.score2 .sc.alt{border-color:var(--line);background:var(--panel)}
+.score2 b{display:block;font:700 1.5rem var(--mono)}.score2 span{font-size:.8rem}
+.hist{display:grid;gap:4px}.hrow{display:flex;gap:3px;align-items:center}.hrow .hl{width:100px;flex:none;font-size:.8rem;color:var(--muted)}
+.hrow i{font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;font:700 .8rem var(--mono);background:var(--soft);flex:none}
+.hrow i.ok{background:var(--ok-s);color:var(--ok)}.hrow i.bad{background:var(--bad-s);color:var(--bad)}
+.paper .ph{font-weight:700;margin-top:6px}.paper .pl2{padding-left:10px}
+@media (max-width:520px){.flags{grid-template-columns:repeat(3,minmax(0,1fr))}.bitb{width:24px;height:30px;font-size:.95rem}.addt th,.addt td{padding:2px 1px;min-width:0}.addt th{font-size:.7rem}}
+
+.wt td,.wt th{text-align:center;font-family:var(--mono);min-width:34px}.wt td.one{background:var(--on-s);font-weight:700}.wt td.neg{color:var(--bad);font-weight:700}
+.fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fx button{border:2px solid var(--line);border-radius:12px;padding:8px 4px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.fx button b{font:700 1.4rem var(--mono)}.fx button span{font-size:.75rem}.fx button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.ex2{font-family:var(--mono);white-space:pre;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0;overflow-x:auto}
+@media (max-width:520px){.fx{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.steps3 div{border:2px solid var(--accent);background:var(--accent-s);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.steps3 span{font-size:.85rem}.steps3 code{font-weight:700}
+@media (max-width:520px){.steps3{grid-template-columns:minmax(0,1fr)}}
+
+.quiz3{display:grid;gap:8px;margin-top:8px}.quiz3 .opts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz3 .opts button{border:2px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.quiz3 .opts button.ok{border-color:var(--ok);background:var(--ok-s)}.quiz3 .opts button.bad{border-color:var(--bad);background:var(--bad-s)}
+.blk{opacity:1}.blk.hidden2{display:none}
+svg.par{width:100%;max-width:460px;height:auto;display:block;margin:auto}
+svg.par circle.c{fill:none;stroke-width:4}svg.par circle.c.bad{stroke-width:7;stroke-dasharray:10 6}
+svg.par .rg{cursor:pointer}svg.par .rg rect{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+svg.par .rg.data rect{fill:var(--accent-s,#E8F0FB);stroke:var(--accent,#2F5DAA)}svg.par .rg.par rect{fill:var(--soft,#F6F7F9);stroke-dasharray:4 3}
+svg.par .rg.flip rect{fill:#FBE3E1;stroke:#B42318;stroke-width:3}
+svg.par text{font:700 18px var(--mono,monospace);fill:var(--ink)}svg.par text.lb{font:700 16px var(--body,sans-serif)}
+</style>
+<style>
+.dev{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.dev .it{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
+.dev .it b{font-size:1rem}.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{border:2px solid var(--line);border-radius:10px;padding:5px 10px;background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600;font-size:.88rem}
+.opts button.ok{border-color:var(--ok);background:var(--ok-s)}.opts button.bad{border-color:var(--bad);background:var(--bad-s)}
+svg.io{width:100%;height:auto;max-width:760px;display:block;margin:auto}
+svg.io .p{cursor:pointer}svg.io .p rect{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+svg.io .p.sel rect{fill:var(--accent-s);stroke:var(--accent);stroke-width:3}
+svg.io text{fill:var(--ink);font:600 13px var(--body);pointer-events:none}svg.io .sm{font-size:11px;fill:var(--muted)}
+svg.io .ln{stroke:var(--muted);stroke-width:2;fill:none}
+.tl{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 10px;align-items:center;font-size:.9rem}
+.lane{display:flex;gap:2px;min-height:34px}
+.lane i{flex:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font:700 .72rem var(--mono);color:#fff;min-width:0;overflow:hidden}
+.lane i.w{background:#9AA5B4}.lane i.u{background:#1C7C47}.lane i.c{background:#2F5DAA}.lane i.x{background:#C2410C}.lane i.e{background:transparent;border:1px dashed var(--line)}
+@media(max-width:600px){.lane i{font-size:0}.tl{grid-template-columns:96px minmax(0,1fr)}}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.85rem}.legend span{display:flex;gap:5px;align-items:center}.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+.score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.score div{border:2px solid var(--line);border-radius:12px;padding:8px 12px;text-align:center}
+.score b{display:block;font:700 1.6rem var(--mono)}
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.calc label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.calc input,.calc select{font:600 1rem var(--mono);padding:6px 8px;border:2px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)}
+.strip{display:flex;gap:1px;height:40px;border-radius:8px;overflow:hidden;margin:6px 0}.strip i{flex:1;background:#2F5DAA}.strip i.s{background:#C2410C}
+.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.rg{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--panel)}
+.rg small{display:block;font:700 .8rem var(--display);color:var(--muted)}.rg b{font:700 1.2rem var(--mono)}
+.rg.on{border-color:var(--on);background:var(--on-s)}
+.memrow{display:flex;flex-wrap:wrap;gap:3px;margin-top:6px}.memrow span{font:600 .7rem var(--mono);border:1px solid var(--line);border-radius:4px;padding:2px 3px;min-width:38px;text-align:center}
+.memrow span.f{background:var(--ok-s);border-color:var(--ok)}.memrow span.n{background:var(--on-s);border-color:var(--on)}
+</style>
+<div class="wrap">
+  <header><h1>Inside I/O: Interfacing and Communication</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 10. One tab per tutorial question: an everyday situation, the method, then a live demo. The demos use other devices, other commands and other numbers: do the tutorial ones on paper.</p></header>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="grid2"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><p class="muted" id="qThink" style="margin:0"></p></div>
+
+  <!-- Q1 -->
+  <section id="d1" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Three families of external devices</h2>
+    <div class="steps3"><div><b>Human-readable</b><span>Talks with a person: you can see, hear or touch what it gives.</span></div><div><b>Machine-readable</b><span>Talks with equipment: storage, sensors, motors. No person reads it directly.</span></div><div><b>Communication</b><span>Talks with a remote device or another computer.</span></div></div></div>
+  <div class="card"><h2>Sort it: which family?</h2>
+    <p class="muted">Practice devices (not the tutorial's answer). Choose a family for each one.</p>
+    <div class="dev" id="devs"></div><p class="fb" id="devF"></p></div>
+  </section>
+
+  <!-- Q2 -->
+  <section id="d2" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Where the I/O module sits: click each part</h2>
+    <svg class="io" id="ioG" viewBox="0 0 680 470" role="img" aria-label="System bus with address, data and control lines on top, the I/O module in the middle, links to a peripheral device below, and inside the device: control logic, buffer and transducer"></svg>
+    <div class="actbox" id="ioA"></div></div>
+  <div class="card"><h2>Why not plug devices straight into the bus?</h2>
+    <div class="steps3"><div><b>Too many kinds</b><span>Each device has its own way of working. The CPU cannot know them all.</span></div><div><b>Too slow (or too fast)</b><span>A keyboard sends a few bytes per second, a disk millions. The bus works at one speed.</span></div><div><b>Different formats</b><span>Devices use other word sizes and signals than the CPU and memory.</span></div></div>
+    <p class="muted" style="margin:0">So a “translator” sits in between. Now write its function in your own words, and draw the picture above from memory.</p></div>
+  </section>
+
+  <!-- Q3 -->
+  <section id="d3" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Same job, two ways: watch the CPU</h2>
+    <p class="muted">Practice job: the CPU must read <b>3 bytes</b> from a slow barcode scanner (each byte takes 4 time slots to arrive) while it also has other work to do. Press <b>Next slot</b>.</p>
+    <div class="legend"><span><i style="background:#2F5DAA"></i>sends command / moves data</span><span><i style="background:#9AA5B4"></i>checks “ready?” and waits</span><span><i style="background:#1C7C47"></i>useful other work</span><span><i style="background:#C2410C"></i>interrupt handled</span></div>
+    <div class="tl"><b>Programmed I/O</b><div class="lane" id="lnP"></div><b>Interrupt-driven</b><div class="lane" id="lnI"></div><b>Scanner</b><div class="lane" id="lnD"></div></div>
+    <div class="row"><button class="btn ghost" id="tlB">◀</button><button class="btn" id="tlN">Next slot ▶</button><button class="btn ghost" id="tlAll">Show all</button><span class="muted" id="tlS"></span></div>
+    <div class="score"><div><span class="muted">Programmed I/O: useful work slots</span><b id="scP">0</b></div><div><span class="muted">Interrupt-driven: useful work slots</span><b id="scI">0</b></div></div>
+    <div class="actbox" id="tlA"></div></div>
+  <div class="card"><h2>One question decides it</h2>
+    <p style="margin:0">Ask: <b>while the device is not ready, what is the CPU doing?</b> Look at the grey slots above. Then write the key difference in one sentence on your paper.</p></div>
+  </section>
+
+  <!-- Q4 -->
+  <section id="d4" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>The three kinds of I/O commands</h2>
+    <div class="steps3"><div><b>Control</b><span>Tells the device to <b>do</b> something physical or change its mode.</span></div><div><b>Status (test)</b><span>Asks a <b>yes/no question</b> about the device: ready? error? busy?</span></div><div><b>Data transfer</b><span>Moves a value <b>between</b> the device (or its registers) and the CPU or memory.</span></div></div></div>
+  <div class="card"><h2>Sort it: control, status or data?</h2>
+    <p class="muted">Practice commands (not the tutorial's). Tip: is it an action, a question or a move of bytes?</p>
+    <div class="dev" id="cmds"></div><p class="fb" id="cmdF"></p></div>
+  </section>
+
+  <!-- Q5 -->
+  <section id="d5" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Cycle stealing in one picture</h2>
+    <p class="muted">Each blue block is one CPU memory cycle. When a whole word is ready, the DMA controller takes (steals) <b>one</b> cycle to write it to memory: orange. The CPU is slowed down by the share of orange blocks (drawing not to scale: in real cases the orange blocks are much rarer).</p>
+    <div class="strip" id="strip"></div></div>
+  <div class="card"><h2>Slow-down calculator</h2>
+    <p class="muted">Practice values below. Change them, then press Next to see each step. Do the tutorial's numbers on paper.</p>
+    <div class="calc"><label>Device rate (characters/s)<input id="c5R" type="number" min="1" value="9600"></label><label>Bytes per character<input id="c5B" type="number" min="1" value="1"></label><label>Word size (bits)<input id="c5W" type="number" min="8" step="8" value="16"></label><label>CPU memory accesses/s<input id="c5C" type="number" min="1" value="2000000"></label></div>
+    <div class="row"><button class="btn ghost" id="c5P">◀</button><button class="btn" id="c5N">Next ▶</button><button class="btn ghost" id="c5All">Show all</button><span class="muted" id="c5S"></span></div>
+    <div class="actbox" id="c5A"></div></div>
+  </section>
+
+  <!-- Q6 -->
+  <section id="d6" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>Set up the DMA controller</h2>
+    <p class="muted">Practice job: <b>send 12 words from memory, starting at address 3000, to a printer</b>. The CPU fills the DMA registers once, then goes back to its own work. Fill them and press Check.</p>
+    <div class="calc"><label>Operation (seen from the device)<select id="s6O"><option value="">choose…</option><option>Read (device → memory)</option><option>Write (memory → device)</option></select></label><label>Device<select id="s6D"><option value="">choose…</option><option>Magnetic disk</option><option>Printer</option><option>Keyboard</option></select></label><label>Address register<input id="s6A" type="number" placeholder="?"></label><label>Data count register<input id="s6C" type="number" placeholder="?"></label></div>
+    <div class="row"><button class="btn" id="s6K">Check</button><span class="fb" id="s6F"></span></div></div>
+  <div class="card"><h2>Then the DMA works alone</h2>
+    <p class="muted">After the setup, press <b>Transfer one word</b>: the address goes up, the count goes down. At 0 the DMA interrupts the CPU: “done”.</p>
+    <div class="regs" id="d6R"></div><div class="memrow" id="d6M"></div>
+    <div class="row"><button class="btn" id="d6N">Transfer one word ▶</button><button class="btn ghost" id="d6Z">Restart</button></div>
+    <div class="actbox" id="d6A"></div></div>
+  </section>
+
+  <!-- Extra: parity Venn -->
+  <section id="d7" class="wrap" style="gap:16px" hidden>
+  <div class="card"><h2>The picture from the lecture, piece by piece</h2>
+    <div class="steps3"><div><b>3 circles = 3 checks</b><span>Circles A, B and C overlap and make <b>7 compartments</b>. Each circle is one parity check.</span></div><div><b>4 inner compartments = data</b><span>The 4-bit word goes in the compartments shared by at least two circles (A∩B, A∩C, B∩C and the centre A∩B∩C).</span></div><div><b>3 outer compartments = parity bits</b><span>The parts that belong to <b>one circle only</b> hold a parity bit, one for A, one for B, one for C.</span></div></div>
+    <p style="margin:10px 0 0"><b>Even parity rule:</b> inside every circle, the number of 1s (data bits + its parity bit) must be <b>even</b>. So each parity bit is chosen to “top up” its circle to an even count. 4 data bits + 3 parity bits = 7 bits in total.</p></div>
+
+  <div class="card"><h2>Build it: choose 4 data bits</h2>
+    <p class="muted">Click the 4 inner compartments to set your own word (not the one on the slide). Then press <b>Next</b> to fill the 3 parity bits one circle at a time.</p>
+    <svg class="par" id="pv" viewBox="0 0 410 330" role="img" aria-label="Three overlapping circles A, B and C with seven compartments"></svg>
+    <div class="row"><button class="btn ghost" id="pvB">◀</button><button class="btn" id="pvN">Next ▶</button><button class="btn ghost" id="pvR">Random word</button><span class="muted" id="pvS"></span></div>
+    <div class="actbox" id="pvA"></div></div>
+
+  <div class="card"><h2>So which logical function is it?</h2>
+    <p style="margin:0 0 8px">Look at what the parity bit has to do: it must be <b>1 when its circle already holds an odd number of 1s</b>, and 0 when the count is already even. Which gate gives 1 exactly when an odd number of its inputs are 1? Test the gates on a circle's three data bits:</p>
+    <div class="scroll"><table class="t" id="gt"></table></div>
+    <div class="row" style="margin-top:8px"><span>The gate that always makes the circle even:</span><select id="gq" style="font:600 1rem var(--body);padding:5px 8px;border:2px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink)"><option value="">choose…</option><option>AND</option><option>OR</option><option>XOR</option><option>NAND</option><option>XNOR</option></select><span class="fb" id="gF"></span></div></div>
+
+  <div class="card"><h2>Now the clever part: find a flipped bit</h2>
+    <p class="muted">The 7 bits are stored or sent. Noise flips one bit. Click <b>any</b> compartment of your word (above) in error mode to flip it, and watch which circles break the even rule.</p>
+    <div class="row"><button class="btn" id="emB">Error mode: OFF</button><button class="btn ghost" id="emR">Repair all</button></div>
+    <div class="actbox" id="emA"></div>
+    <div class="scroll"><table class="t"><tr><th>Circles with an odd count</th><th>The flipped bit is…</th></tr><tr><td>none</td><td>no error (or an even number of errors!)</td></tr><tr><td>only A, only B or only C</td><td>that circle's own parity bit</td></tr><tr><td>two circles (A+B, A+C or B+C)</td><td>the data bit in their overlap</td></tr><tr><td>all three</td><td>the centre data bit (A∩B∩C)</td></tr></table></div></div>
+
+  <div class="card"><h2>Possibilities and limits</h2>
+    <div class="steps3"><div><b>Odd parity instead?</b><span>Then each circle must hold an odd number of 1s: the parity bit is the opposite, so the function becomes <b>XNOR</b> (NOT XOR).</span></div><div><b>One bit flips</b><span>Every one of the 7 positions gives a different pattern of broken circles, so the error is <b>found and corrected</b>. This is the <b>Hamming (7,4) code</b>.</span></div><div><b>Two bits flip</b><span>The pattern points to the <b>wrong</b> bit (try it!). Plain Hamming (7,4) corrects 1 error but can be fooled by 2. Adding an 8th overall parity bit lets the system at least <b>detect</b> 2 errors.</span></div></div>
+    <p class="muted" style="margin:8px 0 0">Where is it used? ECC memory in servers, storage, and data links, all use the same idea: a few extra XOR bits to check and repair data.</p></div>
+
+  <div class="card"><h2>Think · Pair · Share</h2><ol style="margin:0;padding-left:22px"><li><b>Think</b> (1 min): on the slide, check the right-hand picture. Is each circle even? Write the 3 parity bits as XORs of the data bits.</li><li><b>Pair</b> (2 min): with your neighbour, flip the centre bit on paper. Which circles break? Then flip one parity bit. What is different?</li><li><b>Share</b>: why can 3 parity bits protect exactly 4 data bits? (Hint: 3 circles give 2³ = 8 patterns: 1 for “no error” + 7 for the 7 positions.)</li></ol></div>
+  </section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('io10-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('io10-'+k,JSON.stringify(v))}catch(e){}}};
+function sorter(el,fb,items,labels,done){const ok=new Set();
+  $(el).innerHTML=items.map(([t],i)=>`<div class="it"><b>${t}</b><div class="opts">${labels.map((w,j)=>`<button data-s="${i}" data-w="${j}">${w}</button>`).join('')}</div><span class="muted why" style="font-size:.85rem"></span></div>`).join('');
+  $$(el+' [data-s]').forEach(b=>b.onclick=()=>{const i=+b.dataset.s,r=+b.dataset.w===items[i][1];b.className=r?'ok':'bad';const why=b.closest('.it').querySelector('.why');why.textContent=r?items[i][2]:'Not this one. Think again.';if(r)ok.add(i);
+    $(fb).className='fb '+(ok.size===items.length?'ok':'');$(fb).textContent=ok.size===items.length?done:`${ok.size} / ${items.length} correct`})}
+// Q1
+sorter('#devs','#devF',[['Projector',0,'It shows images for people to see.'],['Braille display',0,'It raises pins a blind person reads with the fingers.'],['Headphones',0,'You hear the sound.'],['Hard disk drive',1,'It stores bits for the computer, not for a person.'],['Temperature sensor',1,'It gives a value to the machine, not a message to a person.'],['Robot arm motor (actuator)',1,'The computer drives it; nobody reads it.'],['Wi-Fi card',2,'It exchanges data with a remote computer.'],['Bluetooth adapter',2,'It talks with another device at a distance.'],['Smartwatch vibration motor',0,'You feel it: it is a message for a person.']],['Human-readable','Machine-readable','Communication'],'✓ All sorted! Now list three human-readable OUTPUT devices of your own for the tutorial.');
+// Q2 diagram
+const IO={bus:['System bus','Three groups of wires shared by CPU, memory and I/O modules: <b>address lines</b> (which module / which register), <b>data lines</b> (the bytes) and <b>control lines</b> (read, write, interrupt…).'],
+ mod:['I/O module','The translator between the bus and the device. On the bus side it looks like memory or a register set the CPU can address. On the device side it speaks the device\'s own language. It also buffers data and reports status and errors.'],
+ links:['Links to peripheral devices','A link tailored to each device: a USB cable, a SATA cable, a display cable… One module can serve one or several devices.'],
+ ctl:['Control signals (module → device)','The module tells the device what to do: start, stop, move the paper, seek a track.'],
+ st:['Status signals (device → module)','The device answers: READY, BUSY, ERROR. This is what the CPU checks in programmed I/O.'],
+ dat:['Data bits (both ways)','The actual bytes moving between the module and the device.'],
+ cl:['Control logic (inside the device)','Reads the control signals and runs the device\'s mechanics.'],
+ buf:['Buffer','A small memory that holds data while the slow device and the fast computer wait for each other.'],
+ tr:['Transducer','Changes energy: electric bits ↔ light, sound, movement, magnetism. A speaker, a print head and a disk head are transducers.']};
+function ioSVG(){const B=(id,x,y,w,h,t,s)=>`<g class="p" data-io="${id}" tabindex="0" role="button" aria-label="${IO[id][0]}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/><text x="${x+w/2}" y="${y+h/2+(s?-3:5)}" text-anchor="middle">${t}</text>${s?`<text class="sm" x="${x+w/2}" y="${y+h/2+12}" text-anchor="middle">${s}</text>`:''}</g>`;
+  let s=`<g class="p" data-io="bus" tabindex="0" role="button" aria-label="System bus">${['Address lines','Data lines','Control lines'].map((t,i)=>`<rect x="40" y="${12+i*32}" width="440" height="22" rx="4"/><text x="260" y="${27+i*32}" text-anchor="middle">${t}</text>`).join('')}</g><text class="sm" x="490" y="56">System bus</text>`;
+  s+='<path class="ln" d="M200 108 V130 M260 108 V130 M320 108 V130"/>'+B('mod',140,130,240,70,'I/O module');
+  s+=`<g class="p" data-io="links" tabindex="0" role="button" aria-label="Links"><rect x="400" y="212" width="170" height="30" rx="8"/><text x="485" y="232" text-anchor="middle">Links to devices</text></g><path class="ln" d="M180 200 L150 260 M240 200 V260 M290 200 V260 M340 200 L370 260"/>`;
+  s+='<rect x="60" y="300" width="400" height="150" rx="10" fill="var(--soft)" stroke="var(--line)"/><text class="sm" x="70" y="445">Peripheral device</text>';
+  s+=B('ctl',70,262,110,30,'Control ↓')+B('st',190,262,100,30,'Status ↑')+B('dat',300,262,110,30,'Data ↕');
+  s+=B('cl',90,330,110,44,'Control logic')+B('buf',250,320,140,30,'Buffer')+B('tr',250,352,140,50,'Transducer','bits ↔ physical');
+  s+='<path class="ln" d="M320 402 V430"/><text class="sm" x="330" y="425">to/from the world</text>';
+  $('#ioG').innerHTML=s;$$('[data-io]').forEach(g=>{const f=()=>{$$('[data-io]').forEach(x=>x.classList.toggle('sel',x===g));const [t,d]=IO[g.dataset.io];$('#ioA').innerHTML=`<b>${t}</b><p style="margin:4px 0 0">${d}</p>`};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}})}
+ioSVG();$('#ioA').innerHTML='<b>Click a block</b><p style="margin:4px 0 0">Top: the system bus. Middle: the I/O module. Bottom: one external device and what is inside it.</p>';
+// Q3 timeline
+const N=16,ARR=[4,8,12];
+function lanes(){const P=[],I=[],D=[];let t=0;
+  // programmed: slot0 command, waits until data ready at 4, moves at 4, command again ...
+  for(let k=0;k<N;k++){D.push(ARR.includes(k)?{c:'c',t:'ready'}:(k<12?{c:'e',t:'…'}:{c:'e',t:''}))}
+  for(let k=0;k<N;k++){if(k===0)P.push({c:'c',t:'cmd'});else if(ARR.includes(k))P.push({c:'c',t:'move'});else if(k<12)P.push({c:'w',t:'?'});else P.push({c:'u',t:'work'})}
+  for(let k=0;k<N;k++){if(k===0)I.push({c:'c',t:'cmd'});else if(ARR.includes(k))I.push({c:'x',t:'INT'});else I.push({c:'u',t:'work'})}
+  return {P,I,D}}
+const L=lanes();let tk=0;
+const SAY=k=>{if(k===0)return'<b>Ready.</b> Both CPUs must get 3 bytes from the scanner.';const s=k-1;
+  if(s===0)return'<b>Slot 1.</b> Both CPUs send a READ command to the scanner\'s I/O module.';
+  if(ARR.includes(s))return`<b>Slot ${s+1}.</b> A byte is ready. <b>Programmed I/O:</b> the CPU saw READY on its last check and moves the byte itself. <b>Interrupt-driven:</b> the module sends an interrupt; the CPU pauses its work, moves the byte, then goes back.`;
+  if(s<12)return`<b>Slot ${s+1}.</b> The byte is not ready yet. <b>Programmed I/O:</b> the CPU keeps asking “ready?” (grey): wasted time. <b>Interrupt-driven:</b> the CPU does useful work (green); it will be told.`;
+  return`<b>Slot ${s+1}.</b> All bytes are in. Both CPUs do other work now.`};
+function tlDraw(){const row=(a,el)=>$(el).innerHTML=a.map((x,i)=>i<tk?`<i class="${x.c}">${x.t}</i>`:'<i class="e"></i>').join('');row(L.P,'#lnP');row(L.I,'#lnI');row(L.D,'#lnD');
+  const u=a=>a.slice(0,tk).filter(x=>x.c==='u').length;$('#scP').textContent=u(L.P);$('#scI').textContent=u(L.I);
+  $('#tlS').textContent=`slot ${tk} / ${N}`;$('#tlB').disabled=tk===0;$('#tlN').disabled=tk>=N;$('#tlA').innerHTML=SAY(tk)+(tk>=N?`<p style="margin:4px 0 0">Total useful work: <b>${u(L.P)}</b> slots with programmed I/O, <b>${u(L.I)}</b> with interrupts. The cost of interrupts: a little time to save and restore the CPU's state at each one.</p>`:'')}
+$('#tlN').onclick=()=>{tk++;tlDraw()};$('#tlB').onclick=()=>{tk--;tlDraw()};$('#tlAll').onclick=()=>{tk=N;tlDraw()};tlDraw();
+// Q4
+sorter('#cmds','#cmdF',[['Rewind the tape to the start',0,'An action: the device moves.'],['Is the printer out of paper?',1,'A yes/no question about the device.'],['Send the character “A” to the printer',2,'A byte moves to the device.'],['Switch the scanner lamp on',0,'An action on the device.'],['Has the disk finished the last transfer?',1,'A question: done or not done?'],['Get the next byte from the keyboard',2,'A byte moves from the device to the CPU.'],['Eject the DVD tray',0,'A physical action.'],['Did a parity error happen on the last byte?',1,'A question about an error condition.']],['Control','Status','Data'],'✓ All sorted! Now do the five tutorial commands on paper, with one reason each.');
+// Q5
+let c5k=1;
+function c5Draw(){const R=+$('#c5R').value,B=+$('#c5B').value,W=+$('#c5W').value,C=+$('#c5C').value;if(!(R>0&&B>0&&W>=8&&C>0))return;
+  const tc=1e6/R,cpw=W/8/B,tw=tc*cpw,wps=R/cpw,tm=1e6/C,pct=wps/C*100,r=(x,n=2)=>(+x.toFixed(n)).toLocaleString('en-US');
+  const Ls=[`<b>1 · Time for one character.</b> 1 / ${R.toLocaleString('en-US')} s = <b>${r(tc)} µs</b>.`,
+   `<b>2 · Characters per word.</b> A word has ${W} bits = ${W/8} bytes; one character = ${B} byte${B>1?'s':''}, so <b>${r(cpw,3)} characters</b> make one word. The DMA waits for a full word before using the bus.`,
+   `<b>3 · Time between two stolen cycles.</b> ${r(cpw,3)} × ${r(tc)} µs = <b>${r(tw)} µs</b>. Every ${r(tw)} µs the DMA steals <b>one</b> memory cycle.`,
+   `<b>4 · CPU memory cycle.</b> 1 / ${C.toLocaleString('en-US')} s = <b>${r(tm,4)} µs</b> (one memory access per instruction).`,
+   `<b>5 · Slow-down.</b> ${r(tm,4)} / ${r(tw)} × 100 % = <b>${r(pct,3)} %</b>. Same thing: ${r(wps)} words/s ÷ ${C.toLocaleString('en-US')} accesses/s.`];
+  c5k=Math.min(Math.max(1,c5k),5);$('#c5A').innerHTML=Ls.slice(0,c5k).map(x=>`<p style="margin:4px 0">${x}</p>`).join('');$('#c5S').textContent=`step ${c5k} / 5`;$('#c5P').disabled=c5k<=1;$('#c5N').disabled=c5k>=5;
+  const every=Math.max(2,Math.min(40,Math.round(tw/tm)));$('#strip').innerHTML=[...Array(80)].map((_,i)=>`<i class="${(i+1)%every===0?'s':''}"></i>`).join('');}
+['#c5R','#c5B','#c5W','#c5C'].forEach(x=>$(x).oninput=()=>{c5k=1;c5Draw()});$('#c5N').onclick=()=>{c5k++;c5Draw()};$('#c5P').onclick=()=>{c5k--;c5Draw()};$('#c5All').onclick=()=>{c5k=5;c5Draw()};c5Draw();
+// Q6
+$('#s6K').onclick=()=>{const m=[];if(!$('#s6O').value.startsWith('Write'))m.push('Operation: the data leaves memory and goes TO the device.');if($('#s6D').value!=='Printer')m.push('Device: which one receives the words?');if(+$('#s6A').value!==3000)m.push('Address register: where in memory does the block start?');if(+$('#s6C').value!==12)m.push('Data count: how many words?');
+  $('#s6F').className='fb '+(m.length?'no':'ok');$('#s6F').textContent=m.length?m.join(' '):'✓ Correct: 4 pieces of information. Now the CPU can leave the job to the DMA.';if(!m.length){d6=0;d6Draw()}};
+let d6=0;const W6=12,A6=3000;
+function d6Draw(){const done=d6>=W6;$('#d6R').innerHTML=[['Control','Write → printer'],['Device','Printer'],['Address register',A6+d6],['Data count',W6-d6]].map(([k,v],i)=>`<div class="rg ${d6&&i>1?'on':''}"><small>${k}</small><b>${v}</b></div>`).join('');
+  $('#d6M').innerHTML=[...Array(W6)].map((_,i)=>`<span class="${i<d6?'f':(i===d6&&!done?'n':'')}">${A6+i}</span>`).join('');
+  $('#d6A').innerHTML=d6===0?'<b>Ready.</b> The CPU has written the 4 registers. It is now free.':done?'<b>Count = 0.</b> The DMA sends an <b>interrupt</b> to the CPU: “transfer finished”. The CPU was involved only at the start and at the end.':`<b>Word ${d6} sent.</b> The DMA read address ${A6+d6-1}, sent the word to the printer, added 1 to the address and took 1 from the count. The CPU did not move this word.`;
+  $('#d6N').disabled=done}
+$('#d6N').onclick=()=>{d6++;d6Draw()};$('#d6Z').onclick=()=>{d6=0;d6Draw()};d6Draw();
+// tabs
+const QS=[
+ {tab:'Q1',sub:'Devices',title:'External devices a person can understand',show:'d1',life:'A computer meets three kinds of “partners”: people, machines and other computers. A cinema screen talks to people; a fridge thermostat talks to a machine; a phone network talks to other phones.',how:['Ask: who receives this output, a person, a machine or a remote computer?','Keep only the devices whose output a person can see, hear or touch.','Choose output devices, not input devices (a keyboard sends to the computer).'],think:'Sort the nine practice devices, then write three of your own for the tutorial.',frame:['Three human-readable output devices, one per line.','For each: what does the person see, hear or touch?']},
+ {tab:'Q2',sub:'I/O module',title:'The I/O module: function and connection',show:'d2',life:'A hotel receptionist: guests (CPU and memory) speak one language, the many service people (devices) each speak their own. The receptionist takes requests, translates, keeps messages until someone is free, and reports problems.',how:['Function: say what the module connects on each side (system bus / peripherals).','Say why it is needed: control the interaction, manage the I/O activity.','Diagram: three bus line groups at the top, the I/O module, the links, then one device with control logic, buffer and transducer.','Label the three signals between module and device: control, status, data.'],think:'Click every part of the diagram, then close the page and draw it from memory.',frame:['(a) 3 or 4 bullet points: interface to CPU/memory, interface to peripherals, what it is designed to do.','(b) Labelled diagram: address, data, control lines → I/O module → links → device (control logic, buffer, transducer).']},
+ {tab:'Q3',sub:'Programmed vs interrupt',title:'Programmed I/O and interrupt-driven I/O',show:'d3',life:'Waiting for a parcel. Programmed I/O: you stand at the door and open it every minute to check. Interrupt-driven: you work at your desk and the delivery person rings the bell.',how:['Programmed I/O: the CPU sends the command, then checks the status again and again until the device is ready, then moves the data itself.','Interrupt-driven I/O: the CPU sends the command and goes on with other work; the I/O module interrupts it when ready.','Key difference: what the CPU does while waiting.'],think:'Run the timeline and compare the green slots of the two CPUs.',frame:['Programmed I/O: 3 or 4 points (command, CPU checks status, CPU waits, wastes time).','Interrupt-driven I/O: 3 or 4 points (command, CPU continues, module interrupts).','Key difference: one sentence about waiting.']},
+ {tab:'Q4',sub:'Commands',title:'Control, status or data transfer command?',show:'d4',life:'Talking to a waiter. “Bring the bill” = control (do something). “Is the kitchen still open?” = status (a question). “Here is my card” = data (something moves).',how:['Does it make the device DO something? → control.','Does it ASK about the device (ready, flag, error)? → status.','Does it MOVE a value between device and CPU/memory? → data transfer.'],think:'Sort the practice commands, then classify the five tutorial commands with one reason each.',frame:['(a) to (e): the type + a short reason (action, question, or moved value).']},
+ {tab:'Q5',sub:'DMA slow-down',title:'How much does cycle stealing slow the CPU?',show:'d5',life:'A shared kitchen tap. The cook (CPU) uses it all the time. Now and then a neighbour (DMA) needs it for a second to fill a bottle. The cook loses only those seconds.',how:['Time for one character = 1 / rate.','Characters per word = word size in bytes ÷ bytes per character.','Time per word = characters per word × time per character: one cycle stolen per word.','CPU memory cycle = 1 / (accesses per second).','Slow-down = CPU cycle ÷ time per word × 100 %.'],think:'Try the practice numbers, then the tutorial ones on paper. Write every unit (µs).',frame:['Time per character (µs).','Characters per word.','Time per word (µs).','CPU cycle time (µs).','Slow-down in %.']},
+ {tab:'Q6',sub:'DMA setup',title:'What the CPU tells the DMA controller',show:'d6',life:'Asking a moving company: you tell them once “pick up or deliver?”, “which truck?”, “which address?”, “how many boxes?”. Then you go to work, and they phone you when it is done.',how:['Read or write? Decide the direction of the transfer.','Which device?','Starting address in memory → address register.','How many words → data count register.'],think:'Set up the practice job, run the transfer, then do the tutorial job on paper.',frame:['Control: read or write (say the direction).','Device address: which device.','Address register: the starting address.','Data count register: the number of words.']},
+ {tab:'Extra',sub:'Even parity',title:'What logical function implements even parity?',show:'d7',life:'A teacher counts the students in each of three overlapping clubs and wants every club to have an even number of “yes” votes. If a club is odd, she adds one extra “yes” card. Later, if one vote is changed, the clubs that become odd point straight at it.',how:['Place the 4 data bits in the 4 inner compartments.','For each circle, count the 1s already inside it.','Choose its parity bit so the circle has an even number of 1s (odd count → 1, even count → 0).','Find the gate that does this for any input: it outputs 1 when the number of 1s is odd.','To check: recount every circle. The circles that are odd show where a single flipped bit is.'],think:'Build your own word, find the gate, then switch on error mode and flip bits one by one.',frame:['Draw the 3 circles and label the 7 compartments.','Write each parity bit as a function of its 3 data bits.','Name the logic function and justify it in one sentence.','Show what happens to the circles when one bit is flipped.']}];
+$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+$$('[data-tab]').forEach(b=>b.onclick=()=>tab(+b.dataset.tab));
+function tab(i){i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));['d1','d2','d3','d4','d5','d6','d7'].forEach(d=>$('#'+d).hidden=d!==q.show);
+  $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;$('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');store.set('q',i)}
+
+// Extra parity
+{
+const RG={a:[110,110,['A']],ab:[205,90,['A','B']],b:[300,110,['B']],ac:[163,190,['A','C']],abc:[205,152,['A','B','C']],bc:[247,190,['B','C']],c:[205,272,['C']]};
+const DATA=['ab','abc','ac','bc'],PAR={A:'a',B:'b',C:'c'};
+let bits={ab:0,abc:1,ac:1,bc:1,a:null,b:null,c:null},k=0,err=false,flips=new Set();
+const inC=(C)=>Object.keys(RG).filter(r=>RG[r][2].includes(C));
+const parOf=C=>DATA.filter(d=>RG[d][2].includes(C)).reduce((x,d)=>x^bits[d],0);
+const cnt=C=>inC(C).reduce((x,r)=>x+(bits[r]||0),0);
+function draw(){const col={A:'#D92D20',B:'#D4A20B',C:'#22A447'};
+ let s=`<circle class="c" id="cA" cx="150" cy="130" r="90" stroke="${col.A}"/><circle class="c" id="cB" cx="260" cy="130" r="90" stroke="${col.B}"/><circle class="c" id="cC" cx="205" cy="225" r="90" stroke="${col.C}"/><text class="lb" x="40" y="40">A</text><text class="lb" x="360" y="40">B</text><text class="lb" x="300" y="300">C</text>`;
+ for(const [r,[x,y]] of Object.entries(RG)){const v=bits[r];const isD=DATA.includes(r);
+  s+=`<g class="rg ${isD?'data':'par'} ${flips.has(r)?'flip':''}" data-r="${r}" tabindex="0" role="button" aria-label="${r.toUpperCase()} compartment"><rect x="${x-17}" y="${y-17}" width="34" height="34" rx="8"/><text x="${x}" y="${y+7}" text-anchor="middle">${v===null?'?':v}</text></g>`}
+ $('#pv').innerHTML=s;
+ ['A','B','C'].forEach(C=>{const odd=bits[PAR[C]]!==null&&cnt(C)%2;$('#c'+C).classList.toggle('bad',!!odd)});
+ $$('#pv .rg').forEach(g=>{const f=()=>click(g.dataset.r);g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}});
+ $('#pvS').textContent=err?'error mode':`step ${k} / 4`;$('#pvB').disabled=err||k===0;$('#pvN').disabled=err||k>=4;}
+function say(){const w=DATA.map(d=>bits[d]).join('');
+ const L=[`<b>Your word:</b> A∩B = ${bits.ab}, centre = ${bits.abc}, A∩C = ${bits.ac}, B∩C = ${bits.bc}. Press Next to fill the parity bits.`];
+ ['A','B','C'].forEach((C,i)=>{const ds=DATA.filter(d=>RG[d][2].includes(C)),n=ds.reduce((x,d)=>x+bits[d],0);
+  L.push(`<b>Circle ${C}.</b> Its data bits: ${ds.map(d=>bits[d]).join(', ')} → ${n} one${n==1?'':'s'}, ${n%2?'odd':'even'}. Parity bit ${C} = <b>${n%2}</b> so the circle holds ${n+(n%2)} ones: even ✓`)});
+ L.push('<b>Done.</b> All three circles are even. Notice: each parity bit = 1 exactly when its 3 data bits contain an odd number of 1s. Which gate is that? Answer in the next card.');
+ $('#pvA').innerHTML=L.slice(0,k+1).map(x=>`<p style="margin:4px 0">${x}</p>`).join('')}
+function setStep(n){k=Math.max(0,Math.min(4,n));['A','B','C'].forEach((C,i)=>bits[PAR[C]]=k>i?parOf(C):null);draw();say()}
+function click(r){if(err){if(bits[r]===null)return;bits[r]^=1;flips.has(r)?flips.delete(r):flips.add(r);draw();diag();return}
+ if(!DATA.includes(r))return;bits[r]^=1;setStep(0)}
+function diag(){const bad=['A','B','C'].filter(C=>cnt(C)%2);let guess;
+ if(!bad.length)guess='none';else{guess=Object.keys(RG).find(r=>{const m=RG[r][2];return m.length===bad.length&&m.every(x=>bad.includes(x))})}
+ let t=`<b>Odd circles:</b> ${bad.length?bad.join(', '):'none'}. `;
+ if(!flips.size)t+='No bit flipped yet: click a compartment.';
+ else if(!bad.length)t+=`The check says “no error”, but you flipped ${flips.size} bits: an even number of flips can hide completely.`;
+ else{const right=flips.size===1&&flips.has(guess);t+=`The check points to <b>${guess.toUpperCase()}</b>. `+(right?'✓ Correct: flip it back to repair the word.':`✗ Wrong: you flipped ${[...flips].map(x=>x.toUpperCase()).join(' and ')}. With 2 errors the code is fooled.`)}
+ $('#emA').innerHTML=t}
+$('#pvN').onclick=()=>setStep(k+1);$('#pvB').onclick=()=>setStep(k-1);
+$('#pvR').onclick=()=>{DATA.forEach(d=>bits[d]=Math.random()<.5?1:0);flips.clear();setStep(0)};
+$('#emB').onclick=()=>{if(!err){setStep(4);err=true;$('#emB').textContent='Error mode: ON';$('#emA').innerHTML='<b>Error mode.</b> Click any compartment to flip it (data or parity).';draw()}else{err=false;flips.clear();$('#emB').textContent='Error mode: OFF';setStep(4);$('#emA').innerHTML=''}};
+$('#emR').onclick=()=>{[...flips].forEach(r=>bits[r]^=1);flips.clear();draw();if(err)diag()};
+setStep(0);
+// gate table
+const G={AND:(a,b,c)=>a&b&c,OR:(a,b,c)=>a|b|c,XOR:(a,b,c)=>a^b^c,NAND:(a,b,c)=>1-(a&b&c),XNOR:(a,b,c)=>1-(a^b^c)};
+let rows='<tr><th>d1 d2 d3</th><th>number of 1s</th><th>parity bit needed</th>'+Object.keys(G).map(g=>`<th>${g}</th>`).join('')+'</tr>';
+for(let i=0;i<8;i++){const a=i>>2&1,b=i>>1&1,c=i&1,n=a+b+c;rows+=`<tr><td>${a} ${b} ${c}</td><td>${n}</td><td><b>${n%2}</b></td>`+Object.keys(G).map(g=>{const v=G[g](a,b,c);return `<td style="background:${v===n%2?'#DDF3E5':'#FBE3E1'}">${v}</td>`}).join('')+'</tr>'}
+$('#gt').innerHTML=rows;
+$('#gq').onchange=()=>{const v=$('#gq').value,ok=v==='XOR';$('#gF').className='fb '+(v?(ok?'ok':'no'):'');$('#gF').innerHTML=!v?'':ok?'✓ XOR (exclusive OR): its column matches “parity bit needed” in every row. For a circle: P = d1 ⊕ d2 ⊕ d3.':v==='XNOR'?'Close: XNOR gives the opposite, that is the rule for <b>odd</b> parity.':'✗ Look at the green/red cells: this gate fails in some rows.'};
+}
+
+tab(store.get('q',0));
+}
+</script>
+
+</body></html>

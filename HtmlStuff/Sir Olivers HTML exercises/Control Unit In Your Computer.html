@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control Unit In Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.1rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 10px;text-align:center;font-family:"JetBrains Mono",monospace}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.cells div{border:2px solid var(--line);border-radius:8px;padding:4px 8px;font-family:"JetBrains Mono",monospace;background:var(--soft)}
+.cells div small{display:block;font-size:.7rem;opacity:.75}
+.cells div.hl{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.cells div.hl2{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem "JetBrains Mono",monospace;background:var(--soft)}
+.stackv span:first-child{border-color:var(--amber)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:320px}
+.keys button{padding:10px 0;font:700 1.05rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;cursor:pointer}
+.bars2{display:grid;gap:6px;margin:8px 0}.bars2 div{display:grid;grid-template-columns:64px 1fr 70px;gap:8px;align-items:center}.bars2 i{display:block;height:18px;border-radius:6px;background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-family:var(--mono,monospace)}.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s,var(--soft))}
+</style>
+<style>.st>*{min-width:0}.term{overflow-wrap:anywhere}</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>The Control Unit in Your Computer</h1><p>CCA102 / CST131, Tutorial 9 in practice. The microcode inside your own processor, real instructions split into micro-operations, and the decoder that reads opcode bits: the ideas of the tutorial on your own computer.</p></header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+
+<section class="st" data-t="1 · Your microcode" data-s="Microprogram, microcode"><div class="left"><h2>Your processor has a microcode version</h2><p class="where">Intel and AMD processors keep part of their control unit as <b>microcode</b> (Q1): microprograms in a control memory. Because it is a program and not only wires, the manufacturer can <b>fix bugs after the chip is sold</b>: Windows, macOS or Linux load a microcode update at start-up.</p><span class="tag">Q1 · microcode</span><span class="tag">Q3 · hardwired vs microprogrammed</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="mc"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button><button data-v="l">Linux</button></div>
+<div data-for="mc" data-v="w"><ol><li>Press <kbd>Win</kbd>, type <b>cmd</b>, open Command Prompt.</li><li>Paste the command below and press Enter.</li><li>Read <b>Update Revision</b>: the hexadecimal number inside is the microcode version loaded on your CPU (Intel and AMD).</li></ol><div class="term"><button class="copy">Copy</button>reg query HKLM\HARDWARE\DESCRIPTION\System\CentralProcessor\0 /v "Update Revision"</div></div>
+<div data-for="mc" data-v="m" hidden><ol><li>Open <b>Terminal</b>.</li><li>Paste the command below. An Intel Mac prints its microcode version.</li><li>On an Apple Silicon Mac (M1, M2…) nothing is printed: Apple does not publish this number. Try a friend's Windows laptop.</li></ol><div class="term"><button class="copy">Copy</button>sysctl machdep.cpu.microcode_version</div></div>
+<div data-for="mc" data-v="l" hidden><ol><li>Open a terminal.</li><li>Paste the command below and read the <b>microcode</b> line.</li></ol><div class="term"><button class="copy">Copy</button>grep -m1 microcode /proc/cpuinfo</div></div></div>
+<p class="think"><strong>Think:</strong> a purely hardwired control unit could not be fixed by an update. Which problem of hardwired control (Q3) does this solve?</p></div>
+<div class="try"><h3>Patch a tiny microprogram</h3><p class="note" style="margin-top:0">This fetch microprogram uses the 9-bit format of Q6 (F1 | F2 | F3). One row has a bug: run it, find the bug, then click the bits to fix it.</p>
+<div style="overflow-x:auto"><table class="t" id="mpT"></table></div>
+<div class="row" style="margin-top:8px"><button class="btn" id="mpRun">Run 3 instructions</button><button class="btn ghost" id="mpBug">Put the bug back</button></div><div id="mpOut"></div></div></section>
+
+<section class="st" hidden data-t="2 · Real micro-operations" data-s="push, pop, add from memory"><div class="left"><h2>One real instruction, several micro-operations</h2><p class="where">Your PC runs x86 or ARM instructions. Inside, the control unit splits many of them into micro-operations, exactly like Q2. Compiler Explorer shows the real instructions a C compiler makes.</p><span class="tag">Q2 · micro-operations</span><span class="tag">Q2c · stack</span><div class="box"><h3>Do it on your computer</h3><ol><li>Open <a href="https://godbolt.org/" target="_blank" rel="noopener">godbolt.org</a>, language <b>C</b>, compiler <b>x86-64 gcc</b>, no options.</li><li>Paste the code below.</li><li>Find <code>push rbp</code> at the top of each function and <code>add</code> with a memory operand.</li></ol>
+<div class="term"><button class="copy">Copy</button>int total(int *p, int x) {
+    return x + *p;
+}</div></div><p class="think"><strong>Think:</strong> x86 pushes with RSP − 8, the tutorial with SP + I. What does that say about the direction the stack grows in each machine?</p></div>
+<div class="try"><h3>Split an instruction into ticks</h3><p class="note" style="margin-top:0">Choose a real x86 instruction. Its steps are written in the tutorial's notation (simplified: no cache, one word per access).</p><div class="row" id="x86B"></div><div class="term" id="x86T"></div><p class="note" id="x86N"></p></div></section>
+
+<section class="st" hidden data-t="3 · The decoder" data-s="Opcode bits to one wire"><div class="left"><h2>The decoder reads opcode bits</h2><p class="where">In x86, the one-byte instructions <code>push</code> and <code>pop</code> keep the register number in their last 3 bits. The decoder looks at the first 5 bits to know <b>which</b> instruction, and at the last 3 bits to know <b>which register</b>: 3 bits → 2³ = 8 registers, like the register fields of Q5.</p><span class="tag">Q3 · decoder</span><span class="tag">Q5 · register field</span><div class="box"><h3>Do it on your computer</h3><ol><li>In Compiler Explorer, click the gear <b>Output</b> menu and tick <b>Compile to binary object</b>.</li><li>Look at the bytes on the left of <code>push rbp</code> (55) and <code>pop rbp</code> (5d).</li><li>Type them in the tool on the right.</li></ol></div><p class="think"><strong>Think:</strong> a decoder with n inputs has 2ⁿ outputs. How many outputs for the 3 register bits? And for a full 8-bit opcode byte?</p></div>
+<div class="try"><h3>Decode one byte</h3><div class="row"><label>Byte (hex) <input type="text" id="dcI" value="55" maxlength="2" style="width:4em;font-family:'JetBrains Mono',monospace"></label><span class="note">Try 50 to 5F</span></div><div id="dcO"></div></div></section>
+
+<footer>CCA102 / CST131 Computer Organisation · Tutorial 9 practical. Commands are read-only: they display information and change nothing on your computer.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+{
+// 1 microprogram patch
+const F={F1:{'000':'NOP','110':'AR ← PC','101':'AR ← DR(0–10)'},F2:{'000':'NOP','100':'DR ← M[AR]'},F3:{'000':'NOP','101':'PC ← PC + 1'}};
+const GOOD=[['110','000','000'],['000','100','101'],['101','000','000']];const BUG=[['110','000','000'],['000','100','000'],['101','000','000']];
+let mp=BUG.map(r=>r.slice());
+const name=(f,c)=>({F1:{'000':'NOP','001':'ADD','010':'CLRAC','011':'INCAC','100':'DRTAC','101':'DRTAR','110':'PCTAR','111':'WRITE'},F2:{'000':'NOP','001':'SUB','010':'OR','011':'AND','100':'READ','101':'ACTDR','110':'INCDR','111':'PCTDR'},F3:{'000':'NOP','001':'XOR','010':'COM','011':'SHL','100':'SHR','101':'INCPC','110':'ARTPC','111':'—'}})[f][c];
+function mpDraw(){$('#mpT').innerHTML='<tr><th>Row</th><th>F1</th><th>F2</th><th>F3</th><th>Means</th></tr>'+mp.map((r,i)=>`<tr><td>${i}</td>${r.map((c,j)=>`<td>${[...c].map((b,k)=>`<button class="btn ghost" style="padding:2px 6px;font-family:'JetBrains Mono',monospace" data-mp="${i},${j},${k}">${b}</button>`).join('')}<br><span class="note">${name('F'+(j+1),c)}</span></td>`).join('')}<td class="note">${r.map((c,j)=>name('F'+(j+1),c)).filter(x=>x!=='NOP').join(', ')||'nothing'}</td></tr>`).join('');
+  $$('[data-mp]').forEach(b=>b.onclick=()=>{const [i,j,k]=b.dataset.mp.split(',').map(Number);const c=[...mp[i][j]];c[k]=c[k]==='1'?'0':'1';mp[i][j]=c.join('');mpDraw();$('#mpOut').innerHTML=''})}
+$('#mpRun').onclick=()=>{let pc=100;const tr=[];for(let n=0;n<3;n++){tr.push(pc);if(mp.some(r=>r[2]==='101'))pc++}const ok=tr[1]===101&&tr[2]===102;
+  $('#mpOut').innerHTML=`<div class="term">PC at each fetch: ${tr.join(' → ')}</div><p class="note">${ok?'Fixed! Each fetch moves the PC to the next instruction (row 1 now does READ and INCPC in the same microinstruction). Without a new chip: just new bits in control memory, like a real microcode update.':'Stuck: the CPU fetches the same instruction again and again. Which micro-operation of the fetch cycle is missing? Look at row 1, field F3, and Table 1 of Q6.'}</p>`};
+$('#mpBug').onclick=()=>{mp=BUG.map(r=>r.slice());mpDraw();$('#mpOut').innerHTML=''};mpDraw();
+// 2 x86 split
+const X=[['push rbx',['t1: RSP ← (RSP) − 8      ; make room: the x86 stack grows DOWN','    MBR ← (RBX)','t2: MAR ← (RSP)','t3: Memory ← (MBR)'],'Same 3 moves as the tutorial push, but x86 subtracts 8 bytes (one 64-bit word) because its stack grows towards smaller addresses.'],
+ ['pop rbx',['t1: MAR ← (RSP)','t2: MBR ← Memory','    RSP ← (RSP) + 8','t3: RBX ← (MBR)'],'The reverse of push: read the top first, then move the stack pointer back.'],
+ ['add eax, [rdi]',['t1: MAR ← (RDI)          ; the address is in a register','t2: MBR ← Memory','t3: EAX ← (EAX) + (MBR)'],'Like ADD X in Q2b, but the address comes from register RDI instead of the address field of the instruction. Real Intel CPUs split it into two micro-ops: a load and an add.'],
+ ['mov [rdi], eax',['t1: MAR ← (RDI)','    MBR ← (EAX)','t2: Memory ← (MBR)'],'A store: address into MAR, data into MBR, then write. Two moves share t1 because they use different registers.']];
+$('#x86B').innerHTML=X.map(([n],i)=>`<button class="btn ghost" data-x="${i}">${n}</button>`).join('');
+const xd=i=>{$$('[data-x]').forEach(b=>b.className='btn'+(+b.dataset.x===i?'':' ghost'));$('#x86T').textContent=X[i][1].join('\n');$('#x86N').textContent=X[i][2]};
+$$('[data-x]').forEach(b=>b.onclick=()=>xd(+b.dataset.x));xd(0);
+// 3 decoder
+const RG=['RAX','RCX','RDX','RBX','RSP','RBP','RSI','RDI'];
+function dc(){const v=parseInt($('#dcI').value,16);if(isNaN(v)||v<0||v>255){$('#dcO').innerHTML='<p class="note">Type two hex digits, e.g. 55.</p>';return}
+  const b=v.toString(2).padStart(8,'0'),hi=b.slice(0,5),lo=b.slice(5),r=v&7;let what=hi==='01010'?'push':hi==='01011'?'pop':null;
+  $('#dcO').innerHTML=`<div class="big">${v.toString(16).toUpperCase().padStart(2,'0')} = <span style="color:var(--blue)">${hi}</span><span style="color:var(--amber)">${lo}</span></div>`+
+   (what?`<table class="t" style="margin-top:8px"><tr><th>Bits</th><th>Decoder</th><th>Meaning</th></tr><tr><td><code>${hi}</code></td><td>opcode decoder: 1 output ON among 2⁵ = 32</td><td><b>${what}</b></td></tr><tr><td><code>${lo}</code></td><td>register decoder: output ${r} ON among 2³ = 8</td><td><b>${RG[r]}</b></td></tr></table><p class="note">Instruction: <code>${what} ${RG[r].toLowerCase()}</code>. Change the last 3 bits (try ${(v^1).toString(16).toUpperCase()}) and only the register changes.</p>`
+   :`<p class="note">These first 5 bits (${hi}) are not push (01010) or pop (01011): this byte starts another instruction. Try a byte from 50 to 5F.</p>`)}
+$('#dcI').oninput=dc;dc();
+}
+</script>
+</body></html>

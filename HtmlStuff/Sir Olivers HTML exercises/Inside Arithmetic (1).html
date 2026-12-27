@@ -1,0 +1,247 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Inside Arithmetic</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F1EFEA; --panel:#FFFFFF; --ink:#1F2433; --muted:#5D6375; --line:#D3D0C7; --soft:#E9E6DE;
+  --acc:#2F6FDB; --carry:#C0392B; --hl:#FFF1C9; --ok:#2E8B57; --a:#7B5EA7; --q:#C2571A;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+    --acc:#6C9BF0; --carry:#EE6B5E; --hl:#3A3420; --ok:#4FB57D; --a:#A98BD6; --q:#EE8A4F; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15171D; --panel:#1E212A; --ink:#E8E9EE; --muted:#A3A8B8; --line:#353A47; --soft:#2A2E39;
+  --acc:#6C9BF0; --carry:#EE6B5E; --hl:#3A3420; --ok:#4FB57D; --a:#A98BD6; --q:#EE8A4F; color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.1;margin:0}
+.n,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px max(16px,env(safe-area-inset-right,0px)) 60px max(16px,env(safe-area-inset-left,0px))}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:1.05rem} nav button span{font-size:.82rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px}
+@media (max-width:860px){.lab{grid-template-columns:1fr}}
+.intro h2{font-size:1.6rem;font-weight:800;margin-bottom:10px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.box ol{margin:6px 0 0;padding-left:20px} .box li{margin:3px 0}
+.life{border-left:4px solid var(--acc);border-radius:0 10px 10px 0}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:12px 14px;border-radius:0 8px 8px 0;margin:0}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.btn{font:inherit;font-weight:700;font-size:.95rem;padding:8px 14px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.problem{font-size:1.3rem;font-weight:700;margin:4px 0 12px}
+.problem .n{font-size:1.35rem}
+sub{font-size:.65em}
+.say{min-height:3.2em;font-size:1.08rem;background:var(--hl);border-radius:8px;padding:8px 12px;margin:10px 0}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-size:1rem}
+table.t td,table.t th{padding:5px 10px;border:1px solid var(--line);text-align:center}
+table.t th{font-size:.8rem;color:var(--muted);background:var(--soft)}
+table.t td.l{text-align:left;font-size:.92rem}
+table.t td.b{font:700 1.05rem "JetBrains Mono",monospace;letter-spacing:.08em}
+table.t tr.cur td{background:var(--hl)}
+table.add td{border:0;font:700 1.35rem "JetBrains Mono",monospace;min-width:1.6em;padding:2px 6px}
+table.add td.cy{color:var(--carry);font-size:.85rem;height:1.4em}
+table.add tr.res td{border-top:3px solid var(--ink)}
+table.add td.cur{background:var(--hl)}
+.big{font:700 1.3rem "JetBrains Mono",monospace;word-break:break-all;margin:6px 0}
+.big .x{color:var(--carry);text-decoration:line-through}
+.ref{font-size:.9rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.how4{display:grid;gap:6px;background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:12px}
+.how4 div{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr);gap:10px;align-items:baseline}
+.how4 span{color:var(--muted);font-size:.95rem}
+.how4 code{font:700 1.1rem "JetBrains Mono",monospace;letter-spacing:.12em;word-break:break-all}
+.how4 s{color:var(--carry)} .how4 i{font-style:normal;color:var(--ok)} .how4 u{text-decoration:none;color:var(--acc)}
+.how4 .ref{margin:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Inside Arithmetic</h1>
+  <p>CST131 / CCA102 Computer Organisation, Tutorial 3. Each tab shows the method step by step on <b>different numbers</b> from the tutorial. Watch the steps, press New example to practise, then solve the tutorial questions on paper.</p>
+</header>
+<nav role="tablist" aria-label="Tutorial 3 questions" id="nav"></nav>
+<section class="lab">
+  <div class="intro">
+    <h2 id="qTitle"></h2>
+    <div class="box life"><b>In real life</b><div id="qLife"></div></div>
+    <div class="box"><b>The method</b><ol id="qHow"></ol></div>
+    <p class="think" id="qThink"></p>
+  </div>
+  <div class="stage">
+    <div class="row" id="opts"></div>
+    <div class="problem" id="problem"></div>
+    <div class="row"><button class="btn" id="nx">Next step</button><button class="btn ghost" id="pl">Play</button><button class="btn ghost" id="all">Show all steps</button><button class="btn ghost" id="rs">Restart</button><button class="btn ghost" id="nw">New example</button></div>
+    <div class="scroll" id="board"></div>
+    <div class="say" id="say" aria-live="polite"></div>
+  </div>
+</section>
+<footer>Method companion for Tutorial 3. The examples never use the tutorial's numbers: use the same method on the real questions.</footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const DG='0123456789ABCDEF', rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const bin=(x,n)=>((x%(2**n))+2**n)%(2**n)<0?'':(((x%2**n)+2**n)%2**n).toString(2).padStart(n,'0');
+const sp=s=>s.split('').join(' ');
+const inv=s=>s.replace(/[01]/g,c=>c==='0'?'1':'0');
+const tc=s=>{const n=s.length;return bin(2**n-parseInt(s,2),n)};
+// avoid the tutorial's own values
+const BAN=new Set(['1001011+11101','4556+1245','BCD+A34','111011101110','11111111000100','100000000','1010101010111',
+ '100101-11011','1101011-111010','1110111-10110111','6-3','5--4','-3--5','10*4','15*3','14*14','5*6','23*19','11/3']);
+function uniq(f){let r,g=0;do{r=f()}while(BAN.has(r.key)&&g++<50);return r}
+// ---------- step builders: each returns {problem, steps:[{b,t}]} ----------
+function addSteps(base){
+  const ex=uniq(()=>{const lim={2:[20,90],8:[200,3000],16:[300,3800]}[base];const A=rnd(...lim),C=rnd(lim[0]/2|0,lim[1]);return {A,C,key:A.toString(base).toUpperCase()+'+'+C.toString(base).toUpperCase()}});
+  const a=ex.A.toString(base).toUpperCase(),c=ex.C.toString(base).toUpperCase(),S=ex.A+ex.C,r=S.toString(base).toUpperCase(),w=Math.max(a.length,c.length,r.length);
+  const x=a.padStart(w,' '),y=c.padStart(w,' '),rs=r.padStart(w,' '),car={};let carry=0;const steps=[];
+  const grid=(upto)=>{let h='<table class="add"><tr><td></td>'+[...Array(w)].map((_,i)=>`<td class="cy">${car[w-1-i]??''}</td>`).join('')+'</tr>';
+    h+='<tr><td></td>'+[...x].map((d,i)=>`<td class="${w-1-i===upto?'cur':''}">${d.trim()}</td>`).join('')+'</tr>';
+    h+='<tr><td>+</td>'+[...y].map((d,i)=>`<td class="${w-1-i===upto?'cur':''}">${d.trim()}</td>`).join('')+'</tr>';
+    h+='<tr class="res"><td>=</td>'+[...rs].map((d,i)=>`<td>${w-1-i<=upto?d.trim():''}</td>`).join('')+'</tr></table>';return h};
+  steps.push({b:grid(-1),t:`Add column by column, from right to left. In base ${base}, the digits go from 0 to ${DG[base-1]}: when a column reaches ${base}, write the rest and carry 1.`});
+  for(let p=0;p<w;p++){const i=w-1-p,dx=x[i]===' '?0:parseInt(x[i],base),dy=y[i]===' '?0:parseInt(y[i],base),s=dx+dy+carry,d=s%base,nc=Math.floor(s/base);
+    if(nc)car[p+1]=1;const L=v=>base===16&&v>9?`${DG[v]} (${v})`:v;
+    steps.push({b:grid(p),t:`Column ${p+1}: ${L(dx)} + ${L(dy)}${carry?' + carry 1':''} = ${s}. `+(nc?`That is ${base} or more: write ${DG[d]}${base===16&&d>9?' ('+d+')':''}, carry 1.`:`Less than ${base}: write ${DG[d]}${base===16&&d>9?' ('+d+')':''}.`)});carry=nc}
+  steps.push({b:grid(w-1)+`<p class="big">= (${r})<sub>${base}</sub></p>`,t:`Result: (${r}) base ${base}. Check in decimal: ${ex.A} + ${ex.C} = ${S}.`});
+  return {problem:`(<span class="n">${a}</span>)<sub>${base}</sub> + (<span class="n">${c}</span>)<sub>${base}</sub>`,steps};
+}
+function tcSteps(){
+  const ex=uniq(()=>{const n=rnd(6,12);let s='1'+[...Array(n-1)].map(()=>rnd(0,1)).join('');if(!s.includes('1',1))s=s.slice(0,-1)+'1';return {s,key:s}});
+  const s=ex.s,n=s.length,iv=inv(s),r=tc(s),k=s.lastIndexOf('1');
+  const tb=u=>`<table class="t"><tr><td class="l">number (${n} bits)</td><td class="b">${s}</td></tr>${u>=1?`<tr><td class="l">flip every bit</td><td class="b">${iv}</td></tr>`:''}${u>=2?`<tr><td class="l">add 1</td><td class="b">${r}</td></tr>`:''}${u>=3?`<tr><td class="l">shortcut</td><td class="b"><span style="color:var(--muted)">${iv.slice(0,k)}</span><span style="color:var(--acc)">${s.slice(k)}</span></td></tr>`:''}</table>`;
+  return {problem:`Two's complement of <span class="n">${s}</span>`,steps:[
+    {b:tb(0),t:`Keep the same number of bits: ${n}.`},
+    {b:tb(1),t:`Step 1, one's complement: every 0 becomes 1 and every 1 becomes 0.`},
+    {b:tb(2),t:`Step 2: add 1 to the result. This is the two's complement.`},
+    {b:tb(3),t:`Shortcut: copy from the right up to the first 1 (blue), then flip everything on its left. Same answer.`},
+    {b:tb(3)+`<p class="ref">Check: ${s} + ${r} = 1 followed by ${n} zeros. The 1 falls off the left, so the sum is 0 on ${n} bits.</p>`,t:`Check: the number plus its two's complement gives 0 on ${n} bits.`}]};
+}
+function subSteps(mode){
+  const ex=uniq(()=>{if(mode==='u'){const n=rnd(6,8),M=rnd(2**(n-2),2**n-1),N=rnd(3,2**n-1);return {M,N,n,key:M.toString(2)+'-'+N.toString(2)}}
+    const n=rnd(4,5),lim=2**(n-1)-1;let M,N;do{M=rnd(-lim,lim);N=rnd(-lim,lim)}while(M-N>lim||M-N<-lim-1||N===0);return {M,N,n,key:M+'-'+N}});
+  const {M,N,n}=ex,a=bin(M,n),c=bin(N,n),ct=tc(c),S=(parseInt(a,2)+parseInt(ct,2)),carry=S>=2**n,out=bin(S,n);
+  const prob=mode==='u'?`(<span class="n">${M.toString(2)}</span>)<sub>2</sub> − (<span class="n">${N.toString(2)}</span>)<sub>2</sub>`:`${M} − (${N}) on ${n} bits`;
+  let res;
+  if(mode==='u') res=carry?`${out} = ${parseInt(out,2)}`:`no carry → negative: −(${tc(out)}) = −${parseInt(tc(out),2)}`;
+  else res=`${out} = ${M-N}`;
+  const tb=u=>`<table class="t"><tr><td class="l">M</td><td class="b">${a}</td></tr><tr><td class="l">N</td><td class="b">${c}</td></tr>${u>=1?`<tr><td class="l">two's complement of N</td><td class="b">${ct}</td></tr>`:''}${u>=2?`<tr><td class="l">M + it</td><td class="b">${carry?'<span style="color:var(--carry)">1</span>':''}${out}</td></tr>`:''}${u>=3?`<tr><td class="l">answer</td><td class="b" style="color:var(--ok)">${res}</td></tr>`:''}</table>`;
+  return {problem:prob,steps:[
+    {b:tb(0),t:mode==='u'?`Write both numbers with the same number of bits: ${n}.`:`Write both numbers in two's complement on ${n} bits.${M<0?` ${M} is ${a}.`:''}${N<0?` ${N} is ${c}.`:''}`},
+    {b:tb(1),t:`Take the two's complement of the number you subtract: ${c} → ${ct}.`},
+    {b:tb(2),t:`Add M and that two's complement.${carry?' A carry falls off the left: ignore it.':''}`},
+    {b:tb(3),t:mode==='u'?(carry?`With a carry, the answer is positive: ${parseInt(out,2)}. Check: ${M} − ${N} = ${M-N}.`:`No carry: the answer is negative. Take the two's complement of ${out} to read it: −${parseInt(tc(out),2)}. Check: ${M} − ${N} = ${M-N}.`):`Read the ${n}-bit answer: ${out} = ${M-N}. Check: ${M} − (${N}) = ${M-N}.`}]};
+}
+function asSteps(){
+  const ex=uniq(()=>{const M=rnd(5,15),Q=rnd(3,15);return {M,Q,key:M+'*'+Q}});const {M,Q}=ex,n=4;
+  let C=0,A=0,q=Q;const rows=[['Start',C,A,q]],steps=[],sx={};
+  const tb=u=>'<table class="t"><tr><th>Step</th><th>C</th><th>A</th><th>Q</th></tr>'+rows.slice(0,u+1).map((r,i)=>`<tr class="${i===u?'cur':''}"><td class="l">${r[0]}</td><td class="b">${r[1]}</td><td class="b">${bin(r[2],n)}</td><td class="b">${bin(r[3],n)}</td></tr>`).join('')+'</table>';
+  const say=[`Set up: M = ${bin(M,n)} (${M}) waits on the side, Q = ${bin(Q,n)} (${Q}), A = 0000 (empty, the result is built here), C = 0.`];
+  for(let i=0;i<n;i++){if(q&1){const s=A+M;C=s>>n;A=s&15;rows.push([`Cycle ${i+1}: Q0 = 1 → A = A + M`,C,A,q]);say.push(`Q0 is 1: add M to A. A = ${bin(A,n)}${C?', carry 1 in C':''}.`)}
+    else{rows.push([`Cycle ${i+1}: Q0 = 0 → no add`,C,A,q]);say.push('Q0 is 0: do not add.')}
+    const s9=C+bin(A,n)+bin(q,n),s8=s9.slice(0,8);
+    q=(q>>1)|((A&1)<<(n-1));A=(A>>1)|(C<<(n-1));C=0;rows.push(['shift C, A, Q right',C,A,q]);say.push(`Shift: every bit slides one box to the right. The last bit falls off, a 0 comes in on the left. A = ${bin(A,n)}, Q = ${bin(q,n)}.`);
+    sx[rows.length-1]=`<div class="how4"><b>The shift in 4 actions</b>
+      <div><span>1 · Write C, A, Q in a row</span><code>${s9}</code></div>
+      <div><span>2 · Remove the last bit</span><code>${s8}<s>${s9[8]}</s></code></div>
+      <div><span>3 · Add a 0 at the start</span><code><i>0</i>${s8}</code></div>
+      <div><span>4 · Cut again 1 | 4 | 4</span><code><i>0</i> | <u>${('0'+s8).slice(1,5)}</u> | ${('0'+s8).slice(5)}</code></div>
+      <p class="ref">Like letters: A B C D E F G H I → 0 A B C D E F G H.</p></div>`}
+  rows.forEach((_,i)=>steps.push({b:tb(i)+(sx[i]||''),t:say[i]}));
+  const P=(A<<n)|q;steps.push({b:tb(rows.length-1)+`<p class="big">A Q = ${bin(P,2*n)} = ${P}</p>`,t:`Product = A followed by Q = ${bin(P,2*n)} = ${P}. Check: ${M} × ${Q} = ${M*Q}.`});
+  return {problem:`${M} × ${Q} with 4 bits`,steps};
+}
+function boothSteps(n){
+  const ex=uniq(()=>{const lim=2**(n-1)-1;const M=rnd(3,lim),Q=rnd(3,lim);return {M,Q,key:M+'*'+Q}});const {M,Q}=ex;const mask=2**n-1;
+  let A=0,q=Q,q1=0;const rows=[['Start',A,q,q1]],say=[`M = ${bin(M,n)}, −M = ${bin(-M,n)}, Q = ${bin(Q,n)}. A = ${'0'.repeat(n)}, Q−1 = 0.`];
+  for(let i=0;i<n;i++){const q0=q&1;
+    if(q0===1&&q1===0){A=(A-M)&mask;rows.push([`Cycle ${i+1}: Q0 Q−1 = 10 → A = A − M`,A,q,q1]);say.push(`Bits 1 0: A = A − M (add ${bin(-M,n)}). A = ${bin(A,n)}.`)}
+    else if(q0===0&&q1===1){A=(A+M)&mask;rows.push([`Cycle ${i+1}: Q0 Q−1 = 01 → A = A + M`,A,q,q1]);say.push(`Bits 0 1: A = A + M. A = ${bin(A,n)}.`)}
+    else{rows.push([`Cycle ${i+1}: Q0 Q−1 = ${q0}${q1} → nothing`,A,q,q1]);say.push('The two bits are equal: do nothing.')}
+    q1=q&1;q=(q>>1)|((A&1)<<(n-1));A=(A>>1)|(A&(1<<(n-1)));rows.push(['arithmetic shift right',A,q,q1]);say.push(`Arithmetic shift right (copy the sign bit of A). A = ${bin(A,n)}, Q = ${bin(q,n)}, Q−1 = ${q1}.`)}
+  const tb=u=>'<table class="t"><tr><th>Step</th><th>A</th><th>Q</th><th>Q−1</th></tr>'+rows.slice(0,u+1).map((r,i)=>`<tr class="${i===u?'cur':''}"><td class="l">${r[0]}</td><td class="b">${bin(r[1],n)}</td><td class="b">${bin(r[2],n)}</td><td class="b">${r[3]}</td></tr>`).join('')+'</table>';
+  const steps=rows.map((_,i)=>({b:tb(i),t:say[i]}));const P=A*2**n+q;
+  steps.push({b:tb(rows.length-1)+`<p class="big">A Q = ${bin(P,2*n)} = ${P}</p>`,t:`Product = A followed by Q = ${bin(P,2*n)} = ${P}. Check: ${M} × ${Q} = ${M*Q}.`});
+  return {problem:`Booth: ${M} × ${Q} with ${n} bits`,steps};
+}
+function divSteps(){
+  const ex=uniq(()=>{const D=rnd(7,15),V=rnd(2,5);return {D,V,key:D+'/'+V}});const {D,V}=ex,n=4;
+  let A=0,q=D;const rows=[['Start',A,q]],say=[`Q = ${bin(D,n)} (${D}), M = ${bin(V,n)} (${V}), A = 0.`];
+  for(let i=0;i<n;i++){A=(A<<1)|(q>>(n-1));q=(q<<1)&15;rows.push([`Cycle ${i+1}: shift A, Q left`,A,q]);say.push(`Shift A and Q one bit left. A = ${A}, Q = ${bin(q,n)}.`);
+    A=A-V;rows.push(['A = A − M',A,q]);say.push(`Try A − M = ${A}.`);
+    if(A<0){A+=V;rows.push(['A < 0 → restore A, Q0 = 0',A,q]);say.push(`Negative: undo it (restore A = ${A}) and put 0 in Q0.`)}
+    else{q|=1;rows.push(['A ≥ 0 → Q0 = 1',A,q]);say.push(`Zero or positive: keep A = ${A} and put 1 in Q0.`)}}
+  const fa=a=>a<0?`${bin(a,n+1)} (${a})`:bin(a,n+1);
+  const tb=u=>'<table class="t"><tr><th>Step</th><th>A</th><th>Q</th></tr>'+rows.slice(0,u+1).map((r,i)=>`<tr class="${i===u?'cur':''}"><td class="l">${r[0]}</td><td class="b">${fa(r[1])}</td><td class="b">${bin(r[2],n)}</td></tr>`).join('')+'</table>';
+  const steps=rows.map((_,i)=>({b:tb(i),t:say[i]}));
+  steps.push({b:tb(rows.length-1)+`<p class="big">Quotient Q = ${bin(q,n)} = ${q} · Remainder A = ${A}</p>`,t:`Quotient = ${q}, remainder = ${A}. Check: ${V} × ${q} + ${A} = ${D}.`});
+  return {problem:`${D} ÷ ${V} with 4 bits`,steps};
+}
+const Q=[
+ {tab:'Q1',sub:'Add in any base',title:'Adding in base 2, 8 and 16',life:'A car odometer: after 9 it goes back to 0 and the next wheel moves by 1. In base 8 the wheel goes back after 7, in base 16 after F (15). Web colours like #A0C4FF are base 16.',
+  how:['Write the numbers one under the other, aligned on the right.','Add each column from right to left.','If the column reaches the base, write (sum − base) and carry 1.','Check by converting to decimal.'],think:'In base 16, what is B + 7? Say it in decimal first, then write it back in hex.',
+  opts:[['Base 2',()=>addSteps(2)],['Base 8',()=>addSteps(8)],['Base 16',()=>addSteps(16)]]},
+ {tab:'Q2',sub:"Two's complement",title:"Two's complement",life:'Old car odometer with 3 digits: go back 1 km from 000 and it shows 999. Computers write −1 the same way: on 4 bits, −1 is 1111.',
+  how:['Keep the same number of bits.','Flip every bit (one\'s complement).','Add 1.','Shortcut: copy up to the first 1 from the right, flip the rest.'],think:'What happens with a number like 1000…0 (a 1 followed only by zeros)? Try the method on it in the tutorial.',
+  opts:[['New number',tcSteps]]},
+ {tab:'Q3',sub:'Subtract by adding',title:"Subtract with the two's complement",life:'On a 3-digit odometer, going back 5 km is the same as going forward 995 km: 7 + 995 = 1002, and the display shows 002.',
+  how:['Write both numbers with the same number of bits.','Take the two\'s complement of the number you subtract.','Add.','A carry out of the left: ignore it. Unsigned numbers with no carry: the answer is negative.'],think:'For a question like 5 − (−4), how many bits do you need so that the answer fits?',
+  opts:[['Binary numbers',()=>subSteps('u')],['Signed decimals',()=>subSteps('s')]]},
+ {tab:'Q4',sub:'Add-shift',title:'Multiply with the add-shift method',life:'It is the long multiplication from primary school. In binary each line is either 0 (add nothing) or the multiplicand (add it), moved one place each time.',
+  how:['Set up: A = 0000 (empty), C = 0, Q = multiplier, M = multiplicand on the side.','Look at Q0, the last box on the right. If it is 1: A = A + M (a carry goes in C). If it is 0: nothing.','Shift: write C, A, Q in a row, remove the last bit, add a 0 at the start, cut again 1 | 4 | 4.','Repeat 4 times. Product = A then Q. Slow animation: the Add-Shift Bit Train page.'],think:'Why is the product 8 bits long when each number has only 4 bits?',
+  opts:[['New example',asSteps]]},
+ {tab:'Q5–6',sub:'Booth',title:'Booth\'s algorithm',life:'Paying 99 ringgit: instead of counting 99 coins, you pay 100 and get 1 back. Booth does the same with a group of 1s: subtract at its start, add at its end.',
+  how:['A = 0, Q−1 = 0. Prepare M and −M (two\'s complement).','Look at Q0 and Q−1: 10 → A = A − M, 01 → A = A + M, 00 or 11 → nothing.','Arithmetic shift right of A, Q, Q−1 (copy the sign bit of A).','Repeat n times (n = number of bits). Product = A then Q.'],think:'Q5 uses 4 bits and Q6 uses 6 bits. How many cycles for each? How many bits in each product?',
+  opts:[['4 bits',()=>boothSteps(4)],['6 bits',()=>boothSteps(6)]]},
+ {tab:'Q7',sub:'Restoring division',title:'Restoring division',life:'Sharing sweets: you try to take 3 more. If you would go below zero, you cancel the try and put the sweets back. That "put back" is the restore.',
+  how:['A = 0, Q = dividend, M = divisor.','Shift A, Q one bit left.','A = A − M.','If A < 0: restore A (A + M) and Q0 = 0. Else Q0 = 1.','Repeat 4 times. Q = quotient, A = remainder.'],think:'Check your final answer with: divisor × quotient + remainder = dividend.',
+  opts:[['New example',divSteps]]}
+];
+$('#nav').innerHTML=Q.map((q,i)=>`<button role="tab" aria-selected="${i===0}" data-q="${i}"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+$$('[data-q]').forEach(b=>b.onclick=()=>load(+b.dataset.q));
+let cur=0,opt=0,ex=null,k=0,pt=null;
+function load(i){cur=i;opt=0;const q=Q[i];$$('[data-q]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.q===i));
+  $('#qTitle').textContent=q.title;$('#qLife').textContent=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;
+  $('#opts').innerHTML=q.opts.length>1?q.opts.map((o,j)=>`<button class="btn ${j?'ghost':'on'}" data-o="${j}">${o[0]}</button>`).join(''):'';
+  $$('[data-o]').forEach(b=>b.onclick=()=>{opt=+b.dataset.o;$$('[data-o]').forEach(x=>x.className='btn '+(x===b?'on':'ghost'));fresh()});
+  fresh();try{localStorage.setItem('iar',i)}catch(e){}}
+function fresh(){stop();ex=Q[cur].opts[opt][1]();$('#problem').innerHTML=ex.problem;k=0;draw()}
+function draw(){const s=ex.steps[k];$('#board').innerHTML=s.b;$('#say').textContent=s.t;$('#nx').disabled=k>=ex.steps.length-1}
+function stop(){clearInterval(pt);pt=null;$('#pl').textContent='Play'}
+$('#nx').onclick=()=>{if(k<ex.steps.length-1){k++;draw()}};
+$('#rs').onclick=()=>{stop();k=0;draw()};
+$('#all').onclick=()=>{stop();k=ex.steps.length-1;draw()};
+$('#nw').onclick=fresh;
+$('#pl').onclick=()=>{if(pt){stop();return}$('#pl').textContent='Pause';pt=setInterval(()=>{if(k<ex.steps.length-1){k++;draw()}else stop()},2800)};
+let s0=0;try{s0=+localStorage.getItem('iar')||0}catch(e){}
+load(Math.min(s0,Q.length-1));
+</script>
+</body>
+</html>
+
+</body></html>

@@ -1,0 +1,552 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Inside the CPU</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chivo:wght@600;800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Patrick+Hand&display=swap">
+<style>
+/* Layout: a lab bench. Four stations as tabs: the gate bench (switches, wires, lamp), the laws lab, the K-map board, the algebra steps. A signal that is 1 is always amber, a signal that is 0 is always slate. */
+:root{
+  --bg:#EEF1F4; --panel:#FFFFFF; --ink:#18202B; --muted:#596476; --line:#CDD4DD; --soft:#E3E8EE;
+  --on:#E39B12; --on-s:#FDF0D2; --off:#7A8698; --wire:#9AA5B4;
+  --accent:#2F5DAA; --accent-s:#DCE6F6; --ok:#1C7C47; --ok-s:#DBF1E3; --bad:#B23A30; --bad-s:#F8DFDB;
+  --g1:#2F5DAA; --g2:#C2410C; --g3:#1C7C47; --g4:#9333EA; --g5:#B4235D;
+  --display:"Chivo","Segoe UI",system-ui,sans-serif;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161C; --panel:#1B2129; --ink:#E6EBF1; --muted:#A3AEBD; --line:#333C48; --soft:#252D37;
+  --on:#F5B83D; --on-s:#3D3018; --off:#7E8A9C; --wire:#5B6676;
+  --accent:#8DB0F0; --accent-s:#1F2C45; --ok:#5ED091; --ok-s:#173525; --bad:#F2877B; --bad-s:#43211E;
+  --g1:#8DB0F0; --g2:#FF9A62; --g3:#5ED091; --g4:#C79BFF; --g5:#FF86B8; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:400 18px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 64px}
+.wrap{max-width:1100px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.wrap>*{min-width:0;max-width:100%}
+section.wrap{width:100%}
+h1{font:800 clamp(2rem,5vw,3.1rem)/1.05 var(--display);margin:0;letter-spacing:-.02em;text-wrap:balance}
+h2{font:800 clamp(1.3rem,2.6vw,1.75rem)/1.2 var(--display);margin:0;text-wrap:balance}
+h3{font:600 1.08rem/1.3 var(--display);margin:0}
+p{margin:0}
+.lead{color:var(--muted);max-width:66ch;margin-top:8px}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.nb{text-decoration:overline;text-decoration-thickness:2px}
+.nb+.nb{margin-left:.14em}
+.mono,code{font-family:var(--mono);font-size:.92em}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap}
+nav.tabs button{border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 14px;cursor:pointer;text-align:left;line-height:1.25}
+nav.tabs b{display:block;font:600 1rem var(--display)} nav.tabs span{font-size:.82rem;color:var(--muted)}
+nav.tabs button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav.tabs button[aria-selected="true"] span{color:var(--panel)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-weight:700;padding:8px 15px;border-radius:10px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.sm{padding:4px 10px;font-size:.92rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.fb{font-weight:700}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--panel);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.95rem}
+.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.life{border-left:5px solid var(--on);background:var(--on-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.life b{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;color:var(--muted)}
+.note{border-left:5px solid var(--accent);background:var(--accent-s);border-radius:0 10px 10px 0;padding:10px 14px}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.t th,table.t td{border:1px solid var(--line);padding:6px 12px;text-align:center;font-family:var(--mono)}
+table.t th{font-family:var(--display);font-size:.9rem;background:var(--soft)}
+td.b1{color:var(--on);font-weight:700} td.b0{color:var(--off)}
+td.diff{background:var(--bad-s)}
+/* bench */
+.bench{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.sw{display:flex;flex-direction:column;gap:14px}
+.sw button{width:92px;white-space:nowrap;border:2px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
+.sw button .k{width:22px;height:22px;border-radius:50%;background:var(--off);transition:background .2s}
+.sw button[aria-pressed="true"]{border-color:var(--on)} .sw button[aria-pressed="true"] .k{background:var(--on)}
+svg.gate{width:100%;max-width:340px;height:auto;display:block;margin:auto}
+svg.gate .body{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate .w{stroke:var(--wire);stroke-width:4;fill:none;transition:stroke .2s}
+svg.gate .w.on{stroke:var(--on)}
+svg.gate .bub{fill:var(--panel);stroke:var(--ink);stroke-width:3}
+svg.gate text{fill:var(--muted);font:600 14px var(--mono)}
+.lamp{width:74px;height:74px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;font:700 1.6rem var(--mono);color:var(--off);background:var(--soft);transition:all .2s}
+.lamp.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 28px var(--on)}
+@media (prefers-reduced-motion: reduce){.lamp,.sw .k,svg.gate .w{transition:none}}
+.cellbtn{min-width:46px;border:2px dashed var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font:700 1rem var(--mono);padding:2px 8px}
+.cellbtn.set{border-style:solid}
+.cellbtn.right{border-color:var(--ok);background:var(--ok-s)} .cellbtn.wrong{border-color:var(--bad);background:var(--bad-s)}
+/* laws */
+.laws{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.law{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--panel);display:flex;flex-direction:column;gap:6px}
+.law .f{font:600 1.08rem var(--mono)}
+.law small{color:var(--muted);font-size:.92rem}
+.expr{font:600 1.25rem/1.9 var(--mono);word-break:break-word}
+.br{display:inline-block;border-radius:8px;padding:0 3px;transition:background .3s}
+.br.twin{background:var(--on-s);outline:2px solid var(--on)}
+.br.gone{opacity:.25;text-decoration:line-through}
+input[type=text]{padding:8px 11px;border-radius:9px;border:2px solid var(--line);background:var(--panel);font-family:var(--mono);width:min(100%,24em)}
+/* kmap */
+.kmap{border-collapse:separate;border-spacing:4px;font-family:var(--mono)}
+.kmap th{font:600 .95rem var(--mono);color:var(--muted);padding:2px 6px}
+.kmap th.corner{font-size:.8rem;text-align:right;line-height:1.2}
+.kmap td{padding:0}
+.kc{width:58px;height:54px;border:2px solid var(--line);border-radius:10px;background:var(--panel);cursor:pointer;font:700 1.25rem var(--mono);position:relative}
+.kc small{position:absolute;top:2px;left:5px;font:500 .62rem var(--mono);color:var(--muted)}
+.kc.v1{color:var(--on);border-color:var(--on)}
+.kc.v0{color:var(--off)}
+.kc.right{background:var(--ok-s)} .kc.wrong{background:var(--bad-s);border-color:var(--bad)}
+.dots{position:absolute;bottom:3px;right:4px;display:flex;gap:2px}
+.dots i{width:9px;height:9px;border-radius:50%;display:block}
+.groups{display:flex;flex-direction:column;gap:8px}
+.grp{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--panel);text-align:left}
+.grp .sq{width:14px;height:14px;border-radius:4px;margin-top:5px}
+.grp[aria-pressed="true"]{border-color:var(--ink);background:var(--soft)}
+.term{font:700 1.1rem var(--mono)}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel)}
+.steps li::before{counter-increment:s;content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--panel);display:grid;place-items:center;font:600 .95rem var(--display)}
+.steps .law-n{font:600 .78rem var(--display);text-transform:uppercase;letter-spacing:.05em;color:var(--accent)}
+.steps .mono{font-size:1.08rem;font-weight:600;word-break:break-word}
+.gray{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-family:var(--mono)}
+.gray span{border:2px solid var(--line);border-radius:8px;padding:2px 8px;background:var(--panel)}
+.gray span b{color:var(--on)}
+.signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.signs{grid-template-columns:minmax(0,1fr)}}
+.signs>div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:start;background:var(--soft);border-radius:12px;padding:10px 12px}
+.signs .big{font:800 2rem/1 var(--mono);text-align:center;color:var(--accent)}
+.lesson{border:2px solid var(--ink)}
+.lt{font-size:1.3rem}
+.lx{font-size:1.15rem;max-width:70ch;min-height:3em}
+.big-expr{font-size:1.6rem;line-height:2.1;background:var(--soft);border-radius:12px;padding:10px 14px}
+.br.sorted{background:var(--accent-s);outline:2px solid var(--accent)}
+.br.t1{background:var(--on-s);outline:2px solid var(--on)}
+.br.t2{background:var(--ok-s);outline:2px solid var(--ok)}
+.arrow-sw{color:var(--accent);font-weight:800}
+details.card summary{cursor:pointer;font-family:var(--display)}
+table.t tr.pick td{background:var(--accent-s)}
+table.t tr[data-row]{cursor:pointer}
+.kc.hot{outline:4px solid var(--accent);outline-offset:1px}
+th.hot{color:var(--on)!important;background:var(--on-s);border-radius:6px}
+.coltest td.out{opacity:.35;text-decoration:line-through}
+.coltest td.keep{background:var(--ok-s);font-weight:700}
+.coltest th{font-size:.85rem}
+.verdict{font:700 1.3rem var(--mono)}
+.actbox{border:2px dashed var(--accent);border-radius:12px;padding:10px 14px;background:var(--panel);font-size:1.05rem}
+.actbox>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;color:var(--accent);display:block;margin-bottom:4px}
+.actbox ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.actbox .now{background:var(--on-s);border-radius:6px;padding:0 4px}
+.actbox .bitrow{font:600 1.05rem var(--mono);letter-spacing:.08em}
+.actbox .bitrow b{color:var(--on);text-decoration:underline}
+.stages{display:flex;gap:8px;flex-wrap:wrap}
+.stages span{border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:700}
+.stages b{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:.8rem;margin-right:6px}
+.stagepill{font:600 .82rem var(--display);text-transform:uppercase;letter-spacing:.06em;background:var(--ink);color:var(--panel);border-radius:999px;padding:3px 12px}
+.kc.cur{outline:4px solid var(--accent);outline-offset:1px}
+.kc.bad{outline:4px solid var(--bad);outline-offset:1px}
+.kc.fresh{animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(1.25);background:var(--on-s)}100%{transform:scale(1)}}
+table.t tr.now td{background:var(--on-s)}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.95rem}
+.legend2 span b{font-family:var(--mono)}
+@media (prefers-reduced-motion: reduce){.kc.fresh{animation:none}}
+.scview{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.scview>*{min-width:0}
+.outcol{display:flex;flex-direction:column;gap:3px}
+.outcol div{display:grid;grid-template-columns:2.2em 2em;gap:6px;align-items:center;font-family:var(--mono);border-radius:6px;padding:1px 6px}
+.blkrow{display:flex;gap:6px;align-items:center;margin-bottom:6px}
+.blkrow .lab{width:5.5em;font:600 .85rem var(--display);color:var(--muted)}
+.bx{width:52px;height:50px;border-radius:10px;border:2px solid var(--line);display:grid;place-items:center;font:700 1.25rem var(--mono);position:relative;background:var(--panel)}
+.bx small{position:absolute;top:1px;left:4px;font:500 .62rem var(--mono);color:var(--muted)}
+.bx.one{color:var(--on);border-color:var(--on)}
+.bx.sw{outline:4px solid var(--g4);outline-offset:1px}
+.swapnote{font:700 1rem var(--display);color:var(--g4)}
+.cheat{border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:10px 14px}
+.cheat>b{font:600 .8rem var(--display);text-transform:uppercase;letter-spacing:.06em;display:block;margin-bottom:4px}
+.cheat ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.paper{--rule:color-mix(in srgb,var(--accent) 22%,transparent);background:var(--panel);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,var(--rule) 35px,var(--rule) 36px);border:1px solid var(--line);border-left:4px solid color-mix(in srgb,var(--bad) 60%,transparent);border-radius:6px;padding:4px 16px 12px 22px;font:400 1.3rem/36px "Patrick Hand","Comic Sans MS",cursive;overflow-x:auto}
+.paper .pl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline}
+.paper .pl .plaw{color:var(--accent);font-size:1.05rem;white-space:nowrap}
+.paper .st{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.paper .fin{border:2px solid var(--ok);border-radius:6px;padding:0 8px;display:inline-block;line-height:32px}
+.paper table.kmap{font-family:inherit;margin:4px 0}
+.paper table.kmap td,.paper table.kmap th{border:1.5px solid var(--ink);width:44px;height:36px;text-align:center;font:400 1.2rem "Patrick Hand",cursive}
+.paper table.kmap{border-collapse:collapse}
+@media (max-width:560px){.paper .pl{grid-template-columns:minmax(0,1fr)}.paper .pl .plaw{white-space:normal}}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.intro{grid-template-columns:minmax(0,1fr)}}
+.think{font-style:italic;border-left:5px solid var(--accent);padding:6px 12px;background:var(--soft);border-radius:0 10px 10px 0;margin:0}
+.mono-in{padding:7px 10px;border-radius:9px;border:2px solid var(--line);background:var(--panel);color:var(--ink);font-family:var(--mono)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem var(--mono);background:var(--panel)}
+.stackv span.top{border-color:var(--on);background:var(--on-s)}
+table.t tr.top td{background:var(--on-s)}
+.big{font:700 1.5rem/1.5 var(--mono);word-break:break-word}
+.frame li{margin-bottom:4px}
+footer{color:var(--muted);font-size:.9rem}
+.led{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font:800 1.6rem var(--mono);border:3px solid var(--line);background:var(--soft);color:var(--off)}
+.led.on{background:var(--on);border-color:var(--on);color:#2A1B00;box-shadow:0 0 22px var(--on)}
+.tog{min-width:84px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;font:700 1.05rem var(--mono);background:var(--panel);cursor:pointer}
+.tog[aria-pressed="true"]{border-color:var(--on);background:var(--on-s)}
+.wave{display:grid;gap:2px;font:600 .8rem var(--mono);overflow-x:auto}
+.wave .lbl{position:sticky;left:0;background:var(--panel);padding-right:6px}
+.wave .c{height:26px;display:grid;place-items:center;border-radius:3px}
+.wave .c.h{background:var(--accent);color:#fff}.wave .c.l{background:var(--soft);color:var(--muted)}
+.wave .c.click{cursor:pointer;outline:1px dashed var(--line)}
+.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px}
+.mem div{border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:var(--mono);background:var(--panel)}
+.mem div small{display:block;color:var(--muted);font-size:.7rem}
+.mem div.hl{border-color:var(--on);background:var(--on-s)}
+.mem div.hl2{border-color:var(--accent);background:var(--accent-s)}
+.bytes{display:flex;gap:4px;flex-wrap:wrap}
+.bytes div{border:2px solid var(--line);border-radius:8px;padding:4px 10px;text-align:center;font:700 1.05rem var(--mono);background:var(--panel)}
+.bytes div small{display:block;font:500 .7rem var(--mono);color:var(--muted)}
+
+.addt{border-collapse:collapse;font-family:var(--mono);margin:0 auto}.addt th,.addt td{padding:4px 6px;text-align:center}.addt th{font-weight:600;font-size:.85rem;text-align:right}
+.addt td{min-width:30px;font-size:1.15rem;font-weight:700}.addt tr.carry td{color:var(--accent);font-size:.9rem;height:1.4em}.addt tr.res td{border-top:2px solid var(--ink)}
+.addt td.cur{background:var(--on-s);border-radius:6px}.addt tr.res td.hide{color:var(--muted)}
+.bitb{width:30px;height:34px;border:2px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:700 1.05rem var(--mono);cursor:pointer}.bitb.one{border-color:var(--on);background:var(--on-s)}
+.flags{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.flag{border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;display:flex;flex-direction:column;background:var(--panel)}
+.flag b{font:700 1.2rem var(--mono)}.flag span{font-size:.72rem;color:var(--muted)}.flag em{font:700 1.4rem var(--mono);font-style:normal}
+.flag.on1{border-color:var(--on);background:var(--on-s)}.flag.on0{border-color:var(--line)}
+.dp{width:100%;height:auto;display:block;max-width:480px;margin:0 auto}
+.paper{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin-top:8px}.paper ol{margin:4px 0 0;padding-left:20px}.paper code{font-size:.9rem}
+.pipe{border-collapse:collapse;font-family:var(--mono)}.pipe th,.pipe td{border:1px solid var(--line);padding:4px 6px;text-align:center;min-width:34px;font-size:.85rem}
+.pipe th small{display:block;font-size:.65rem;color:var(--bad)}.pipe td.st{font-weight:700}.pipe td.FI{background:var(--accent-s)}.pipe td.DA{background:var(--on-s)}.pipe td.FO{background:var(--soft)}.pipe td.EX{background:var(--ok-s)}
+.pipe td.flushed{background:var(--bad-s)!important;text-decoration:line-through;color:var(--bad)}.pipe td.tgt{outline:2px solid var(--on);outline-offset:-2px}.pipe .nowc{box-shadow:inset 0 -3px 0 var(--ink)}
+.score2{display:flex;gap:8px;margin-bottom:8px}.score2 .sc{flex:1;border:2px solid var(--on);background:var(--on-s);border-radius:12px;padding:6px 10px;text-align:center}.score2 .sc.alt{border-color:var(--line);background:var(--panel)}
+.score2 b{display:block;font:700 1.5rem var(--mono)}.score2 span{font-size:.8rem}
+.hist{display:grid;gap:4px}.hrow{display:flex;gap:3px;align-items:center}.hrow .hl{width:100px;flex:none;font-size:.8rem;color:var(--muted)}
+.hrow i{font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:5px;font:700 .8rem var(--mono);background:var(--soft);flex:none}
+.hrow i.ok{background:var(--ok-s);color:var(--ok)}.hrow i.bad{background:var(--bad-s);color:var(--bad)}
+.paper .ph{font-weight:700;margin-top:6px}.paper .pl2{padding-left:10px}
+@media (max-width:520px){.flags{grid-template-columns:repeat(3,minmax(0,1fr))}.bitb{width:24px;height:30px;font-size:.95rem}.addt th,.addt td{padding:2px 1px;min-width:0}.addt th{font-size:.7rem}}
+
+.wt td,.wt th{text-align:center;font-family:var(--mono);min-width:34px}.wt td.one{background:var(--on-s);font-weight:700}.wt td.neg{color:var(--bad);font-weight:700}
+.fx{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.fx button{border:2px solid var(--line);border-radius:12px;padding:8px 4px;background:var(--panel);color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.fx button b{font:700 1.4rem var(--mono)}.fx button span{font-size:.75rem}.fx button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s)}
+.ex2{font-family:var(--mono);white-space:pre;background:var(--soft);border-radius:8px;padding:6px 10px;margin:6px 0;overflow-x:auto}
+@media (max-width:520px){.fx{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.steps3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.steps3 div{border:2px solid var(--accent);background:var(--accent-s);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:4px}
+.steps3 span{font-size:.85rem}.steps3 code{font-weight:700}
+@media (max-width:520px){.steps3{grid-template-columns:minmax(0,1fr)}}
+
+.quiz3{display:grid;gap:8px;margin-top:8px}.quiz3 .opts{display:flex;flex-wrap:wrap;gap:6px}
+.quiz3 .opts button{border:2px solid var(--line);border-radius:10px;padding:6px 12px;background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600}
+.quiz3 .opts button.ok{border-color:var(--ok);background:var(--ok-s)}.quiz3 .opts button.bad{border-color:var(--bad);background:var(--bad-s)}
+.blk{opacity:1}.blk.hidden2{display:none}
+</style>
+<div class="wrap">
+  <header><h1>Inside the CPU</h1><p class="lead">CST131 / CCA102 Computer Organisation, Tutorial 8 (Central Processing Unit). One tab per tutorial question: an everyday situation, the method, then a live demo. The demos use other numbers: do the tutorial values on paper.</p></header>
+  <nav class="tabs" role="tablist" aria-label="Tutorial questions" id="tabs"></nav>
+  <div class="card"><h2 id="qTitle"></h2><div class="intro"><div class="life"><b>In real life</b><div id="qLife"></div></div><div class="note"><b>The method</b><ol id="qHow" style="margin:4px 0 0;padding-left:22px"></ol></div></div><p class="think" id="qThink"></p></div>
+
+  <section id="d1" class="wrap" style="gap:16px" hidden><div class="card"><h2>Reminder: two's complement in 8 bits</h2>
+    <p class="muted">The CPU stores negative numbers in <b>two's complement</b>. Type a number from −128 to 127 and follow the steps.</p>
+    <div class="row"><label for="tcN">Number</label><input id="tcN" type="number" min="-128" max="127" value="-1" class="mono-in" style="width:6em"><span class="chips" id="tcEx"></span></div>
+    <div class="actbox" id="tcA"></div>
+    <div class="scroll"><table class="t wt" id="tcW"></table></div>
+    <p class="note" style="margin:8px 0 0"><b>Two rules to remember.</b> 1) Bit 7 is worth <b>−128</b> instead of +128: if bit 7 = 1, the number is negative. 2) To get −x: write x in binary, <b>invert every bit</b>, then <b>add 1</b>. The range of one byte is −128 … +127.</p>
+  </div>
+  <div class="card"><h2>An 8-bit adder and its 5 flags</h2>
+    <p class="muted">Click the bits of A and B (two's complement), choose + or −, then press <b>Next</b> to add column by column, from right to left.</p>
+    <div class="scroll"><table class="addt" id="f1T"></table></div>
+    <div class="row"><div class="chips" id="f1Op" role="group" aria-label="Operation"><button data-op="+" aria-pressed="true">A + B</button><button data-op="-" aria-pressed="false">A − B</button></div><button class="btn ghost" id="f1B">◀</button><button class="btn" id="f1N">Next ▶</button><button class="btn ghost" id="f1All">All at once</button><span class="muted" id="f1S"></span></div>
+    <div class="flags" id="f1F"></div>
+    <div class="actbox" id="f1A"></div>
+  </div>
+  <div class="card"><h2>The 5 flags, explained</h2>
+    <p class="muted">After every addition or subtraction, the ALU sets 5 small bits called <b>flags</b>. Each flag answers one yes/no question about the result (1 = yes, 0 = no). Click a flag to see when it is 1.</p>
+    <div class="fx" id="fxB"></div>
+    <div class="actbox" id="fxA"></div>
+  </div></section>
+
+  <section id="d2" class="wrap" style="gap:16px" hidden><div class="card"><h2>First, meet the 5 registers</h2>
+    <p class="muted">A register is a tiny, very fast box inside the CPU. The CPU <b>cannot touch memory directly</b>: it must go through two special boxes, MAR and MBR. Think of a library where you are not allowed into the shelves. Click each register.</p>
+    <div class="fx" id="rgB"></div>
+    <div class="actbox" id="rgA"></div>
+  </div>
+  <div class="card"><h2>How to read a micro-operation</h2>
+    <div class="grid2"><div><div class="ex2" style="font-size:1.1rem">t1: MAR ← (PC)</div><ul style="margin:6px 0 0;padding-left:20px"><li><b>t1</b> = the first clock tick of this cycle.</li><li><b>←</b> = “copy into”. The right side is copied into the left side.</li><li><b>(PC)</b> = “the content of PC”, the number inside it.</li><li>Read it aloud: “at tick 1, copy what is in PC into MAR”.</li></ul></div>
+    <div><b>3 rules</b><ol style="margin:4px 0 0;padding-left:20px"><li><b>One tick, one move per register.</b> A register can receive only one value per tick.</li><li><b>Memory only through MAR and MBR.</b> The address goes into MAR, the data comes back in MBR.</li><li><b>Two moves can share a tick</b> if they use different registers. That is why <code>PC ← PC + 1</code> fits in t2 with the memory read. Writing it in t3, next to <code>IR ← MBR</code>, is also correct.</li></ol></div></div>
+  </div>
+  <div class="card"><h2>The pattern behind every instruction</h2>
+    <div class="steps3"><div><b>1 · Where?</b><span>Put an address in MAR</span><code>MAR ← …</code></div><div><b>2 · Get it</b><span>Memory answers in MBR</span><code>MBR ← Memory</code></div><div><b>3 · Use it</b><span>Send MBR where it is needed</span><code>… ← MBR</code></div></div>
+    <p class="muted" style="margin:8px 0 0">Fetch: the address is in the <b>PC</b>, and the result goes to the <b>IR</b>. Load X: the address is in the <b>IR</b> (its address part), and the result goes to the <b>AC</b>. Same 3 moves, different boxes. Now watch it below.</p>
+  </div>
+  <div class="card"><h2>Watch the registers talk</h2>
+    <p class="muted">Each step is one <b>micro-operation</b>: one transfer between registers during one clock tick (t1, t2, t3). Choose what runs after the fetch, then press <b>Next</b>.</p>
+    <div class="row"><span class="muted">After the fetch, execute:</span><div class="chips" id="m2X" role="group" aria-label="Instruction"><button data-x="ADD" aria-pressed="true">ADD X</button><button data-x="STORE" aria-pressed="false">STORE X</button></div><button class="btn ghost" id="m2B">◀</button><button class="btn" id="m2N">Next ▶</button><span class="muted" id="m2S"></span></div>
+    <div class="grid2"><div><svg id="m2G" viewBox="0 0 400 300" class="dp" role="img" aria-label="CPU registers and memory"></svg></div>
+    <div><div class="actbox" id="m2A"></div><div class="paper"><b>On your paper</b><div id="m2P"></div></div></div></div>
+    <p class="note">Your turn: <b>Load Accumulator</b> (LOAD X) is in the tutorial. It looks like ADD X with one difference in the last step. Write it on paper.</p>
+  </div></section>
+
+  <section id="d3" class="wrap" style="gap:16px" hidden><div class="card"><h2>First, the 4 stages</h2>
+    <p class="muted">Every instruction goes through 4 stages, one clock cycle each. Think of a sandwich counter with 4 workers. Click each stage.</p>
+    <div class="fx" id="sgB" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div><div class="actbox" id="sgA"></div></div>
+  <div class="card"><h2>One at a time, or a pipeline?</h2>
+    <p class="muted">Same 3 instructions. Press <b>Next cycle</b> and compare the two lines.</p>
+    <div class="row"><button class="btn ghost" id="cmB">◀</button><button class="btn" id="cmN">Next cycle ▶</button><span class="muted" id="cmS"></span></div>
+    <div class="grid2"><div><b>One at a time</b><div class="scroll"><table class="pipe" id="cmL"></table></div></div><div><b>Pipeline</b><div class="scroll"><table class="pipe" id="cmR"></table></div></div></div>
+    <div class="actbox" id="cmA"></div></div>
+  <div class="card"><h2>Why a branch hurts the pipeline</h2>
+    <div class="steps3"><div><b>1 · Keep going</b><span>The CPU does not know yet where the branch goes, so it keeps fetching the next instructions.</span></div><div><b>2 · Find out late</b><span>The branch is decided only in its EX stage, 3 cycles after it entered.</span></div><div><b>3 · Throw away</b><span>If it jumps, the instructions behind it were the wrong ones: they are flushed, and the target starts in FI.</span></div></div>
+    <p class="muted" style="margin:8px 0 0">Penalty = the cycles of wasted work = the number of stages before EX (here 3). Now build a full diagram below.</p></div>
+  <div class="card"><h2>Pipeline timing diagram</h2>
+    <p class="muted">4 stages: FI, DA, FO, EX. Choose which instruction is a branch and where it jumps (not the tutorial values), then press <b>Next cycle</b>.</p>
+    <div class="row"><label class="muted" for="p3N">Instructions before the jump</label><input id="p3N" type="number" min="3" max="9" value="7" class="mono-in" style="width:4em"><label class="muted" for="p3Br">branch is I</label><input id="p3Br" type="number" min="1" max="8" value="4" class="mono-in" style="width:4em"><label class="muted" for="p3T">taken to I</label><input id="p3T" type="number" min="10" max="99" value="20" class="mono-in" style="width:4.5em"><label class="row" style="gap:4px"><input type="checkbox" id="p3K" checked> taken</label></div>
+    <div class="row"><button class="btn ghost" id="p3B">◀</button><button class="btn" id="p3Nx">Next cycle ▶</button><button class="btn ghost" id="p3All">Whole diagram</button><span class="muted" id="p3S"></span></div>
+    <div class="scroll"><table class="pipe" id="p3G"></table></div>
+    <div class="actbox" id="p3A"></div>
+    <div class="quiz3" id="p3Q"></div>
+  </div></section>
+
+  <section id="d4" class="wrap" style="gap:16px" hidden><div class="card"><h2>First, the 4 symbols</h2>
+    <div class="scroll"><table class="t"><tr><th>Symbol</th><th>Meaning</th><th>In the laundry</th></tr>
+    <tr><td><b>t<sub>n</sub></b></td><td>time for one task <b>without</b> a pipeline</td><td>wash + dry + fold one load, alone</td></tr>
+    <tr><td><b>k</b></td><td>number of stages</td><td>3 machines: washer, dryer, folding table</td></tr>
+    <tr><td><b>t<sub>p</sub></b></td><td>one clock cycle of the pipeline (one stage)</td><td>the time of the slowest machine</td></tr>
+    <tr><td><b>n</b></td><td>number of tasks</td><td>how many loads you have</td></tr></table></div></div>
+  <div class="card"><h2>Where does k + n − 1 come from?</h2>
+    <p class="muted">A small pipeline: k = 3 stages, n = 4 tasks. Press <b>Next cycle</b> and count.</p>
+    <div class="row"><button class="btn ghost" id="knB">◀</button><button class="btn" id="knN">Next cycle ▶</button><span class="muted" id="knS"></span></div>
+    <div class="scroll"><table class="pipe" id="knG"></table></div><div class="actbox" id="knA"></div></div>
+  <div class="card"><h2>Speedup calculator</h2>
+    <p class="muted">Change the numbers (these are not the tutorial ones). Every line shows the formula, then the numbers.</p>
+    <div class="row"><label>non-pipelined time per task t<sub>n</sub> <input id="s4tn" type="number" value="40" class="mono-in" style="width:4.5em"> ns</label><label>stages k <input id="s4k" type="number" value="5" class="mono-in" style="width:3.5em"></label><label>clock t<sub>p</sub> <input id="s4tp" type="number" value="10" class="mono-in" style="width:4em"> ns</label><label>tasks n <input id="s4n" type="number" value="200" class="mono-in" style="width:5em"></label></div>
+    <div class="row"><label>conditional branches <input id="s4b" type="number" value="25" class="mono-in" style="width:4em"> %</label><label>of which taken <input id="s4t" type="number" value="40" class="mono-in" style="width:4em"> %</label><span class="muted">a taken branch costs k − 1 lost cycles</span></div>
+    <div class="row"><button class="btn ghost" id="s4B">◀</button><button class="btn" id="s4N">Next line ▶</button><button class="btn ghost" id="s4All">Show all</button><span class="muted" id="s4S"></span></div>
+    <div class="actbox" id="s4A"></div>
+    <svg id="s4G" viewBox="0 0 400 200" class="dp" role="img" aria-label="Speedup against number of tasks"></svg>
+  </div></section>
+
+  <section id="d5" class="wrap" style="gap:16px" hidden><div class="card"><h2>Why does the CPU guess?</h2>
+    <div class="steps3"><div><b>1 · A branch</b><span>An <code>if</code> or the end of a loop: the next instruction depends on the answer.</span></div><div><b>2 · No time to wait</b><span>The answer comes only at EX (Q3). Waiting would leave the pipeline empty.</span></div><div><b>3 · So it guesses</b><span>It fetches the guessed path. Right guess: no loss. Wrong guess: flush, 3 cycles lost.</span></div></div></div>
+  <div class="card"><h2>Read the 4 states</h2>
+    <p class="muted">The 2 bits remember the past. Click each state.</p>
+    <div class="fx" id="s5B" style="grid-template-columns:repeat(4,minmax(0,1fr))"></div><div class="actbox" id="s5A"></div></div>
+  <div class="card"><h2>Quick check: where does it go?</h2>
+    <div id="q5Q" class="quiz3"></div></div>
+  <div class="card"><h2>Run the 2-bit predictor</h2>
+    <p class="muted">Feed the predictor what the branch really does (T = taken, N = not taken). It guesses <b>before</b> each outcome. Compare with a simple 1-bit predictor that only remembers the last outcome.</p>
+    <div class="row"><button class="btn" data-o="T">Taken</button><button class="btn" data-o="N">Not taken</button><span class="muted">or a pattern:</span><div class="chips" id="b5P" role="group" aria-label="Patterns"></div><button class="btn ghost sm" id="b5R">Restart</button></div>
+    <div class="grid2"><div><svg id="b5G" viewBox="0 0 400 300" class="dp" role="img" aria-label="Branch prediction state diagram"></svg></div><div><div class="score2" id="b5Sc"></div><div class="actbox" id="b5A"></div></div></div>
+    <div class="scroll"><div class="hist" id="b5H"></div></div>
+  </div></section>
+
+  <div class="card"><h2>✍ On your exam paper</h2><p class="muted">A frame for your answer. Fill it with your own words and the tutorial's values.</p><ol class="frame" id="frame"></ol></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem('cpu8-'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('cpu8-'+k,JSON.stringify(v))}catch(e){}}};
+let timers={};const stopAll=()=>{Object.values(timers).forEach(clearInterval);timers={}};
+// ---------- Q1 flags ----------
+let A1=[1,0,0,0,0,0,0,0],B1=[1,1,1,1,1,1,1,1],op1='+',k1=0;
+const val=b=>b.reduce((a,x)=>a*2+x,0),sval=b=>val(b)-(b[0]?256:0),bits=v=>[...Array(8)].map((_,i)=>(v>>(7-i))&1);
+function add1(){const B=op1==='+'?B1:B1.map(x=>1-x),cin0=op1==='+'?0:1;const c=Array(9).fill(0);c[8]=cin0;const r=Array(8).fill(0);
+  for(let i=7;i>=0;i--){const s=A1[i]+B[i]+c[i+1];r[i]=s&1;c[i]=s>>1}return {B,c,r,cin0}}
+function draw1(){const {B,c,r,cin0}=add1();const done=k1>=8;
+  const row=(lab,arr,cls,edit)=>`<tr><th>${lab}</th>${arr.map((x,i)=>`<td class="${cls||''} ${(7-i)<k1?'dn':''} ${7-i===k1-1?'cur':''}">${edit?`<button class="bitb ${x?'one':''}" data-${edit}="${i}" aria-label="${lab} bit ${7-i}">${x}</button>`:x}</td>`).join('')}<td></td></tr>`;
+  $('#f1T').innerHTML=`<tr><th></th>${[7,6,5,4,3,2,1,0].map(i=>`<th class="muted">b${i}</th>`).join('')}<th></th></tr>`+
+   `<tr class="carry"><th>carry in</th>${c.slice(1,9).map((x,i)=>{const show=i===7?(op1==='-'||k1>0):(6-i)<k1;return `<td>${show?x:''}</td>`}).join('')}<td></td></tr>`+
+   row('A',A1,'',`a1`)+row(op1==='+'?'B':'B',B1,'','b1')+(op1==='-'?`<tr><th class="muted">NOT B +1</th>${B.map(x=>`<td class="muted">${x}</td>`).join('')}<td class="muted">+1</td></tr>`:'')+
+   `<tr class="res"><th>result</th>${r.map((x,i)=>`<td class="${(7-i)<k1?'shown':'hide'} ${7-i===k1-1?'cur':''}">${(7-i)<k1?x:'?'}</td>`).join('')}<td>${done?`carry out <b>${c[0]}</b>`:''}</td></tr>`+
+   `<tr><th></th><td colspan="9" class="muted" style="text-align:left">A = ${sval(A1)}, B = ${sval(B1)} (signed) → A ${op1==='+'?'+':'−'} B = ${op1==='+'?sval(A1)+sval(B1):sval(A1)-sval(B1)}</td></tr>`;
+  $$('[data-a1]').forEach(b=>b.onclick=()=>{A1[+b.dataset.a1]^=1;k1=0;draw1()});$$('[data-b1]').forEach(b=>b.onclick=()=>{B1[+b.dataset.b1]^=1;k1=0;draw1()});
+  $('#f1S').textContent=`column ${Math.min(k1,8)} / 8`;$('#f1B').disabled=k1===0;$('#f1N').disabled=done;
+  const ones=r.filter(Boolean).length,trueRes=op1==='+'?sval(A1)+sval(B1):sval(A1)-sval(B1),V=c[0]^c[1];
+  const F=[['C','Carry',c[0],`carry out of bit 7 = ${c[0]}`],['Z','Zero',+r.every(x=>!x),r.every(x=>!x)?'all 8 result bits are 0':'at least one result bit is 1'],['V','Overflow',V,`carry into bit 7 (${c[1]}) ${V?'≠':'='} carry out (${c[0]}): the true answer ${trueRes} ${trueRes>127||trueRes<-128?'does NOT fit':'fits'} in −128…127`],['S','Sign',r[0],`bit 7 of the result = ${r[0]} (${r[0]?'negative':'positive or zero'})`],['P','Even parity',+(ones%2===0),`the result has ${ones} one${ones===1?'':'s'}: ${ones%2===0?'even':'odd'}`]];
+  $('#f1F').innerHTML=F.map(([k,n,v,w])=>`<div class="flag ${done?(v?'on1':'on0'):''}"><b>${k}</b><span>${n}</span><em>${done?v:'?'}</em></div>`).join('');
+  if(!done){const i=7-k1+1;$('#f1A').innerHTML=k1===0?`<b>Ready</b><ol><li>Two's complement: bit 7 is the sign (1 = negative).</li><li>${op1==='-'?'A − B is done as A + (NOT B) + 1.':'Add like on paper: column by column from the right, carrying 1 when the column gives 2 or 3.'}</li></ol>`:`<b>Column b${8-k1}</b><ol><li>${A1[i]} + ${B[i]} + carry ${c[i+1]} = ${A1[i]+B[i]+c[i+1]} → write <b>${r[i]}</b>, carry <b>${c[i]}</b> to the next column.</li></ol>`}
+  else $('#f1A').innerHTML=`<b>The 5 flags</b><ol>${F.map(([k,n,v,w])=>`<li><b>${n} = ${v}</b>: ${w}.</li>`).join('')}</ol><p class="muted" style="margin:4px 0 0">Even parity = 1 when the number of 1s in the result is even (zero 1s counts as even).</p>`}
+$('#f1N').onclick=()=>{if(k1<8){k1++;draw1()}};$('#f1B').onclick=()=>{if(k1>0){k1--;draw1()}};$('#f1All').onclick=()=>{k1=8;draw1()};
+$$('[data-op]').forEach(b=>b.onclick=()=>{op1=b.dataset.op;k1=0;$$('[data-op]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw1()});
+// ---------- Q2 micro-operations ----------
+const R2={PC:[40,60],MAR:[200,60],MBR:[200,150],IR:[40,150],AC:[40,240]},MEMX=330;
+const MEM0={100:'ADD 205',101:'…',205:'42'};
+const FETCH=[{t:'t1',rtl:'MAR ← PC',from:'PC',to:'MAR',say:'<b>Where?</b> The PC says the next instruction is at address 100. The CPU cannot read memory directly, so it copies 100 into the MAR (the request slip).'},
+ {t:'t2',rtl:'MBR ← Memory[MAR]   ,   PC ← PC + 1',from:'MEM',to:'MBR',also:'PC',say:'<b>Get it.</b> Memory reads the MAR (100) and puts what is stored there, the instruction, into the MBR (the tray). In the same tick the PC moves on to 101: it uses different registers, so both moves fit in one tick.'},
+ {t:'t3',rtl:'IR ← MBR',from:'MBR',to:'IR',say:'<b>Use it.</b> The instruction moves from the MBR into the IR, where the control unit can decode it. Fetch done: 3 ticks.'}];
+const EXE={ADD:[{t:'t1',rtl:'MAR ← IR(address)',from:'IR',to:'MAR',say:'<b>Where?</b> The instruction is ADD 205: its address part, 205, goes into the MAR.'},{t:'t2',rtl:'MBR ← Memory[MAR]',from:'MEM',to:'MBR',say:'<b>Get it.</b> Memory reads address 205 and puts the value 42 into the MBR.'},{t:'t3',rtl:'AC ← AC + MBR',from:'MBR',to:'AC',say:'<b>Use it.</b> The ALU adds the MBR to the accumulator: 10 + 42 = 52. For LOAD, this last step would only copy, without adding.'}],
+ STORE:[{t:'t1',rtl:'MAR ← IR(address)',from:'IR',to:'MAR',say:'The address part (205) goes to the MAR.'},{t:'t2',rtl:'MBR ← AC',from:'AC',to:'MBR',say:'The value to save (AC) goes into the MBR.'},{t:'t3',rtl:'Memory[MAR] ← MBR',from:'MBR',to:'MEM',say:'Memory writes the MBR at address 205.'}]};
+let x2='ADD',k2=-1;
+function state2(){const S={PC:100,MAR:'—',MBR:'—',IR:'—',AC:10,mem:{...MEM0}};const steps=[...FETCH,...EXE[x2]];
+  for(let i=0;i<=k2;i++){const s=steps[i];
+    if(i===0)S.MAR=S.PC;if(i===1){S.MBR=S.mem[S.MAR];S.PC++}if(i===2)S.IR=S.MBR;
+    if(i===3)S.MAR=205;if(x2==='ADD'){if(i===4)S.MBR=S.mem[205];if(i===5)S.AC=S.AC+(+S.MBR)}else{if(i===4)S.MBR=S.AC;if(i===5)S.mem[205]=String(S.MBR)}}
+  return {S,steps}}
+function draw2(){const {S,steps}=state2(),s=k2>=0?steps[k2]:null;$('#m2S').textContent=`${k2+1} / ${steps.length}`;$('#m2B').disabled=k2<0;$('#m2N').disabled=k2>=steps.length-1;
+  const box=(n,[x,y])=>{const hot=s&&(s.to===n||s.also===n),src=s&&s.from===n;return `<rect x="${x-32}" y="${y-22}" width="104" height="44" rx="8" fill="${hot?'var(--on-s)':src?'var(--accent-s)':'var(--panel)'}" stroke="${hot?'var(--on)':src?'var(--accent)':'var(--ink)'}" stroke-width="2"/><text x="${x+20}" y="${y-5}" text-anchor="middle" font-size="13" fill="var(--muted)">${n}</text><text x="${x+20}" y="${y+14}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${S[n]}</text>`};
+  let g=`<defs><marker id="m2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--on)"/></marker></defs>`;
+  g+=`<rect x="300" y="20" width="92" height="250" rx="8" fill="var(--soft)" stroke="${s&&(s.from==='MEM'||s.to==='MEM')?'var(--on)':'var(--ink)'}" stroke-width="2"/><text x="346" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Memory</text>`+
+   Object.entries(S.mem).map(([a,v],i)=>`<text x="306" y="${70+i*40}" font-size="12" fill="var(--muted)">${a}</text><text x="306" y="${88+i*40}" font-size="14" font-weight="700" fill="var(--ink)">${v}</text>`).join('');
+  Object.entries(R2).forEach(([n,p])=>g+=box(n,p));
+  const pt=n=>n==='MEM'?[300,(s.to==='MBR'||s.from==='MBR')?150:60]:[R2[n][0]+20,R2[n][1]];
+  if(s){const [x1,y1]=pt(s.from),[x2_,y2]=pt(s.to);const dx=x2_-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1;g+=`<line x1="${x1+dx/d*55}" y1="${y1+dy/d*25}" x2="${x2_-dx/d*58}" y2="${y2-dy/d*26}" stroke="var(--on)" stroke-width="4" marker-end="url(#m2a)"/>`}
+  g+=`<text x="10" y="292" font-size="12" fill="var(--muted)">MAR = memory address register · MBR = memory buffer register</text>`;$('#m2G').innerHTML=g;
+  $('#m2A').innerHTML=s?`<b>${k2<3?'Fetch':'Execute '+x2+' X'} · ${s.t}</b><p style="margin:4px 0 0"><code>${s.rtl}</code></p><p style="margin:4px 0 0">${s.say}</p>`:'<b>Ready</b><p style="margin:4px 0 0">The PC points to address 100, which holds the instruction <b>'+MEM0[100].replace('ADD',x2)+'</b>.</p>';
+  $('#m2P').innerHTML=steps.slice(0,k2+1).map((x,i)=>`${i===0?'<div class="ph">(a) Fetch cycle</div>':i===3?`<div class="ph">Execute ${x2} X</div>`:''}<div class="pl2"><b>${x.t}:</b> <code>${x.rtl}</code></div>`).join('')}
+$('#m2N').onclick=()=>{k2++;draw2()};$('#m2B').onclick=()=>{k2--;draw2()};
+$$('[data-x]').forEach(b=>b.onclick=()=>{x2=b.dataset.x;MEM0[100]=x2+' 205';k2=-1;$$('[data-x]').forEach(y=>y.setAttribute('aria-pressed',y===b));draw2()});
+// ---------- Q3 pipeline ----------
+const ST=['FI','DA','FO','EX'];let k3=0,P3=null;
+function build3(){const n=Math.max(3,Math.min(9,+$('#p3N').value||7)),br=Math.max(1,Math.min(n-1,+$('#p3Br').value||4)),tg=+$('#p3T').value||20,tk=$('#p3K').checked;
+  const ins=[];for(let i=1;i<=n;i++)ins.push({name:'I'+i,start:i});
+  const exBr=br+3;const rows=[];
+  ins.forEach(x=>{const r={name:x.name,cells:{}};for(let s=0;s<4;s++){const c=x.start+s;if(tk&&x.start>br&&c>exBr)break;r.cells[c]={st:ST[s],flush:tk&&x.start>br}}if(!(tk&&x.start>br&&x.start>exBr))rows.push(r)});
+  if(tk){const r={name:'I'+tg,cells:{}};for(let s=0;s<4;s++)r.cells[exBr+1+s]={st:ST[s],tgt:1};rows.push(r);for(let j=1;j<=2;j++){const r2={name:'I'+(tg+j),cells:{}};for(let s=0;s<4;s++)r2.cells[exBr+1+j+s]={st:ST[s],tgt:1};rows.push(r2)}}
+  const total=Math.max(...rows.flatMap(r=>Object.keys(r.cells).map(Number)));P3={rows,total,br,tg,tk,exBr,n};k3=0;draw3()}
+function draw3(){const {rows,total,br,tg,tk,exBr}=P3;$('#p3S').textContent=`cycle ${k3} / ${total}`;$('#p3B').disabled=k3===0;$('#p3Nx').disabled=k3>=total;
+  $('#p3G').innerHTML=`<tr><th>Instr.</th>${[...Array(total).keys()].map(c=>`<th class="${c+1===k3?'nowc':''}">${c+1}</th>`).join('')}</tr>`+rows.map(r=>`<tr><th>${r.name}${r.name==='I'+br?' <small>branch</small>':''}</th>${[...Array(total).keys()].map(c0=>{const c=c0+1,x=r.cells[c];if(!x||c>k3)return `<td class="${c===k3?'nowc':''}"></td>`;
+     const flushed=x.flush&&k3>=exBr;return `<td class="st ${x.st} ${flushed?'flushed':''} ${x.tgt?'tgt':''} ${c===k3?'nowc':''}">${x.st}</td>`}).join('')}</tr>`).join('');
+  let m;const c=k3;
+  if(c===0)m=`<b>Ready</b><ol><li>One row per instruction, one column per clock cycle.</li><li>A new instruction enters FI every cycle, so the stages overlap.</li></ol>`;
+  else if(tk&&c<exBr)m=`<b>Cycle ${c}</b><ol><li>${c<=4?'The pipeline is filling: one more stage is busy each cycle.':'All 4 stages are busy, each with a different instruction.'}</li>${c>=br?`<li>I${br} is a branch, but the CPU does not know yet if it is taken: it keeps fetching I${br+1}, I${br+2}…</li>`:''}</ol>`;
+  else if(tk&&c===exBr)m=`<b>Cycle ${c}: I${br} executes</b><ol><li>Now the CPU knows the branch is <b>taken</b> to I${tg}.</li><li>The instructions fetched after I${br} are wrong: they are <b>flushed</b> (crossed out).</li><li>Penalty: ${Math.min(3,P3.n-br)} cycle${Math.min(3,P3.n-br)>1?'s':''} of wasted work.</li></ol>`;
+  else if(tk&&c===exBr+1)m=`<b>Cycle ${c}</b><ol><li>FI starts again with the target I${tg}.</li></ol>`;
+  else m=`<b>Cycle ${c}</b><ol><li>${c>=total?(tk?`Done. The target I${tg} finishes in cycle ${exBr+4} (I${tg+1}, I${tg+2} follow).`:`Done in ${total} cycles.`):'The pipeline keeps flowing.'}</li></ol>`;
+  if(c>=total)m+=`<p style="margin:4px 0 0">${tk?`Without the branch, ${P3.n} instructions would need 4 + ${P3.n} − 1 = ${P3.n+3} cycles. In your answer, count the cycles until the target instruction finishes.`:`No jump: 4 + ${P3.n} − 1 = ${P3.n+3} cycles.`}</p>`;
+  $('#p3A').innerHTML=m}
+['#p3N','#p3Br','#p3T','#p3K'].forEach(s=>$(s).onchange=build3);
+$('#p3Nx').onclick=()=>{if(k3<P3.total){k3++;draw3()}};$('#p3B').onclick=()=>{if(k3>0){k3--;draw3()}};$('#p3All').onclick=()=>{k3=P3.total;draw3()};
+// ---------- Q4 speedup ----------
+const r2=x=>Math.round(x*100)/100;
+function draw4(){const tn=+$('#s4tn').value,k=+$('#s4k').value,tp=+$('#s4tp').value,n=+$('#s4n').value,b=+$('#s4b').value/100,t=+$('#s4t').value/100;
+  if(!(tn>0&&k>0&&tp>0&&n>0)){$('#s4A').innerHTML='<b>?</b> Positive numbers only.';return}
+  const T1=n*tn,Tk=(k+n-1)*tp,S=T1/Tk,Smax=tn/tp,tb=Math.round(n*b*t*1000)/1000,extra=tb*(k-1),Tb=(k+n-1+extra)*tp;
+  const HTML4=`<b>a) Speedup for ${n} tasks</b><ol><li>Non-pipelined: n × t<sub>n</sub> = ${n} × ${tn} = <b>${T1} ns</b>.</li><li>Pipelined: the first task needs k cycles, then one task finishes every cycle: (k + n − 1) × t<sub>p</sub> = (${k} + ${n} − 1) × ${tp} = <b>${Tk} ns</b>.</li><li>Speedup S = ${T1} / ${Tk} = <b>${r2(S)}</b>.</li></ol>
+   <b>b) Maximum speedup</b><ol><li>When n is huge, k − 1 becomes negligible: S → n·t<sub>n</sub> / (n·t<sub>p</sub>) = t<sub>n</sub> / t<sub>p</sub> = ${tn} / ${tp} = <b>${r2(Smax)}</b>.</li>${tn!==k*tp?`<li>Note: here t<sub>n</sub> (${tn}) ≠ k × t<sub>p</sub> (${k*tp}), so the maximum is t<sub>n</sub>/t<sub>p</sub>, not k.</li>`:'<li>Here t<sub>n</sub> = k × t<sub>p</sub>, so the maximum equals k.</li>'}</ol>
+   <b>c) With branches: T<sub>p</sub> = T<sub>x</sub> + T<sub>y</sub></b><ol><li>Tasks that <b>cannot</b> be pipelined (the taken branches): n<sub>x</sub> = n × ${b*100}% × ${t*100}% = ${n} × ${b} × ${t} = <b>${tb} tasks</b>.</li><li>T<sub>x</sub> = n<sub>x</sub> × k × t<sub>p</sub> = ${tb} × ${k} × ${tp} = <b>${r2(tb*k*tp)} ns</b> (each one runs alone, through all k stages).</li><li>T<sub>y</sub> = [k + ((n − n<sub>x</sub>) − 1)] × t<sub>p</sub> = [${k} + (${n} − ${tb} − 1)] × ${tp} = <b>${r2((k+n-tb-1)*tp)} ns</b> (the other tasks are pipelined).</li><li>T<sub>p</sub> = T<sub>x</sub> + T<sub>y</sub> = ${r2(tb*k*tp)} + ${r2((k+n-tb-1)*tp)} = <b>${r2(Tb)} ns</b>.</li><li>Speedup = T<sub>n</sub> / T<sub>p</sub> = ${T1} / ${r2(Tb)} = <b>${r2(T1/Tb)}</b>.</li></ol><p class="muted" style="margin:4px 0 0">Same result seen another way: each taken branch adds k − 1 = ${k-1} cycles, so (${k+n-1} + ${tb} × ${k-1}) × ${tp} = ${r2(Tb)} ns. Write T<sub>n</sub>, T<sub>x</sub>, T<sub>y</sub>, T<sub>p</sub> and the speedup with 2 decimals.</p>`;
+  s4Render(HTML4);
+  const W=400,H=200,mx=Math.max(200,n*2);const X=v=>40+v/mx*350,Y=v=>170-v/Math.max(Smax,1)*140;let p='';for(let v=1;v<=mx;v+=Math.max(1,mx/100)){const s=v*tn/((k+v-1)*tp);p+=`${X(v)},${Y(s)} `}
+  $('#s4G').innerHTML=`<line x1="40" y1="170" x2="392" y2="170" stroke="var(--ink)"/><line x1="40" y1="20" x2="40" y2="170" stroke="var(--ink)"/><line x1="40" y1="${Y(Smax)}" x2="392" y2="${Y(Smax)}" stroke="var(--bad)" stroke-dasharray="5 4"/><text x="388" y="${Y(Smax)-5}" text-anchor="end" font-size="12" fill="var(--bad)">maximum ${r2(Smax)}</text><polyline points="${p}" fill="none" stroke="var(--accent)" stroke-width="3"/><circle cx="${X(n)}" cy="${Y(S)}" r="5" fill="var(--on)"/><text x="${X(n)+6}" y="${Y(S)+16}" font-size="12" fill="var(--ink)">n = ${n}: ${r2(S)}</text><text x="216" y="195" text-anchor="middle" font-size="12" fill="var(--muted)">number of tasks n</text><text x="10" y="16" font-size="12" fill="var(--muted)">speedup</text>`}
+['#s4tn','#s4k','#s4tp','#s4n','#s4b','#s4t'].forEach(s=>$(s).oninput=draw4);
+// ---------- Q5 predictor ----------
+const SN=[{n:'Predict Taken',sub:'strong',p:'T',x:110,y:70},{n:'Predict Taken',sub:'weak',p:'T',x:290,y:70},{n:'Predict Not Taken',sub:'weak',p:'N',x:110,y:220},{n:'Predict Not Taken',sub:'strong',p:'N',x:290,y:220}];
+const NX={0:{T:0,N:1},1:{T:0,N:2},2:{T:1,N:3},3:{T:2,N:3}};
+let st5=0,one5='T',H5=[],last5=null;
+function draw5(){const g=[];g.push(`<defs><marker id="b5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--ink)"/></marker><marker id="b5h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--on)"/></marker></defs>`);
+  const E=[[0,1,'N',200,50],[1,0,'T',200,104],[1,2,'N',248,168],[2,1,'T',150,128],[2,3,'N',200,200],[3,2,'T',200,254]];
+  E.forEach(([a,b,l,lx,ly])=>{const A=SN[a],B=SN[b];const hot=last5&&last5.from===a&&last5.to===b;const dx=B.x-A.x,dy=B.y-A.y,d=Math.hypot(dx,dy);const nx=-dy/d*6,ny=dx/d*6;
+    g.push(`<line x1="${A.x+dx/d*48+nx}" y1="${A.y+dy/d*48+ny}" x2="${B.x-dx/d*50+nx}" y2="${B.y-dy/d*50+ny}" stroke="${hot?'var(--on)':'var(--ink)'}" stroke-width="${hot?4:2}" marker-end="url(#${hot?'b5h':'b5a'})"/><text x="${lx}" y="${ly}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${l==='T'?'Taken':'Not taken'}</text>`)});
+  [[0,'T',30,30],[3,'N',370,270]].forEach(([s,l,x,y])=>{const hot=last5&&last5.from===s&&last5.to===s;g.push(`<path d="M${SN[s].x+(s?20:-20)},${SN[s].y+(s?40:-40)} Q${x},${y} ${SN[s].x+(s?42:-42)},${SN[s].y+(s?10:-10)}" fill="none" stroke="${hot?'var(--on)':'var(--ink)'}" stroke-width="${hot?4:2}" marker-end="url(#${hot?'b5h':'b5a'})"/><text x="${x}" y="${y+(s?18:-6)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${l==='T'?'Taken':'Not taken'}</text>`)});
+  SN.forEach((s,i)=>g.push(`<circle cx="${s.x}" cy="${s.y}" r="46" fill="${i===st5?'var(--on-s)':'var(--panel)'}" stroke="${i===st5?'var(--on)':'var(--ink)'}" stroke-width="${i===st5?4:2}"/><text x="${s.x}" y="${s.y-6}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">${s.p==='T'?'Predict':'Predict Not'}</text><text x="${s.x}" y="${s.y+10}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">Taken</text><text x="${s.x}" y="${s.y+27}" text-anchor="middle" font-size="11" fill="var(--muted)">(${s.sub})</text>`));
+  $('#b5G').innerHTML=g.join('');
+  const n=H5.length,ok2=H5.filter(h=>h.p2===h.o).length,ok1=H5.filter(h=>h.p1===h.o).length;
+  $('#b5Sc').innerHTML=`<div class="sc"><b>${n?Math.round(ok2/n*100):0}%</b><span>2-bit correct (${ok2}/${n})</span></div><div class="sc alt"><b>${n?Math.round(ok1/n*100):0}%</b><span>1-bit correct (${ok1}/${n})</span></div>`;
+  $('#b5H').innerHTML=H5.length?`<div class="hrow"><span class="hl">outcome</span>${H5.map(h=>`<i class="${h.o}">${h.o}</i>`).join('')}</div><div class="hrow"><span class="hl">2-bit guessed</span>${H5.map(h=>`<i class="${h.p2===h.o?'ok':'bad'}">${h.p2}</i>`).join('')}</div><div class="hrow"><span class="hl">1-bit guessed</span>${H5.map(h=>`<i class="${h.p1===h.o?'ok':'bad'}">${h.p1}</i>`).join('')}</div>`:''}
+function feed5(o){const p2=SN[st5].p,p1=one5,from=st5;st5=NX[st5][o];one5=o;H5.push({o,p2,p1});last5={from,to:st5};if(H5.length>60)H5.shift();draw5();
+  $('#b5A').innerHTML=`<b>Outcome: ${o==='T'?'taken':'not taken'}</b><ol><li>The 2-bit predictor had guessed <b>${p2==='T'?'taken':'not taken'}</b>: ${p2===o?'correct ✓':'wrong ✗'}.</li><li>It moves from “${SN[from].n} (${SN[from].sub})” to “${SN[st5].n} (${SN[st5].sub})”.${from!==st5&&SN[from].p===SN[st5].p?' The prediction stays the same: one surprise is not enough to change its mind.':SN[from].p!==SN[st5].p?' The prediction changes.':''}</li></ol>`}
+$$('[data-o]').forEach(b=>b.onclick=()=>{stopAll();feed5(b.dataset.o)});
+const PAT={'Loop of 6, three times':('TTTTTN').repeat(3),'Always taken':'TTTTTTTTTTTT','Alternating':'TNTNTNTNTNTN','Mostly not taken':'NNNTNNNNTNNN'};
+$('#b5P').innerHTML=Object.keys(PAT).map(k=>`<button data-pat="${k}">${k}</button>`).join('');
+$$('[data-pat]').forEach(b=>b.onclick=()=>{stopAll();st5=0;one5='T';H5=[];last5=null;const seq=[...PAT[b.dataset.pat]];let i=0;draw5();timers.p5=setInterval(()=>{if(i>=seq.length){clearInterval(timers.p5);delete timers.p5;return}feed5(seq[i++])},450)});
+$('#b5R').onclick=()=>{stopAll();st5=0;one5='T';H5=[];last5=null;draw5();$('#b5A').innerHTML='<b>Ready</b><p style="margin:4px 0 0">The predictor starts in “Predict Taken (strong)”. Click Taken / Not taken, or play a pattern.</p>'};
+// ---------- two's complement reminder ----------
+$('#tcEx').innerHTML=[-1,-128,-5,127,1].map(v=>`<button data-tc="${v}">${v}</button>`).join('');
+$$('[data-tc]').forEach(b=>b.onclick=()=>{$('#tcN').value=b.dataset.tc;tcDraw()});
+function tcDraw(){let n=Math.round(+$('#tcN').value);if(isNaN(n))return;n=Math.max(-128,Math.min(127,n));const b8=v=>(((v%256)+256)%256).toString(2).padStart(8,'0');
+  const B=b8(n);let m;
+  if(n>=0)m=`<b>${n} is positive</b><ol><li>Write ${n} in binary on 8 bits: <code>${B}</code>.</li><li>Bit 7 is 0, so it is a positive number. Nothing else to do.</li></ol>`;
+  else{const p=-n;if(p===128)m=`<b>−128 is special</b><ol><li>+128 does not exist in a signed byte (the maximum is 127).</li><li>−128 = <code>10000000</code>: only bit 7 is on, worth −128.</li></ol>`;
+    else{const pb=b8(p),inv=pb.split('').map(x=>x==='0'?'1':'0').join('');m=`<b>${n} in two's complement</b><ol><li>Write the positive value ${p}: <code>${pb}</code>.</li><li>Invert every bit (0 ↔ 1): <code>${inv}</code>.</li><li>Add 1: <code>${inv}</code> + 1 = <code><b>${B}</b></code>.</li><li>Check: bit 7 = 1, so it is negative.</li></ol>`}}
+  const W=[-128,64,32,16,8,4,2,1];const parts=W.filter((w,i)=>B[i]==='1');
+  $('#tcW').innerHTML=`<tr><th>bit</th>${[7,6,5,4,3,2,1,0].map(i=>`<th>b${i}</th>`).join('')}</tr><tr><th>weight</th>${W.map((w,i)=>`<td class="${i===0?'neg':''}">${w}</td>`).join('')}</tr><tr><th>${n}</th>${B.split('').map(x=>`<td class="${x==='1'?'one':''}">${x}</td>`).join('')}</tr>`;
+  $('#tcA').innerHTML=m+`<p style="margin:4px 0 0">Read it back with the weights: ${parts.length?parts.join(' + ').replace(/\+ -/g,'− '):'0'} = <b>${n}</b>.</p>`}
+$('#tcN').oninput=tcDraw;tcDraw();
+// ---------- the 5 flags explained ----------
+const FX=[['C','Carry','Did a 1 fall out of the left end (bit 7)?','When adding the leftmost column gives 2 or 3, the 1 that should be carried has no room: it goes into the carry flag. For <b>unsigned</b> numbers (0…255), carry = 1 means the result is too big for 8 bits.',' 11111111   (255)\n+00000001   (  1)\n─────────\n100000000   → C = 1','A car odometer at 99 999 km that rolls over to 00 000: the lost 1 is the carry.'],
+ ['Z','Zero','Are all 8 result bits 0?','Z = 1 only if the result is exactly 00000000. Programs use it to test “are these two numbers equal?” (subtract them and look at Z).',' 00000101   (5)\n−00000101   (5)\n─────────\n 00000000   → Z = 1','A cash drawer that is completely empty.'],
+ ['V','Overflow','Is the signed answer too big or too small for 8 bits?','For <b>signed</b> numbers (−128…127). Overflow can only happen when you add two numbers with the <b>same sign</b> and the result has the <b>other sign</b>: two positives give a negative, or two negatives give a positive. Adding a positive and a negative can <b>never</b> overflow. Rule: V = 1 when the carry into bit 7 ≠ the carry out of bit 7.',' 01111111   (+127)\n+00000001   (  +1)\n─────────\n 10000000   (−128!)  → V = 1','A thermometer that only shows −128 to 127: at 128 it wraps and shows −128. The reading is wrong.'],
+ ['S','Sign','Is the result negative?','S is simply a copy of bit 7 of the result. In two\'s complement, bit 7 = 1 means negative. (If V = 1, the sign is wrong, because the true answer did not fit.)',' 00000011   (3)\n−00000101   (5)\n─────────\n 11111110   (−2)  → S = 1','The minus sign on a bank statement.'],
+ ['P','Even parity','Is the number of 1s in the result even?','Count the 1 bits of the result: 0, 2, 4, 6 or 8 → even → P = 1; 1, 3, 5, 7 → odd → P = 0. It is used to detect transmission errors.',' result 00000000 → zero 1s → even → P = 1\n result 00000111 → three 1s → odd  → P = 0','Counting the students in a row: even or odd number.']];
+let fxI=0;$('#fxB').innerHTML=FX.map(([k,n],i)=>`<button data-fx="${i}" aria-pressed="${i===0}"><b>${k}</b><span>${n}</span></button>`).join('');
+function fxDraw(){const [k,n,q,w,ex,life]=FX[fxI];$$('[data-fx]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.fx===fxI));
+  $('#fxA').innerHTML=`<b>${k} · ${n}</b><p style="margin:4px 0 0"><b>Question it answers:</b> ${q}</p><p style="margin:4px 0 0">${w}</p><div class="ex2">${ex}</div><p class="muted" style="margin:0">In real life: ${life}</p><p style="margin:6px 0 0"><b>Carry or overflow?</b> Carry is for <b>unsigned</b> numbers (0…255), overflow is for <b>signed</b> numbers (−128…127). The same addition can set one and not the other.</p>`}
+$$('[data-fx]').forEach(b=>b.onclick=()=>{fxI=+b.dataset.fx;fxDraw()});fxDraw();
+// ---------- registers explained ----------
+const RG=[['PC','Program Counter','The address of the <b>next</b> instruction to run.','Your bookmark: it says which page you will read next.','After each fetch it moves on by one (PC + 1), unless a jump changes it.'],
+ ['MAR','Memory Address Register','The address the CPU wants to read or write in memory.','The request slip you hand to the librarian with the shelf number.','Memory looks only at the MAR to know <b>where</b> to read or write.'],
+ ['MBR','Memory Buffer Register','The data that comes from memory, or goes to memory.','The tray where the librarian puts the book for you.','Every word read from memory lands here first. Every word to write waits here.'],
+ ['IR','Instruction Register','The instruction being executed right now.','The book open on your desk: the one you are reading now.','The control unit reads its opcode (what to do) and its address part (on what).'],
+ ['AC','Accumulator','The working register where results are kept.','Your calculator\'s display.','LOAD puts a value in it, ADD adds to it, STORE copies it to memory.']];
+let rgI=0;$('#rgB').innerHTML=RG.map(([k,n],i)=>`<button data-rg="${i}" aria-pressed="${i===0}"><b>${k}</b><span>${n}</span></button>`).join('');
+function rgDraw(){const [k,n,what,life,more]=RG[rgI];$$('[data-rg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.rg===rgI));
+  $('#rgA').innerHTML=`<b>${k} · ${n}</b><p style="margin:4px 0 0"><b>Holds:</b> ${what}</p><p style="margin:4px 0 0"><b>Like:</b> ${life}</p><p style="margin:4px 0 0">${more}</p>`}
+$$('[data-rg]').forEach(b=>b.onclick=()=>{rgI=+b.dataset.rg;rgDraw()});rgDraw();
+// ---------- Q3 stages + comparison + quiz ----------
+const SG=[['FI','Fetch Instruction','Read the next instruction from memory (that is the fetch cycle of Q2).','Worker 1 takes the next order slip.'],
+ ['DA','Decode & calculate Address','Find out what the instruction asks, and compute the address of its operand.','Worker 2 reads the order and finds where the ingredients are.'],
+ ['FO','Fetch Operand','Read the operand (the data) from memory or a register.','Worker 3 brings the ingredients.'],
+ ['EX','Execute','Do the operation (add, compare, jump…). A branch is decided here.','Worker 4 makes the sandwich.']];
+let sgI=0;$('#sgB').innerHTML=SG.map(([k,n],i)=>`<button data-sg="${i}" aria-pressed="${i===0}"><b>${k}</b><span>${n}</span></button>`).join('');
+function sgDraw(){const [k,n,w,l]=SG[sgI];$$('[data-sg]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sg===sgI));$('#sgA').innerHTML=`<b>${k} · ${n}</b><p style="margin:4px 0 0">${w}</p><p class="muted" style="margin:4px 0 0">Like: ${l}</p><p style="margin:4px 0 0">While worker 4 makes sandwich 1, worker 3 already brings ingredients for sandwich 2: all 4 work at the same time on <b>different</b> instructions.</p>`}
+$$('[data-sg]').forEach(b=>b.onclick=()=>{sgI=+b.dataset.sg;sgDraw()});sgDraw();
+let cmK=0;const CMT=12;
+function cmGrid(seq,k){const rows=[0,1,2].map(i=>{const st=seq?i*4+1:i+1;return `<tr><th>I${i+1}</th>${[...Array(CMT).keys()].map(c0=>{const c=c0+1,j=c-st;return j>=0&&j<4&&c<=k?`<td class="st ${ST[j]}">${ST[j]}</td>`:'<td></td>'}).join('')}</tr>`});
+  return `<tr><th></th>${[...Array(CMT).keys()].map(c=>`<th class="${c+1===k?'nowc':''}">${c+1}</th>`).join('')}</tr>`+rows.join('')}
+function cmDraw(){$('#cmL').innerHTML=cmGrid(true,cmK);$('#cmR').innerHTML=cmGrid(false,cmK);$('#cmS').textContent=`cycle ${cmK} / ${CMT}`;$('#cmB').disabled=cmK===0;$('#cmN').disabled=cmK>=CMT;
+  const doneP=cmK>=6,doneS=cmK>=12;$('#cmA').innerHTML=cmK===0?'<b>Ready</b><p style="margin:4px 0 0">Left: each instruction waits until the one before is completely finished. Right: a new instruction starts every cycle.</p>':`<b>Cycle ${cmK}</b><ol><li>One at a time: ${doneS?'all 3 finished after <b>12 cycles</b> (3 × 4).':`I${Math.min(3,Math.floor((cmK-1)/4)+1)} is working, the others wait.`}</li><li>Pipeline: ${doneP?'all 3 finished after <b>6 cycles</b> (4 + 3 − 1).':'several instructions are inside at the same time, each in a different stage.'}</li></ol>${doneS?'<p style="margin:4px 0 0">Same work, half the time. Each instruction still needs 4 cycles: the pipeline does not make one instruction faster, it finishes <b>more instructions per cycle</b>.</p>':''}`}
+$('#cmN').onclick=()=>{cmK++;cmDraw()};$('#cmB').onclick=()=>{cmK--;cmDraw()};cmDraw();
+function quiz(el,q,opts,right,why){$(el).innerHTML=`<p style="margin:0"><b>${q}</b></p><div class="opts">${opts.map(o=>`<button data-qz="${o}">${o}</button>`).join('')}</div><p class="fb" style="margin:0"></p>`;
+  $$(el+' [data-qz]').forEach(b=>b.onclick=()=>{const ok=b.dataset.qz==String(right);b.classList.add(ok?'ok':'bad');const fb=$(el+' .fb');fb.className='fb '+(ok?'ok':'no');fb.innerHTML=(ok?'✓ ':'✗ Not quite. ')+(ok?why:'Try another answer.')})}
+function p3Quiz(){if(!P3||!P3.tk){$('#p3Q').innerHTML='';return}const ex=P3.exBr;const sh=[ex-1,ex,ex+1,ex+2].sort(()=>Math.random()-.5);
+  quiz('#p3Q',`Your turn: in which cycle does the target I${P3.tg} enter FI? (answer before pressing Next)`,sh,ex+1,`The branch I${P3.br} enters FI in cycle ${P3.br}, so it reaches EX in cycle ${P3.br}+3 = ${ex}. The target starts the cycle after: ${ex+1}.`)}
+const _b3=build3;build3=function(){_b3();p3Quiz()};['#p3N','#p3Br','#p3T','#p3K'].forEach(x=>$(x).onchange=build3);p3Quiz();
+// ---------- Q4 k + n − 1 ----------
+let knK=0;const KK=3,KN=4,KT=KK+KN-1;
+function knDraw(){$('#knG').innerHTML=`<tr><th></th>${[...Array(KT).keys()].map(c=>`<th class="${c+1===knK?'nowc':''}">${c+1}</th>`).join('')}</tr>`+[...Array(KN).keys()].map(i=>`<tr><th>Task ${i+1}</th>${[...Array(KT).keys()].map(c0=>{const c=c0+1,j=c-(i+1);return j>=0&&j<KK&&c<=knK?`<td class="st ${['FI','DA','EX'][j]}">S${j+1}</td>`:'<td></td>'}).join('')}</tr>`).join('');
+  $('#knS').textContent=`cycle ${knK} / ${KT}`;$('#knB').disabled=knK===0;$('#knN').disabled=knK>=KT;
+  const fin=Math.max(0,Math.min(KN,knK-KK+1));
+  $('#knA').innerHTML=knK===0?'<b>Ready</b><p style="margin:4px 0 0">Watch when each task finishes.</p>':`<b>Cycle ${knK}</b><ol><li>${knK<KK?`Filling: the first task is not finished yet (it needs k = ${KK} cycles).`:knK===KK?`The first task finishes now: it needed <b>k = ${KK}</b> cycles.`:`One more task finishes. Since cycle ${KK}, <b>one task finishes every cycle</b>.`}</li><li>Finished: ${fin} / ${KN}.</li></ol>${knK>=KT?`<p style="margin:4px 0 0">Total = k cycles for the first task + 1 cycle for each of the other n − 1 tasks = ${KK} + ${KN-1} = <b>k + n − 1 = ${KT}</b> cycles. Multiply by t<sub>p</sub> to get the time.</p>`:''}`}
+$('#knN').onclick=()=>{knK++;knDraw()};$('#knB').onclick=()=>{knK--;knDraw()};knDraw();
+// ---------- Q4 guided lines ----------
+var s4k=1;
+function s4Render(html){const box=document.createElement('div');box.innerHTML=html;const parts=[];[...box.children].forEach(el=>{if(el.tagName==='OL')[...el.children].forEach(li=>parts.push({h:null,li:li.outerHTML,ol:el}));else parts.push({h:el.outerHTML})});
+  const total=parts.filter(p=>p.li).length;s4k=Math.min(Math.max(1,s4k),total);let shown=0,out='',open=false;
+  for(const p of parts){if(p.h){if(open){out+='</ol>';open=false}if(shown<s4k||s4k>=total)out+=p.h}else{if(shown>=s4k)continue;if(!open){out+='<ol>';open=true}out+=p.li;shown++}}if(open)out+='</ol>';
+  $('#s4A').innerHTML=out;$('#s4S').textContent=`line ${s4k} / ${total}`;$('#s4B').disabled=s4k<=1;$('#s4N').disabled=s4k>=total;window._s4t=total}
+$('#s4N').onclick=()=>{s4k++;draw4()};$('#s4B').onclick=()=>{s4k--;draw4()};$('#s4All').onclick=()=>{s4k=99;draw4()};draw4();
+// ---------- Q5 states + quiz ----------
+const S5=[['Strong Taken','Predicts TAKEN','Sure about it: the branch was taken several times in a row.','One “not taken” only makes it unsure (→ weak taken). The prediction stays “taken”.'],
+ ['Weak Taken','Predicts TAKEN','Still says taken, but one more surprise will change its mind.','Taken → back to strong taken. Not taken → crosses over to weak NOT taken: now it predicts not taken.'],
+ ['Weak Not Taken','Predicts NOT TAKEN','Says not taken, but is unsure.','Not taken → strong not taken. Taken → crosses over to weak taken.'],
+ ['Strong Not Taken','Predicts NOT TAKEN','Sure: the branch was not taken several times in a row.','One “taken” only makes it unsure (→ weak not taken).']];
+let s5I=0;$('#s5B').innerHTML=S5.map(([n],i)=>`<button data-s5="${i}" aria-pressed="${i===0}"><b style="font-size:1rem">${n.split(' ')[0]}</b><span>${n.split(' ').slice(1).join(' ')}</span></button>`).join('');
+function s5Draw(){const [n,p,w,m]=S5[s5I];$$('[data-s5]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s5===s5I));  $('#s5A').innerHTML=`<b>${n} · ${p}</b><p style="margin:4px 0 0">${w}</p><p style="margin:4px 0 0"><b>Next:</b> ${m}</p><p style="margin:4px 0 0">The rule: from a <b>strong</b> state, it takes <b>two wrong guesses in a row</b> to change the prediction.</p>`}
+$$('[data-s5]').forEach(b=>b.onclick=()=>{s5I=+b.dataset.s5;s5Draw()});s5Draw();
+function q5New(){const from=Math.floor(Math.random()*4),o=Math.random()<.5?'T':'N',to=NX[from][o];const nm=i=>S5[i][0];
+  $('#q5Q').innerHTML='';quiz('#q5Q',`The predictor is in “${nm(from)}” and the branch is <u>${o==='T'?'taken':'not taken'}</u>. Where does it go?`,[0,1,2,3].map(nm),nm(to),`${o==='T'?'Taken':'Not taken'} moves it one step ${o==='T'?'towards Strong Taken':'towards Strong Not Taken'}${from===to?' (it is already at the end, so it stays)':''}.`);
+  const nb=document.createElement('button');nb.className='btn ghost sm';nb.textContent='Another one';nb.onclick=q5New;$('#q5Q').appendChild(nb)}
+q5New();
+// ---------- tabs ----------
+const QS=[
+ {tab:'Q1',sub:'Flags',title:'What the flags say after an addition',show:'d1',life:'After a payment, the cash register lights small lamps: “drawer empty” (zero), “we owe money” (sign), “too big for the screen” (overflow), “a 1 was carried out” (carry). The CPU does the same after each operation: one bit per question, the flags.',how:['Add the two 8-bit numbers column by column from the right, writing each carry.','Carry = carry out of bit 7. Zero = all result bits are 0. Sign = bit 7 of the result.','Overflow = the true signed answer does not fit in 8 bits (carry into bit 7 ≠ carry out).','Even parity = count the 1s in the result (even or odd).'],think:'Run the practice addition, then change the bits to the tutorial values on paper and predict each flag before clicking.',frame:['Write A, B and their signed values.','Show the binary addition with the carries.','Result (8 bits) and the carry out.','Each flag with one line of justification: C, Z, V, S, P.']},
+ {tab:'Q2',sub:'Micro-operations',title:'Fetch and Load Accumulator, tick by tick',show:'d2',life:'A waiter: (t1) reads the table number on the order slip, (t2) fetches the dish from the kitchen counter and moves to the next slip, (t3) puts the dish on the tray to look at it. Every move is tiny and takes one tick.',how:['Fetch: put the PC in the MAR, read memory into the MBR and increment the PC, then copy the MBR into the IR.','Execute: take the address from the IR into the MAR, read the operand into the MBR, then use it.','Write one line per clock tick: t1, t2, t3, with the arrow notation.'],think:'Watch the fetch cycle, then ADD X and STORE X. What changes for LOAD X?',frame:['(a) Fetch cycle: t1 …, t2 …, t3 …','(b) Load Accumulator: t1 …, t2 …, t3 …','One sentence per register: PC, MAR, MBR, IR, AC.']},
+ {tab:'Q3',sub:'Pipeline diagram',title:'Draw the pipeline with a taken branch',show:'d3',life:'A car wash with 4 stations (soap, brush, rinse, dry). A new car enters every minute. If the 3rd car turns out to need the garage instead, the cars already queued behind it on the wrong lane must leave: the stations sit idle for a few minutes.',how:['One row per instruction, one column per cycle. Each instruction goes FI, DA, FO, EX in 4 consecutive cycles.','A new instruction starts FI every cycle.','The branch is known taken only at its EX stage: the instructions after it are flushed.','The target instruction starts FI in the next cycle. Count the total cycles.'],think:'Build the practice diagram cycle by cycle. Then draw the tutorial sequence on paper: where does I3 execute, and when does I15 start?',frame:['The grid: rows I1… and the target, columns 1, 2, 3…','Mark the flushed instructions.','Total number of cycles and the branch penalty.']},
+ {tab:'Q4',sub:'Speedup',title:'How much faster is the pipeline?',show:'d4',life:'Doing laundry: washing, drying, folding one load at a time takes long. With 3 machines working at the same time on different loads, a load comes out every cycle, but the first one still takes the full time, and a wrong load stops the line.',how:['Non-pipelined time = n × tₙ.','Pipelined time = (k + n − 1) × tₚ.','Speedup = non-pipelined time ÷ pipelined time. Maximum = tₙ ÷ tₚ when n is very large.','With taken branches: T<sub>p</sub> = T<sub>x</sub> + T<sub>y</sub>. T<sub>x</sub> = n<sub>x</sub> × k × t<sub>p</sub> for the taken branches (not pipelined), T<sub>y</sub> = [k + (n − n<sub>x</sub> − 1)] × t<sub>p</sub> for the rest.'],think:'Change n in the calculator and watch the speedup approach its maximum. Then use the tutorial values on paper.',frame:['(a) Formula, numbers, result.','(b) Maximum speedup and why.','(c) Number of taken branches, extra cycles, new time, new speedup.']},
+ {tab:'Q5',sub:'Branch prediction',title:'A predictor that needs two surprises',show:'d5',life:'Your bus usually comes on time. One day it is late: you do not change your habits yet. Late again the next day: now you leave earlier. You change your mind only after two surprises in a row.',how:['Read each state: what does it predict?','Follow the arrows for “taken” and “not taken” from each state.','How many wrong guesses in a row are needed to change the prediction?','Which branch behaviour makes this strategy good? Which makes it bad?'],think:'Play the patterns and compare the 2-bit and 1-bit scores. For which kind of program is the 2-bit predictor clearly better?',frame:['The 4 states and what each predicts.','The behaviour: what happens after one wrong guess, after two.','When it is suitable: does this strategy favour taken or not taken?']}];
+$('#tabs').innerHTML=QS.map((q,i)=>`<button role="tab" data-tab="${i}" aria-selected="false"><b>${q.tab}</b><span>${q.sub}</span></button>`).join('');
+$$('[data-tab]').forEach(b=>b.onclick=()=>tab(+b.dataset.tab));
+function tab(i){i=Math.min(Math.max(0,i|0),QS.length-1);const q=QS[i];stopAll();$$('[data-tab]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.tab===i));['d1','d2','d3','d4','d5'].forEach(d=>$('#'+d).hidden=d!==q.show);
+  $('#qTitle').textContent=`${q.tab} · ${q.title}`;$('#qLife').innerHTML=q.life;$('#qHow').innerHTML=q.how.map(x=>`<li>${x}</li>`).join('');$('#qThink').textContent=q.think;$('#frame').innerHTML=q.frame.map(x=>`<li>${x}</li>`).join('');store.set('q',i)}
+draw1();draw2();build3();draw4();$('#b5R').onclick();tab(store.get('q',0));
+
+</script>
+
+</body></html>

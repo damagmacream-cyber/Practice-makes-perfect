@@ -1,0 +1,173 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The CPU in Your Computer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EEF2EC; --panel:#FFFFFF; --ink:#1D2B2A; --muted:#566664; --line:#C9D3CC; --soft:#E2E9E3;
+  --blue:#2F6FDB; --green:#2E8B57; --red:#C0392B; --amber:#B87410; --purple:#7B5EA7; --term:#14161C; --termtx:#D7F5DE;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+    --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131A19; --panel:#1C2524; --ink:#E5EDE9; --muted:#9DAEA9; --line:#334240; --soft:#243130;
+  --blue:#6C9BF0; --green:#4FB57D; --red:#E86A5C; --amber:#E2A23C; --purple:#A98BD6; --term:#0B0C10;
+}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif}
+h1,h2,h3{font-family:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;line-height:1.12;margin:0}
+.n,code,kbd{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 16px 60px}
+header{margin-bottom:16px}
+h1{font-size:clamp(2.2rem,6vw,3.6rem);font-weight:800;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--muted);max-width:62ch}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--bg);display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;padding:10px 0;margin-bottom:14px;border-bottom:2px solid var(--line)}
+nav button{font:inherit;text-align:left;display:flex;flex-direction:column;background:var(--panel);border:2px solid var(--line);border-radius:10px;color:var(--ink);padding:7px 10px;cursor:pointer;line-height:1.2}
+nav button:hover{border-color:var(--ink)}
+nav button b{font-size:.98rem} nav button span{font-size:.8rem;color:var(--muted)}
+nav button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--panel)}
+nav button[aria-selected="true"] span{color:var(--panel)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pager{display:flex;justify-content:space-between;gap:10px;margin:0 0 14px}
+.st[hidden]{display:none!important}
+.st{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:22px}
+@media (max-width:860px){.st{grid-template-columns:1fr}}
+.left h2{font-size:1.6rem;font-weight:800;margin-bottom:8px}
+.where{color:var(--muted);margin:0 0 12px}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--soft);margin:0 6px 10px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.box h3{font-size:1rem;margin-bottom:6px}
+.os{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.os button{font:inherit;font-size:.85rem;font-weight:700;padding:3px 10px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.os button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.box ol{margin:0;padding-left:20px} .box li{margin:4px 0}
+kbd{font-size:.85rem;background:var(--soft);border:1px solid var(--line);border-bottom-width:3px;border-radius:5px;padding:0 6px}
+code{font-size:.9rem;background:var(--soft);padding:1px 5px;border-radius:4px}
+.term{background:var(--term);color:var(--termtx);border-radius:10px;padding:10px 12px;font:500 .9rem "JetBrains Mono",monospace;white-space:pre-wrap;overflow-x:auto;position:relative;margin-top:8px}
+.term .c{color:#8C93A6}
+.copy{position:absolute;top:6px;right:6px;font:700 .75rem "Atkinson Hyperlegible",sans-serif;padding:2px 8px;border-radius:6px;border:1px solid #444;background:#2A2D36;color:#fff;cursor:pointer}
+.think{background:var(--panel);border-left:4px solid var(--ink);padding:10px 14px;border-radius:0 8px 8px 0}
+.try{background:var(--panel);border:2px solid var(--ink);border-radius:14px;padding:16px;min-width:0}
+.try h3{font-size:1.05rem;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+input[type=text],input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:.92rem;padding:7px 12px;border-radius:8px;border:2px solid var(--ink);background:var(--ink);color:var(--panel);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn:disabled{opacity:.5;cursor:wait}
+table.t{border-collapse:collapse;font-size:.95rem;width:100%}
+table.t td,table.t th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{font-size:.78rem;color:var(--muted)}
+.big{font:700 1.35rem "JetBrains Mono",monospace;word-break:break-all}
+.bits{font:700 1.05rem "JetBrains Mono",monospace;word-break:break-all}
+.bits .pg{color:var(--blue)} .bits .off{color:var(--amber)}
+.bars{display:grid;gap:6px;margin-top:8px}
+.bar{display:grid;grid-template-columns:150px 1fr 90px;gap:8px;align-items:center;font-size:.9rem}
+.trk{height:18px;background:var(--soft);border-radius:9px;overflow:hidden}
+.trk i{display:block;height:100%;border-radius:9px;transition:width .6s}
+.note{font-size:.88rem;color:var(--muted)}
+.chart{display:flex;align-items:flex-end;gap:4px;height:160px;border-bottom:2px solid var(--ink);border-left:2px solid var(--ink);padding:0 4px;margin:8px 0 4px}
+.chart div{flex:1;border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.chart div span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--muted)}
+footer{margin-top:40px;color:var(--muted);font-size:.9rem}
+.bitrow{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}
+.bitrow span{width:34px;height:40px;display:inline-flex;align-items:center;justify-content:center;font:700 1.1rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:6px;background:var(--soft)}
+.bitrow span.one{background:var(--blue);border-color:var(--blue);color:#fff}
+table.t{border-collapse:collapse;margin:6px 0}table.t th,table.t td{border:1px solid var(--line);padding:4px 10px;text-align:center;font-family:"JetBrains Mono",monospace}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:6px;margin:8px 0}
+.cells div{border:2px solid var(--line);border-radius:8px;padding:4px 8px;font-family:"JetBrains Mono",monospace;background:var(--soft)}
+.cells div small{display:block;font-size:.7rem;opacity:.75}
+.cells div.hl{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 25%,transparent)}
+.cells div.hl2{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 18%,transparent)}
+.stackv{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.stackv span{border:2px solid var(--line);border-radius:8px;padding:4px 12px;font:700 1.05rem "JetBrains Mono",monospace;background:var(--soft)}
+.stackv span:first-child{border-color:var(--amber)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-width:320px}
+.keys button{padding:10px 0;font:700 1.05rem "JetBrains Mono",monospace;border:2px solid var(--line);border-radius:8px;background:var(--soft);color:inherit;cursor:pointer}
+.bars2{display:grid;gap:6px;margin:8px 0}.bars2 div{display:grid;grid-template-columns:64px 1fr 70px;gap:8px;align-items:center}.bars2 i{display:block;height:18px;border-radius:6px;background:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chips button{border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700;font-family:var(--mono,monospace)}.chips button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-s,var(--soft))}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>The CPU in Your Computer</h1><p>CCA102 / CST131, Tutorial 8 in practice. Flags in your calculator, your clock speed, a real branch-prediction test in your browser and real machine instructions: the ideas of the tutorial on your own computer.</p></header>
+<nav role="tablist" aria-label="Stations" id="nav"></nav>
+<div class="pager" id="pager"></div>
+<section class="st" data-t="1 · Calculator flags" data-s="Carry, zero, overflow, sign"><div class="left"><h2>Your calculator works in 8 bits too</h2><p class="where">The Windows calculator has a Programmer mode that can work on one byte, exactly like the 8-bit CPU of the tutorial. You can see the overflow happen.</p><span class="tag">Q1 · flags</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="ca"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+<div data-for="ca" data-v="w"><ol><li>Open <b>Calculator</b> → menu ☰ → <b>Programmer</b>.</li><li>Click <b>QWORD</b> until it shows <b>BYTE</b> (8 bits).</li><li>Type <code>127 + 1 =</code>. You get <b>−128</b>: the answer did not fit in a signed byte. That is the <b>overflow</b> flag.</li><li>Click <b>HEX</b>, type <code>FF + 1 =</code>. You get <b>0</b>: the 1 fell out of bit 7 (<b>carry</b>) and the result is zero (<b>zero</b> flag).</li><li>Look at the BIN line under the result: bit 7 is the <b>sign</b>.</li></ol></div>
+<div data-for="ca" data-v="m" hidden><ol><li>Calculator → View → <b>Programmer</b> (⌘3). It works in 64 bits, so use the tool on the right for 8 bits.</li><li>Type <code>FF + 1</code> in hex: in 8 bits that would be 0 with a carry.</li></ol></div></div>
+<p class="think"><strong>Think:</strong> 127 + 1 gives no carry but an overflow. FF + 1 gives a carry but no overflow. Why are they different flags?</p></div>
+<div class="try"><h3>8-bit result and flags</h3><div class="row"><label>A <input type="number" id="cA" value="127" min="-128" max="255" style="width:5em"></label><select id="cO"><option>+</option><option>−</option></select><label>B <input type="number" id="cB" value="1" min="-128" max="255" style="width:5em"></label></div><p class="muted" style="margin:0">Numbers from −128 to 255 (0 to 255 are read as bytes).</p><div id="cOut"></div></div></section>
+
+<section class="st" hidden data-t="2 · Your clock" data-s="How long is one cycle?"><div class="left"><h2>How many cycles per second?</h2><p class="where">Every micro-operation (t1, t2, t3) and every pipeline stage lasts one clock cycle. Your CPU's speed in GHz tells you how many cycles happen in one second.</p><span class="tag">Q2 · micro-operations</span><span class="tag">Q4 · clock cycle</span><div class="box"><h3>Do it on your computer</h3><div class="os" data-os="ck"><button class="on" data-v="w">Windows</button><button data-v="m">Mac</button></div>
+<div data-for="ck" data-v="w"><ol><li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Esc</kbd> → <b>Performance</b> → <b>CPU</b>.</li><li>Read <b>Base speed</b> (for example 2.40 GHz) and <b>Speed</b> (the speed right now).</li></ol></div>
+<div data-for="ck" data-v="m" hidden><ol><li>Apple menu → <b>About This Mac</b> (Intel Macs show the GHz).</li><li>On Apple Silicon, About This Mac shows the chip (M1, M2, M3…). Its clock is about 3.2 to 4 GHz.</li></ol></div></div>
+<p class="think"><strong>Think:</strong> the tutorial's pipeline has a 10 ns clock. How many of your CPU's cycles fit in 10 ns?</p></div>
+<div class="try"><h3>From GHz to nanoseconds</h3><div class="row"><label>your speed <input type="number" id="gG" value="2.4" step="0.1" style="width:5em"> GHz</label></div><div class="row"><label>stages k <input type="number" id="gK" value="6" style="width:4em"></label><label>tasks n <input type="number" id="gN" value="100" style="width:5em"></label></div><div id="gOut"></div></div></section>
+
+<section class="st" hidden data-t="3 · Branch test" data-s="Measure branch prediction"><div class="left"><h2>Your CPU guesses every <code>if</code></h2><p class="where">A pipeline cannot wait to know where an <code>if</code> goes, so the CPU <b>predicts</b>. When the data is sorted, the same branch is taken again and again: easy to predict. When the data is random, the predictor is wrong half the time and the pipeline is flushed each time.</p><span class="tag">Q3 · flush</span><span class="tag">Q5 · prediction</span><div class="box"><h3>Do it in this page</h3><ol><li>Press <b>Run the test</b>. The same loop adds the big numbers of the same array, once in random order and once sorted.</li><li>Compare the two times. Run it 2 or 3 times.</li></ol></div>
+<p class="think"><strong>Think:</strong> the work is identical. Where does the extra time come from in the random case?</p></div>
+<div class="try"><h3>Sorted or not?</h3><div class="term">for each x in data:
+    if (x >= 128) sum += x    ← the branch
+    else sum -= 1</div><div class="row"><button class="btn" id="bGo">Run the test</button><span class="muted" id="bS"></span></div><div id="bOut"></div></div></section>
+
+<section class="st" hidden data-t="4 · Real instructions" data-s="See flags and branches"><div class="left"><h2>See the flags and the branch in real code</h2><p class="where">Compiler Explorer shows the machine instructions a compiler makes from C. An <code>if</code> becomes a <b>compare</b> (it only sets the flags) and a <b>conditional jump</b> (it reads the flags).</p><span class="tag">Q1 · flags</span><span class="tag">Q3 · branch</span><div class="box"><h3>Do it on your computer</h3><ol><li>Open <a href="https://godbolt.org/" target="_blank" rel="noopener">godbolt.org</a>, language <b>C</b>, compiler <b>x86-64 gcc</b>.</li><li>Paste the code below.</li><li>Find <code>cmp</code> (sets the flags) and <code>jle</code> or <code>jg</code> (jumps if the flags say so). Try <code>-O2</code> in the options box: the compiler may remove the branch completely.</li></ol>
+<div class="term"><button class="copy">Copy</button>int count(unsigned char *a, int n) {
+    int s = 0;
+    for (int i = 0; i &lt; n; i++)
+        if (a[i] &gt;= 128) s++;
+    return s;
+}</div></div><p class="think"><strong>Think:</strong> which instruction is the branch that the predictor must guess? Which flag does <code>jle</code> read?</p></div>
+<div class="try"><h3>Read the assembly</h3><p class="note" style="margin-top:0">A typical result without optimisation:</p><div class="term">cmp   BYTE PTR [rax], 127    ; compare: sets the flags
+jbe   .L3                    ; jump if below or equal (reads carry and zero)
+add   DWORD PTR [rbp-4], 1   ; s++
+.L3:</div><div class="chips" id="qS"></div><p class="note" id="qO"></p></div></section>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const ST=$$('.st');
+$('#nav').innerHTML=ST.map((s,i)=>`<button role="tab" aria-selected="${i===0}" data-i="${i}"><b>${s.dataset.t}</b><span>${s.dataset.s}</span></button>`).join('');
+function show(i,scroll){ ST.forEach((s,k)=>s.hidden=k!==i); $$('[data-i]').forEach(b=>b.setAttribute('aria-selected',+b.dataset.i===i));
+  $('#pager').innerHTML=(i>0?`<button class="btn ghost" id="pv">Previous: ${ST[i-1].dataset.t}</button>`:'<span></span>')+(i<ST.length-1?`<button class="btn" id="nx">Next: ${ST[i+1].dataset.t}</button>`:'');
+  if(i>0) $('#pv').onclick=()=>show(i-1,true); if(i<ST.length-1) $('#nx').onclick=()=>show(i+1,true);
+  if(scroll){const top=$('#pager').getBoundingClientRect().top+scrollY-$('nav').offsetHeight-10; if(scrollY>top) scrollTo({top});} }
+$$('[data-i]').forEach(b=>b.onclick=()=>show(+b.dataset.i,true)); show(0,false);
+$$('[data-os]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{ g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); $$(`[data-for="${g.dataset.os}"]`).forEach(o=>o.hidden=o.dataset.v!==b.dataset.v); }));
+$$('.copy').forEach(b=>b.onclick=()=>{ const t=b.parentElement.innerText.replace(/^Copy\n?/,'').split('\n').filter(l=>!l.trim().startsWith('#')).join('\n').trim(); navigator.clipboard?.writeText(t).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);}).catch(()=>{}); });
+
+
+// 1 flags
+function cDraw(){let a=Math.round(+$('#cA').value||0),b=Math.round(+$('#cB').value||0);const sub=$('#cO').value==='−';const A=((a%256)+256)%256,B0=((b%256)+256)%256,B=sub?(~B0)&255:B0;const raw=A+B+(sub?1:0),r=raw&255;
+  const c7=((A&127)+(B&127)+(sub?1:0))>>7,cout=raw>>8,V=c7^cout,sA=A>127?A-256:A,sB=B0>127?B0-256:B0,sr=r>127?r-256:r,ones=r.toString(2).split('').filter(x=>x==='1').length;
+  const bin=v=>v.toString(2).padStart(8,'0');
+  $('#cOut').innerHTML=`<div class="term">  ${bin(A)}  (${sA})\n${sub?'−':'+'} ${bin(B0)}  (${sB})\n  ────────\n${cout?'1':' '} ${bin(r)}  (${sr})</div><div class="cells">${[['Carry',sub?1-cout:cout,sub?'borrow (no carry out)':'carry out of bit 7'],['Zero',+(r===0),'result = 0'],['Overflow',V,'signed answer does not fit'],['Sign',r>>7,'bit 7'],['Even parity',+(ones%2===0),ones+' ones']].map(([n,v,w])=>`<div style="${v?'border-color:var(--on);background:var(--on-s)':''}"><small>${n}</small><b>${v}</b><small>${w}</small></div>`).join('')}</div><p class="note">${V?`Overflow: ${sA} ${sub?'−':'+'} ${sB} = ${sub?sA-sB:sA+sB}, which does not fit in −128…127, so the byte shows ${sr}.`:'No overflow: the signed answer fits in one byte.'}${sub?' For a subtraction, many CPUs show the carry flag as a borrow.':''}</p>`}
+['#cA','#cB','#cO'].forEach(s=>$(s).oninput=cDraw);cDraw();
+// 2 clock
+function gDraw(){const g=+$('#gG').value,k=+$('#gK').value,n=+$('#gN').value;if(!(g>0&&k>0&&n>0))return;const ns=1/g;
+  $('#gOut').innerHTML=`<p class="note">1 cycle = 1 / ${g} GHz = <b>${ns.toFixed(3)} ns</b>. In one second: <b>${(g*1e9).toLocaleString()}</b> cycles.</p><p class="note">The tutorial's 10 ns clock = ${Math.round(10/ns)} of your cycles. Your CPU is about ${Math.round(10/ns)} times faster per cycle.</p><p class="note">A ${k}-stage pipeline needs k + n − 1 = ${k+n-1} cycles for ${n} tasks: <b>${((k+n-1)*ns).toFixed(1)} ns</b> on your CPU.</p>`}
+['#gG','#gK','#gN'].forEach(s=>$(s).oninput=gDraw);gDraw();
+// 3 branch test
+$('#bGo').onclick=()=>{$('#bGo').disabled=true;$('#bS').textContent='measuring…';setTimeout(()=>{const N=1<<20;const a=new Uint8Array(N);for(let i=0;i<N;i++)a[i]=Math.random()*256|0;const s=a.slice().sort();
+  const run=arr=>{let sum=0;for(let r=0;r<10;r++)for(let i=0;i<arr.length;i++){if(arr[i]>=128)sum+=arr[i];else sum-=1}return sum};run(a);run(s);
+  let tu=1e9,ts=1e9;for(let k=0;k<3;k++){let t0=performance.now();run(a);tu=Math.min(tu,performance.now()-t0);t0=performance.now();run(s);ts=Math.min(ts,performance.now()-t0)}
+  const mx=Math.max(tu,ts);$('#bOut').innerHTML=`<div class="bars2"><div><span>random</span><i style="width:${tu/mx*100}%"></i><b>${tu.toFixed(1)} ms</b></div><div><span>sorted</span><i style="width:${ts/mx*100}%;background:var(--ok)"></i><b>${ts.toFixed(1)} ms</b></div></div><p class="note">${tu>ts*1.3?`The random order is <b>${(tu/ts).toFixed(1)}× slower</b> for exactly the same work. With random data the predictor guesses wrong about half the time, and each wrong guess flushes the pipeline (the penalty of Q3 and Q4). Sorted data gives a long run of “not taken” then a long run of “taken”: a 2-bit predictor (Q5) almost never misses.`:`Little difference here: your browser's compiler probably removed the branch (it used a conditional move instead of a jump). Try again, or try another browser.`}</p>`;$('#bS').textContent='';$('#bGo').disabled=false},50)};
+// 4 assembly quiz
+const QA=[['cmp','It only compares: it subtracts in secret and sets the flags (carry, zero, sign, overflow). It changes no register.'],['jbe','The conditional branch: it jumps if “below or equal”, reading the carry and zero flags set by cmp. This is the branch the predictor must guess.'],['add','The work done when the branch is not taken: s++ in memory.']];
+$('#qS').innerHTML=QA.map(([k])=>`<button data-qa="${k}">${k}</button>`).join('');$$('[data-qa]').forEach(b=>b.onclick=()=>{$$('[data-qa]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#qO').textContent=QA.find(q=>q[0]===b.dataset.qa)[1]});
+
+</script>
+</body>
+</html>
+
+</body></html>
