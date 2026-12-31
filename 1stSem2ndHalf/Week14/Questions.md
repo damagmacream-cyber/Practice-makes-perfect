@@ -5,9 +5,9 @@ Learning Outcomes:
 • Using 2-D Arrays as function arguments.
 
 1. In a program you need to store the populations of B40, M40 and T20 categories of 12 countries.
-    a. Define the arrays that may be used in parallel to store the populations of each categories.
-    b. Construct a loop that uses these arrays to print each of its population of each categories.
-    c. Modify into a two-dimensional array, repeat (a) and (b).
+a. Define the arrays that may be used in parallel to store the populations of each categories.
+b. Construct a loop that uses these arrays to print each of its population of each categories.
+c. Modify into a two-dimensional array, repeat (a) and (b).
 2. Define a two-dimensional array of int named grades. It should have 30 rows and 10 columns.
 3. How many elements are in the following array?
 double sales[6][4];
@@ -15,7 +15,8 @@ double sales[6][4];
 defined in Question 3.
 5. Describe a statement that displays the contents of the last column of the last row of the array defined
 in Question 3.
-6. Define a two-dimensional array named settings large enough to hold the table of data below. Initialize the array with the values in the table.
+6. Define a two-dimensional array named settings large enough to hold the table of data below. Initialize
+the array with the values in the table.
 12 24 32 21 42
 14 67 87 65 90
 19 1 24 12 8
